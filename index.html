@@ -13,13 +13,14 @@
     <link rel="preload" href="./vendor/title.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="./style.css" />
   </head>
-  <body>
+  <body data-clarity-mask="true">
     <div id="cover"></div>
     <canvas id="world" hidden></canvas>
     <canvas id="dust"></canvas>
     <main id="ui"></main>
     <dialog id="dialog"></dialog>
     <div role="status" id="notice"></div>
+    <script defer src="./analytics-consent.js"></script>
     <script type="module" src="./app.js"></script>
   </body>
 </html>

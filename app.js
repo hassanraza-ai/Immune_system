@@ -122,7 +122,7 @@ function home() {
  ${btn('atlas', 'map', 'Body map')}${btn('guide', 'book', 'Field guide')}
  </nav></section>
  <button class="specimen" data-act="neutro"><i class="target"></i><div class="leader"></div><div class="tag"><b>Neutrophil</b><span>White blood cell</span></div>${icon('right')}</button>
- <footer><div class="status"><i></i> System online</div><span>V1.0</span></footer>`
+ <footer><div class="status"><i></i> System online</div><privacy-settings></privacy-settings><span>V2.0</span></footer>`
 }
 function modal(title, content, back = null) {
   modalBack = back
@@ -161,7 +161,7 @@ function options() {
  ${row('motion', 'Menu particles', 'On', 'Off')}
  ${row('quality', 'Render resolution', 'High', 'Standard')}
  <button class="choice" data-act="difficulty"><span>Difficulty</span><b>${prefs.difficulty} ${icon('right')}</b></button>
- </div><p>Difficulty applies when you start a mission. Progress is saved on this device.</p>
+ </div><privacy-settings></privacy-settings><p>Difficulty applies when you start a mission. Progress is saved on this device.</p>
  ${document.fullscreenEnabled ? btn('full', 'full', 'Toggle fullscreen') : ''}`,
     game ? pause : null,
   )
