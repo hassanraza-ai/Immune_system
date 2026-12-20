@@ -50,3 +50,16 @@ Some B and T cells persist as **memory cells**. If the same antigen appears agai
 **A question for your next round:** If an antibody blocks a virus from entering a cell, what job has it saved a killer T cell from doing? The cell stays healthy, so a killer T cell has no infected cell to remove there.
 
 Game rounds compress time. In the body, rapid defenses, learning and repair overlap. A successful response controls the threat while protecting healthy tissue and leaving helpful resident microbes in place.
+
+## What the six missions represent
+
+- **Skin.** The story starts when a physical barrier fails. Carrying staphylococci is common and usually harmless. Infection is a different state. [CDC on Staphylococcus aureus](https://www.cdc.gov/staphylococcus-aureus/about/index.html).
+- **Nose.** Rhinoviruses are a frequent cause of colds. The moving mucus layer and antiviral defenses operate at different stages. [CDC on rhinoviruses](https://www.cdc.gov/rhinoviruses/about/index.html).
+- **Mouth.** The gum line is home to complex microbial communities. Saliva and the lining of the mouth help limit invasion. The mission depicts entry through an injury and does not treat ordinary oral bacteria as a threat to eliminate. [Immunobiology on first-line defenses](https://www.ncbi.nlm.nih.gov/books/NBK27105/).
+- **Eye.** Some adenoviruses cause conjunctivitis. Blinking can remove material on the surface but cannot clear an infection inside a cell. [CDC on adenovirus](https://www.cdc.gov/adenovirus/hcp/clinical-overview/).
+- **Lungs.** Pneumococci can cause pneumonia. In the alveoli, surfactant helps reduce surface tension. Certain surfactant proteins also bind microbes and can aid clearance by phagocytes. [CDC on pneumococcal disease](https://www.cdc.gov/pneumococcal/signs-symptoms/index.html) and [NCBI Bookshelf on pulmonary immunity](https://www.ncbi.nlm.nih.gov/books/NBK459455/).
+- **Gut.** Many E. coli strains coexist with us. A subset can cause intestinal illness. The mission represents harmful strains. [CDC on E. coli](https://www.cdc.gov/ecoli/php/technical-info/index.html).
+
+### Reading the game rules critically
+
+The tactical view places blood vessels, nearby tissue, and incoming microbes on a single playing field. In real mucosal defenses these compartments are separate. White blood cells cross out of the circulation, while secreted antibodies reach surfaces by other routes. The large red discs carry oxygen and are background traffic. Their relative size is exaggerated. Each reinforcement choice emphasizes a process that can occur alongside the others in a living body. The probabilities, cooldowns and damage bonuses are fictional. No outcome predicts the course of a real infection.

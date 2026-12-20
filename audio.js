@@ -32,23 +32,28 @@ function makeLoop() {
   const rate = 24000
   const buffer = context.createBuffer(1, rate * 8, rate)
   const data = buffer.getChannelData(0)
-  let slow = 0, fast = 0
+  let slow = 0,
+    fast = 0
   for (let i = 0; i < data.length; i++) {
     const t = i / rate
     const noise = Math.random() * 2 - 1
     slow += 0.025 * (noise - slow)
     fast += 0.12 * (noise - fast)
-    const swell = Math.sin(tau * t / 8)
-    data[i] = 0.018 * Math.sin(tau * 55 * t + swell)
-      + 0.009 * Math.sin(tau * 82.5 * t - swell)
-      + (fast - slow) * (0.036 + 0.015 * swell) * Math.min(1, t * 10, (8 - t) * 10)
+    const swell = Math.sin((tau * t) / 8)
+    data[i] =
+      0.018 * Math.sin(tau * 55 * t + swell) +
+      0.009 * Math.sin(tau * 82.5 * t - swell) +
+      (fast - slow) * (0.036 + 0.015 * swell) * Math.min(1, t * 10, (8 - t) * 10)
   }
   function drop(start, pitch, bend, level, duration) {
     const offset = Math.round(start * rate)
     for (let i = 0; i < duration * rate; i++) {
       const u = i / (duration * rate)
-      data[offset + i] += level * Math.sin(tau * i / rate * (pitch + bend * u / 2))
-        * Math.sin(Math.PI * u) * Math.exp(-5 * u)
+      data[offset + i] +=
+        level *
+        Math.sin(((tau * i) / rate) * (pitch + (bend * u) / 2)) *
+        Math.sin(Math.PI * u) *
+        Math.exp(-5 * u)
     }
   }
   for (let k = 0; k < 8; k++) {
@@ -141,16 +146,24 @@ export function sound(name) {
       tone(135, 43, 0.32, 0.185, 0.035)
       tone(820, 1230, 0.1, 0.048, 0.069)
       break
-    case 'win': chord([220, 330, 440, 554.37, 659.25, 880], 0.11, 1.35); break
-    case 'lose': chord([293.66, 220, 174.61, 146.83, 73.42], 0.2, 1.55); break
+    case 'win':
+      chord([220, 330, 440, 554.37, 659.25, 880], 0.11, 1.35)
+      break
+    case 'lose':
+      chord([293.66, 220, 174.61, 146.83, 73.42], 0.2, 1.55)
+      break
     case 'alarm':
       for (const delay of [0, 0.235]) tone(466, 390, 0.22, 0.135, delay, 'triangle', 0.026)
       break
-    case 'heal': chord([659.25, 880, 987.77], 0.075, 0.54); break
+    case 'heal':
+      chord([659.25, 880, 987.77], 0.075, 0.54)
+      break
     case 'pulse':
       tone(76, 330, 0.62, 0.24, 0, 'sine', 0.052)
       tone(660, 165, 0.68, 0.09, 0.048, 'triangle', 0.04)
       break
-    case 'start': chord([164.81, 330, 493.88, 659.25], 0.085, 0.84); break
+    case 'start':
+      chord([164.81, 330, 493.88, 659.25], 0.085, 0.84)
+      break
   }
 }
