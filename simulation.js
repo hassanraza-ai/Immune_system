@@ -138,7 +138,10 @@ export class Battle {
   tick(dt) {
     if (this.over) return
     this.t += dt
-    this.signal = Math.min(100, this.signal + dt * (this.difficulty === 'Relaxed' ? 5 : 3.7))
+    this.signal = Math.min(
+      100,
+      this.signal + dt * (this.hostRate ?? 1) * (this.difficulty === 'Relaxed' ? 5 : 3.7),
+    )
     this.cooldown = Math.max(0, this.cooldown - dt)
     this.guard = Math.max(0, this.guard - dt)
     const sealed = this.guard > 0 && (this.index === 0 || this.index === 5)
@@ -188,7 +191,12 @@ export class Battle {
           const bonus =
             (this.guard && this.index === 4 ? 2 : 1) *
             (this.response === 'complement' && e.kind === 'b' ? 1.3 : 1)
-          e.hp -= c.damage * 0.54 * bonus * (u.type === 1 && e.kind === 'v' ? 0.32 : 1)
+          e.hp -=
+            c.damage *
+            0.54 *
+            (this.feverPower ?? 1) *
+            bonus *
+            (u.type === 1 && e.kind === 'v' ? 0.32 : 1)
           this.emit('attack', u, e)
         }
       } else

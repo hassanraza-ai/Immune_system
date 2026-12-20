@@ -3,6 +3,19 @@ let context, master, bed, loop
 let enabled = true
 let active = false
 const last = new Map()
+let noiseBuffer
+const intervals = {
+  alarm: 0.8,
+  hit: 0.075,
+  step: 0.17,
+  cough: 0.65,
+  scratch: 0.35,
+  rest: 1,
+  level: 0.6,
+  pickup: 0.09,
+  fever: 1.2,
+  splash: 0.24,
+}
 const tau = Math.PI * 2
 
 function wake() {
@@ -101,7 +114,7 @@ export function setSound(value) {
 export function sound(name) {
   if (!enabled || !wake()) return
   const now = context.currentTime
-  const interval = name === 'alarm' ? 0.8 : name === 'hit' ? 0.075 : 0.035
+  const interval = intervals[name] ?? 0.035
   if (now - (last.get(name) ?? -Infinity) < interval) return
   last.set(name, now)
 
@@ -120,6 +133,27 @@ export function sound(name) {
     osc.start(start)
     osc.stop(end)
   }
+  // Share noise data across footsteps and other short, textured sounds.
+  function rustle(from, to, duration, level, delay = 0) {
+    if (!noiseBuffer) {
+      noiseBuffer = context.createBuffer(1, 24000, 24000)
+      const samples = noiseBuffer.getChannelData(0)
+      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+    }
+    const source = context.createBufferSource()
+    source.buffer = noiseBuffer
+    const filter = context.createBiquadFilter()
+    filter.type = 'bandpass'
+    const start = now + delay
+    filter.frequency.setValueAtTime(from, start)
+    filter.frequency.exponentialRampToValueAtTime(to, start + duration)
+    const env = context.createGain()
+    env.gain.setValueAtTime(0, start)
+    env.gain.linearRampToValueAtTime(level, start + duration * 0.13)
+    env.gain.exponentialRampToValueAtTime(0.0001, start + duration)
+    source.connect(filter).connect(env).connect(master)
+    source.start(start, Math.random() * (noiseBuffer.duration - duration), duration)
+  }
   function chord(notes, spacing, duration) {
     notes.forEach((hz, i) => {
       tone(hz * 0.99, hz, duration, 0.145, i * spacing, 'sine', 0.024)
@@ -128,6 +162,39 @@ export function sound(name) {
   }
 
   switch (name) {
+    case 'step':
+      tone(115 + Math.random() * 18, 54, 0.14, 0.072)
+      rustle(790, 280, 0.14, 0.11, 0.018)
+      break
+    case 'cough':
+      rustle(1400, 420, 0.32, 0.38)
+      tone(196, 96, 0.25, 0.092, 0.024, 'triangle')
+      rustle(980, 350, 0.24, 0.24, 0.23)
+      break
+    case 'scratch':
+      rustle(2600, 970, 0.16, 0.15)
+      rustle(1250, 2900, 0.17, 0.13, 0.105)
+      break
+    case 'rest':
+      tone(330, 329.63, 1.3, 0.081, 0, 'sine', 0.12)
+      tone(220, 220, 1.5, 0.1, 0.22, 'sine', 0.16)
+      break
+    case 'level':
+      chord([330, 440, 659.25, 880], 0.09, 0.72)
+      break
+    case 'pickup':
+      tone(660, 670, 0.16, 0.068)
+      tone(988, 996, 0.25, 0.076, 0.055)
+      break
+    case 'fever':
+      for (const delay of [0, 0.21]) tone(125, 58, 0.29, 0.155, delay, 'triangle')
+      tone(313, 285, 0.79, 0.062, 0, 'sine', 0.14)
+      break
+    case 'splash':
+      rustle(700, 3600, 0.46, 0.26)
+      tone(320, 780, 0.21, 0.078, 0.04)
+      tone(540, 1050, 0.16, 0.05, 0.155)
+      break
     case 'click':
       tone(970, 610, 0.067, 0.095)
       tone(410, 320, 0.085, 0.055)

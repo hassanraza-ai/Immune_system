@@ -1,3 +1,6 @@
+import { patrol, loadHost, saveHost } from './patrol.js'
+import { newHost, beacons, resolve, tuneBattle, alertLevel, battleVitals } from './host.js'
+let host = null
 import { T, V, init, renderer, resize, model, lights, dispose } from './graphics.js'
 import { sites, cells, germs, pad, responses } from './data.js'
 import { Battle } from './simulation.js'
@@ -109,16 +112,35 @@ function reset(target) {
   }
   return true
 }
+function story(fresh = false) {
+  host = fresh ? newHost() : loadHost() || newHost()
+  if (!reset('roam')) return
+  ambience(false)
+  world = patrol(host, canvas, ui, {
+    modal,
+    toast,
+    close,
+    atlas,
+    defend: briefing,
+    home,
+    restart: () => story(true),
+    options,
+  })
+  world.update(0, 0)
+}
 function home() {
+  if (host) saveHost(host)
+  host = null
   reset('home')
   ambience(false)
-  const resume = count() > 0 && count() < 6
+  const stored = loadHost()
+  const resume = stored && !stored.lost && !stored.won
   ui.innerHTML = `
  <header><div class="identity"><img src="./mark.svg" alt=""><div class="pulse"><svg viewBox="0 0 94 26"><path d="M0 14H24L29 9 34 15H39L44 2 51 24 56 14H65L69 10 73 14H94"/></svg><b>72 <em>BPM</em></b></div></div>${settings()}</header>
  <section class="hero"><h1>IMMUNE<br><strong>SYSTEM</strong></h1>
  <p>Command the cells. Defend the body.</p>
  <nav>
- <button class="primary" data-act="start">${icon('play')}<span>${resume ? 'Continue' : 'Start campaign'}</span>${icon('next')}</button>
+ <button class="primary" data-act="start">${icon('play')}<span>${resume ? 'Resume story' : 'Start story'}</span>${icon('next')}</button>
  ${btn('atlas', 'map', 'Body map')}${btn('guide', 'book', 'Field guide')}
  </nav></section>
  <button class="specimen" data-act="neutro"><i class="target"></i><div class="leader"></div><div class="tag"><b>Neutrophil</b><span>White blood cell</span></div>${icon('right')}</button>
@@ -131,6 +153,7 @@ function modal(title, content, back = null) {
   if (!dialog.open) dialog.showModal()
 }
 function close() {
+  if (mode === 'roam' && (host?.won || host?.lost)) return
   if (modalBack) {
     const fn = modalBack
     modalBack = null
@@ -163,7 +186,7 @@ function options() {
  <button class="choice" data-act="difficulty"><span>Difficulty</span><b>${prefs.difficulty} ${icon('right')}</b></button>
  </div><privacy-settings></privacy-settings><p>Difficulty applies when you start a mission. Progress is saved on this device.</p>
  ${document.fullscreenEnabled ? btn('full', 'full', 'Toggle fullscreen') : ''}`,
-    game ? pause : null,
+    game ? pause : mode === 'roam' ? () => world.dispatch('pause') : null,
   )
 }
 function pause() {
@@ -173,7 +196,7 @@ function pause() {
     'Paused',
     `<p>${game.site.name} · Wave ${game.wave || 1} of ${game.site.waves}</p>
  ${btn('close', 'play', 'Resume', 'primary')}${btn('help', 'book', 'How to play')}${btn('settings', 'settings', 'Settings')}
- ${btn('retry', 'reset', 'Restart mission')}${btn('atlas', 'map', 'Exit to body map')}${btn('home', 'back', 'Main menu')}`,
+ ${host ? btn('return', 'back', 'Withdraw to trail') : btn('retry', 'reset', 'Restart mission') + btn('atlas', 'map', 'Exit to body map')}${btn('home', 'back', 'Main menu')}`,
   )
 }
 function help() {
@@ -190,12 +213,13 @@ function help() {
 function atlas(i = nextSite()) {
   if (!reset('atlas')) return
   ambience(true)
-  ui.innerHTML = `<header>${btn('home', 'back', 'Main menu', 'back')}${settings()}</header>
- <div class="workspace"><section class="directory"><div class="kicker">Campaign &nbsp; / &nbsp; ${count()} of 6 cleared</div>
- <h2>Body map</h2><div id="locations">${sites.map((s, j) => `<button data-act="site:${j}"><em>${pad(j + 1)}</em>${s.name}${icon(prefs.scores[j] ? 'check' : 'right')}</button>`).join('')}</div>
+  ui.innerHTML = `<header>${host ? btn('return', 'back', 'Return to trail', 'back') : btn('home', 'back', 'Main menu', 'back')}${settings()}</header>
+ <div class="workspace"><section class="directory"><div class="kicker">${host ? 'Sami · ' + (host.active ? 'Alert ' + alertLevel(host) : 'Stable') : 'Campaign / ' + count() + ' of 6 cleared'}</div>
+ <h2>Body map</h2><div id="locations">${sites.map((s, j) => `<button data-act="site:${j}"><em>${pad(j + 1)}</em>${s.name}${icon((host ? host.cleared.includes(j) : prefs.scores[j]) ? 'check' : 'right')}</button>`).join('')}</div>
  </section><section class="scan"><div id="anatomy"></div><div class="tools">${btn('layer', 'eye', 'All systems')}${small('focus', 'zoom', 'Focus on site')}</div></section>
  <section id="details"></section></div>`
   world = createAtlas($('#anatomy'), choose)
+  if (host?.active) document.querySelectorAll('.pin')[host.active.index]?.classList.add('breached')
   choose(i)
 }
 function choose(i) {
@@ -206,6 +230,14 @@ function choose(i) {
     b.classList.toggle('chosen', j === i)
     if (j === i) b.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   })
+  if (host) {
+    const active = host.active?.index === i
+    $('#details').innerHTML =
+      `<div class="kicker ${active ? 'red' : ''}">${active ? 'Active breach' : host.cleared.includes(i) ? 'Recovered' : 'Stable'} · ${s.area}</div><h2>${active ? beacons[i].condition : s.name}</h2>
+    <p>${active ? host.active.story || beacons[i].event : s.lesson}</p><div class="stats"><div><em>Natural defense</em><b>${beacons[i].tool}</b></div><div><em>Infection load</em><b>${active ? Math.ceil(host.active.load) : 0}%</b></div><div><em>Body temperature</em><b>${host.temperature.toFixed(1)}°C</b></div></div>
+    ${active ? btn('brief', 'shield', 'Command cells', 'primary') : host.active ? btn('site:' + host.active.index, 'focus', 'Show breach', 'primary') : btn('return', 'back', 'Return to trail', 'primary')}`
+    return
+  }
   $('#details').innerHTML =
     `<div class="kicker red"><i></i> ${prefs.scores[i] ? 'Replay' : 'Breach'} &nbsp; / &nbsp; ${s.area}</div><h2>${s.title}</h2>
  <p>${s.info}</p><div class="stats"><div><em>Threats</em><b>${s.threats.map((k) => germs[k][0]).join(' & ')}</b></div>
@@ -302,7 +334,7 @@ function science() {
  <p>Skin and mucous surfaces are the first line of defense. After a breach, tissue cells and resident sentinels signal for help. White blood cells adhere to nearby vessel walls and squeeze into tissue.</p>
  <p>Dendritic cells carry antigens to lymph nodes. Activated B cells can become antibody-secreting plasma cells. Killer T cells recognize infected cells. Some B and T cells remain as memory cells.</p>
  <p>The game compresses days into minutes. It assumes matching antibodies and activated T cells are available. Signal points, cooldowns, cell lifetimes and instant tissue replacement are game rules.</p>
- <a href="https://github.com/hassanraza-ai/Immune_system/blob/main/SCIENCE.md" target="_blank" rel="noopener">Read the research notes and sources ↗</a>`,
+ <a href="https://github.com/hassanraza-ai/Immune_system/blob/main/SCIENCE.md" target="_blank" rel="noopener">Read the research notes and sources ↗</a><p><a href="https://github.com/hassanraza-ai/Immune_system/blob/main/WORLD-SCIENCE.md" target="_blank" rel="noopener">Explore fever, fatigue and repair ↗</a></p>`,
   )
 }
 function briefing(i) {
@@ -317,7 +349,7 @@ function briefing(i) {
  <div class="kicker red"><i></i> Mission ${pad(i + 1)} &nbsp; / &nbsp; ${s.area}</div>
  <h2>${s.title}</h2>
  <p>${s.info}</p>
- <p class="instruction">${i === 0 ? 'Select a defender card, then tap the tissue near the red arrows. Your cells will travel through the blood vessel and fight automatically.' : 'Stop all ' + s.waves + ' waves. Select a deployed defender and tap the tissue to redirect it.'}</p>
+ <p class="instruction">${host ? 'Signal supply reflects Sami’s energy and immune health. Choose a card, then tap tissue near a red breach. Your cells fight automatically.' : i === 0 ? 'Select a defender card, then tap the tissue near the red arrows. Your cells will travel through the blood vessel and fight automatically.' : 'Stop all ' + s.waves + ' waves. Select a deployed defender and tap the tissue to redirect it.'}</p>
  <div class="defense">${icon('shield')}<div><b>${s.guard}</b><p>${s.effect}</p></div></div>
  ${btn('launch', 'play', 'Start defense', 'primary')}
  </article><div id="entry"><div class="caption">${icon('focus')} ${s.name} &nbsp; · &nbsp; Drag to rotate</div></div>
@@ -333,6 +365,7 @@ function launch(i) {
   speed = 1
   firstOrder = false
   game = new Battle(i, prefs.difficulty, !!prefs.scores[i], event)
+  if (host?.active) tuneBattle(host, game)
   world = createField(game)
   ambience(true)
   sound('start')
@@ -342,6 +375,7 @@ function launch(i) {
  <div class="wave"><em>${s.name} &nbsp; / &nbsp; ${s.area}</em><b id="wave"></b></div>
  <div class="actions"><button class="small" data-act="speed">1×</button>${small('pause', 'pause', 'Pause')}</div></header>
  <div class="views">${btn('view', 'eye', 'Tactical')}${small('help', 'book', 'How to play')}</div>
+ ${host ? '<div class="linkStatus">Sami · ' + Math.ceil(host.body) + ' HP · ' + (host.boost ? 'Fever boost' : host.active.barrier ? 'Barrier active' : Math.floor(host.energy) + ' energy') + '</div>' : ''}
  <div class="console"><div id="hint"></div><div class="slots"><div class="energy">${icon('signal')}<strong id="signal"></strong><em>Signal</em></div>
  ${game.options.map((j) => `<button data-act="cell:${j}" class="card"><div><i class="avatar a${j}"></i><b>${icon('signal')}${cells[j].cost}</b></div><span>${cells[j].name.replace('phage', '<wbr>phage')}</span><em>${cells[j].role}</em></button>`).join('')}
  <button data-act="protect" class="card special" title="${s.effect}"><div>${icon('shield')}<b id="cool"></b></div><span>${s.guard}</span><em>Local defense</em></button>
@@ -411,6 +445,7 @@ function chooseResponse(key) {
   if (cost) cost.innerHTML = icon('signal') + game.cost(2)
 }
 function event(name, a, b) {
+  if (host && name === 'deploy') host.energy = Math.max(0, host.energy - 1.1)
   world.event(name, a, b)
   if (name === 'response') {
     responseMenu()
@@ -438,6 +473,20 @@ function finish(win) {
     prefs.scores[site] = Math.max(score, prefs.scores[site] || 0)
     save()
   }
+  if (host?.active) {
+    const condition = beacons[site].condition
+    resolve(host, win, score, game.sent)
+    saveHost(host)
+    modal(
+      win ? 'Infection contained' : 'Defense failed',
+      `<div class="kicker">${condition}</div>
+    <div class="score"><div><strong>${Math.ceil(host.body)}</strong>Body</div><div><strong>${Math.ceil(host.immune)}</strong>Immune</div><div><strong>${Math.ceil(host.energy)}</strong>Energy</div></div><p>${win ? game.site.lesson : 'Sami is weakened. Rest, refuel and try a different response.'}</p>
+    <p>${host.cleared.length} of 6 beacons restored. ${host.cleared.length === 6 ? 'Return to the ranger station.' : ''}</p>
+    ${btn('return', 'next', host.lost ? 'Patrol report' : 'Return to trail', 'primary')}`,
+    )
+    dialog.querySelector('[data-act=close]').remove()
+    return
+  }
   const complete = count() === 6
   modal(
     win ? (complete ? 'Body defended' : 'Site secured') : 'Tissue lost',
@@ -454,6 +503,17 @@ function hud() {
   const set = (id, text) => {
     if ($(id).textContent !== text) $(id).textContent = text
   }
+  if (host)
+    set(
+      '.linkStatus',
+      Math.ceil(host.body) +
+        ' HP · ' +
+        Math.floor(host.energy) +
+        ' energy · ' +
+        host.temperature.toFixed(1) +
+        '°C' +
+        (host.boost ? ' ↑' : ''),
+    )
   set('#hp', Math.ceil(game.integrity) + '%')
   $('#health').style.width = game.integrity + '%'
   set('#signal', String(Math.floor(game.signal)))
@@ -529,6 +589,7 @@ function action(act) {
       if (renderer) {
         resize(prefs.quality)
         if (game && paused) world.update(0, selected)
+        if (mode === 'roam' && dialog.open) world.update(0, 0)
       }
       if (key === 'pref') options()
       break
@@ -547,8 +608,18 @@ function action(act) {
         : document.documentElement.requestFullscreen()
       ).catch(() => toast('Fullscreen unavailable'))
       break
+    case 'host':
+      world.dispatch(arg)
+      break
+    case 'return':
+      if (host) saveHost(host)
+      story()
+      break
     case 'start':
-      briefing(nextSite())
+      {
+        const h = loadHost()
+        story(h?.won || h?.lost)
+      }
       break
     case 'mapBack':
       atlas(site)
@@ -653,11 +724,14 @@ document.addEventListener('keydown', (e) => {
     if ('1234'.includes(e.key)) recruit(+e.key - 1)
     if (e.code === 'KeyQ') action('protect')
     if (e.code === 'KeyC') action('view')
-  } else if (e.key === 'Escape' && mode !== 'home') home()
+  } else if (e.key === 'Escape' && mode === 'roam') world.dispatch('pause')
+  else if (e.key === 'Escape' && host) story()
+  else if (e.key === 'Escape' && mode !== 'home') home()
   else if (mode === 'guide' && e.key.startsWith('Arrow')) action(e.key === 'ArrowLeft' ? 'prev' : 'next')
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && game && !dialog.open) pause()
+  if (document.hidden && mode === 'roam' && !dialog.open) world.dispatch('pause')
 })
 const ctx = dust.getContext('2d'),
   points = Array.from({ length: 105 }, () => [
@@ -672,6 +746,7 @@ function size() {
   if (renderer) {
     resize(prefs.quality)
     if (game && paused) world.update(0, selected)
+    if (mode === 'roam' && dialog.open) world.update(0, 0)
   }
 }
 function motes(t) {
@@ -702,6 +777,7 @@ function loop(ms) {
       let left = dt * speed
       while (left > 0 && !game.over && !paused) {
         let step = Math.min(left, 0.05)
+        if (host) battleVitals(host, game, step)
         game.tick(step)
         left -= step
       }
@@ -711,9 +787,12 @@ function loop(ms) {
         lastHud = t
       }
     }
-  } else world?.update(t, dt)
+  } else if (mode !== 'roam' || !dialog.open) world?.update(t, dt)
   requestAnimationFrame(loop)
 }
+window.addEventListener('pagehide', () => {
+  if (host) saveHost(host)
+})
 window.addEventListener('resize', size)
 size()
 home()

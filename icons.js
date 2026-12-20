@@ -1,4 +1,6 @@
 const paths = {
+  rest: '<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/>',
+  food: '<path d="M12 8C1 2 2 20 9 21l3-1 3 1C22 20 23 2 12 8Zm0 0Q11 2 16 2"/>',
   play: '<path stroke="none" fill="currentColor" d="M6 3 21 12 6 21Z"/>',
   back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
   next: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
