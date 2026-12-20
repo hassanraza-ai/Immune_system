@@ -1,0 +1,372 @@
+import {
+  T,
+  renderer,
+  mesh,
+  flat,
+  halo,
+  model,
+  ball,
+  tube,
+  batch,
+  sphere,
+  lights,
+  dispose,
+  roughSphere,
+  erythrocyte,
+  particles,
+  rand,
+  PI,
+  membrane,
+} from './graphics.js'
+import { sites, cells } from './data.js'
+
+const channel = (x) => 3.5 + 0.36 * Math.sin(x * 0.52)
+const clamp = T.MathUtils.clamp
+
+function environment(scene, index) {
+  const site = sites[index],
+    seam = []
+  const tissue = new T.Group(),
+    wall = new T.Group()
+  scene.add(tissue)
+  tissue.add(wall)
+  let base = new T.Color(site.color).multiplyScalar(0.48).add(new T.Color(0x110f25))
+  scene.background = base.clone().multiplyScalar(0.09)
+  scene.fog = new T.FogExp2(0x150c22, 0.009)
+  const floor = mesh(tissue, new T.PlaneGeometry(95, 75), flat(0x140e22), 0, -0.58, 0)
+  floor.rotation.x = -PI / 2
+  const tile = [],
+    nuclei = [],
+    rim = [],
+    cliffs = [],
+    cilia = [],
+    blood = []
+  for (let i = -9; i <= 9; i++)
+    for (let j = -10; j <= 10; j++) {
+      let x = i * 1.69 + (j % 2) * 0.84 + rand(-0.18, 0.18),
+        z = j * 1.51 + rand(-0.13, 0.13)
+      if (Math.abs(z - channel(x)) < 1.12) continue
+      tile.push([x, -0.48, z, rand(0.96, 1.21), rand(0.41, 0.55), rand(0.91, 1.16), 0, rand(0, 6)])
+      nuclei.push([x + 0.1, -0.15, z, 0.43, 0.13, 0.33])
+    }
+  batch(tissue, roughSphere(2, 10), membrane(base), tile)
+  batch(tissue, sphere(8), membrane(base.clone().multiplyScalar(0.44)), nuclei)
+  for (let i = -40; i <= 40; i++) {
+    const x = i * 0.42
+    for (let sign of [-1, 1])
+      rim.push([x, -0.19, channel(x) + 1.19 * sign, 0.43, 0.41, 0.25, 0, rand(-0.3, 0.3)])
+  }
+  batch(tissue, roughSphere(2, 10), membrane(0x962336, 1), rim)
+  for (let i = -29; i <= 29; i++) {
+    let x = i * 0.57
+    const gap = Math.abs(x) < 1.36
+    for (let j = 0; j < 3; j++) {
+      const layer = gap && j < 2 ? seam : cliffs
+      let h = rand(0.62, 1.38) + j * 0.56,
+        z = -6.35 - j * 0.9
+      if (index === 5) layer.push([x, h * 0.46, z, 0.32, h * 0.97, 0.4, 0, 0, rand(-0.2, 0.2)])
+      else if (index === 4) layer.push([x, h * 0.58, z, h * 0.76, h * 0.76, h * 0.76])
+      else layer.push([x, h * 0.46, z, 0.74, h * 0.61, 0.82])
+      if (index === 1 || index === 4)
+        for (let k = 0; k < 6; k++)
+          cilia.push([
+            x + 0.09 * k,
+            h * 1.16,
+            z + 0.54,
+            0.036,
+            rand(0.43, 0.83),
+            0.036,
+            0,
+            0,
+            rand(-0.2, 0.2),
+          ])
+    }
+  }
+  batch(wall, roughSphere(3, 12), membrane(base.clone().multiplyScalar(1.8)), cliffs)
+  const seal = batch(wall, roughSphere(3, 12), membrane(base.clone().multiplyScalar(1.8)), seam)
+  const brush = cilia.length && batch(wall, sphere(6), 0xeeadc6, cilia)
+  if (index === 2) {
+    for (let i = -3; i <= 3; i++) {
+      let x = i * 3
+      ball(wall, 0xfce3c8, x, 2, -8.3, 1.46, 2.3, 1.18, 22)
+      ball(wall, 0xf2d0c6, x - 0.4, 3.5, -8.1, 0.81, 0.85, 1.04)
+    }
+  }
+  if (index === 3) {
+    let iris = ball(wall, 0x248eb2, 0, 0.4, -9, 5.6, 1.05, 3.81, 48)
+    iris.rotation.x = 0.36
+    ball(wall, 0x031023, 0, 1.48, -9, 2.26, 0.68, 1.62, 32).rotation.x = 0.36
+    for (let i = 0; i < 60; i++) {
+      const a = i * 0.105
+      tube(
+        wall,
+        [
+          [2 * Math.cos(a), 1.7 - 0.45 * Math.sin(a), -9 + 1.52 * Math.sin(a)],
+          [4.8 * Math.cos(a), 1.02 - 1.04 * Math.sin(a), -9 + 3 * Math.sin(a)],
+        ],
+        0.039,
+        i % 2 ? 0x77ebff : 0x226487,
+        5,
+      )
+    }
+  }
+  for (let side of [-1, 1]) {
+    let poses = []
+    for (let j = 0; j < 55; j++)
+      poses.push([
+        side * rand(9.1, 12.5),
+        rand(-0.39, 0.42),
+        rand(-6, 3),
+        rand(0.58, 1.3),
+        rand(0.62, 1.24),
+        rand(0.55, 1.23),
+      ])
+    batch(wall, roughSphere(1, 12), membrane(base.clone().multiplyScalar(1.3)), poses)
+  }
+  const vessel = new T.Group()
+  scene.add(vessel)
+  let path = Array.from({ length: 41 }, (_, i) => [i - 20, -0.08, channel(i - 20)])
+  tube(
+    vessel,
+    path.map(([x, y, z]) => [x, y - 1.98, z]),
+    2.08,
+    0x4e0a21,
+    96,
+  ).scale.y = 0.36
+  for (let side of [-1, 1]) {
+    tube(
+      vessel,
+      path.map(([x, y, z]) => [x, 0.01, z + side * 1.09]),
+      0.087,
+      0xe05157,
+      95,
+    )
+    tube(
+      vessel,
+      path.map(([x, y, z]) => [x, 0.23, z + side * 1.1]),
+      0.026,
+      flat(0xf76d67, 0.77),
+      95,
+    )
+  }
+  const reds = new T.InstancedMesh(erythrocyte(), membrane(0xbc1029, 1), 76)
+  scene.add(reds)
+  reds.frustumCulled = false
+  for (let i = 0; i < reds.count; i++)
+    blood.push([rand(-17, 17), rand(-0.79, 0.79), rand(0.16, 0.28), rand(1.4, 2.4), rand(0.18, 0.54)])
+  let body = new T.Object3D()
+  // The cutaway closes around the camera during the intravascular view.
+  const lumen = new T.Group()
+  scene.add(lumen)
+  const lining = new T.ShaderMaterial({
+    uniforms: { tick: { value: 0 } },
+    side: T.BackSide,
+    vertexShader: `varying vec2 tex;varying vec3 p;void main(){
+   tex=uv;p=(modelViewMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*vec4(p,1.);
+  }`,
+    fragmentShader: `varying vec2 tex;varying vec3 p;uniform float tick;
+  void main(){
+   float a=tex.y*6.2831853,x=tex.x*155.;
+   float tissue=sin(12.*a+1.7*sin(x*.3))+sin(19.*a-x*.51)+sin(25.*a+2.*cos(x*.35));
+   float fold=sin(x+.6*tissue)+.38*sin(2.2*x+a*4.);
+   float pulse=pow(.5+.5*cos(1.3*x-tick*3.),5.);
+   float glow=.52+.055*tissue+.13*fold+pulse*.1+.22*cos(a-1.);
+   vec3 c=mix(vec3(.035,.001,.012),vec3(.63,.025,.042),glow*glow);
+   c=mix(c,vec3(.056,.001,.009),smoothstep(2.,11.,length(p)));
+   gl_FragColor=vec4(c,1.);
+   #include <colorspace_fragment>
+  }`,
+  })
+  tube(
+    lumen,
+    path.map(([x, , z]) => [x, 0.48, z]),
+    1.32,
+    lining,
+    140,
+  )
+
+  const breach = halo(tissue, 0, 0.16, -4.7, 6, 0xff341a, 0.88)
+  const injury = halo(tissue, 0, 0.12, -1, 12, 0xff3820, 0.53)
+  const debris = batch(
+    tissue,
+    roughSphere(5, 8),
+    membrane(0xad3240, 1),
+    Array.from({ length: 80 }, () => [
+      rand(-3, 3),
+      rand(0.08, 0.32),
+      rand(-5, -1),
+      rand(0.06, 0.28),
+      0.13,
+      0.18,
+    ]),
+  )
+  debris.frustumCulled = false
+  const dust = particles(scene)
+  return (t, inside, region) => {
+    tissue.visible = vessel.visible = !inside
+    lumen.visible = inside
+    breach.scale.setScalar(0.08 * region.wound)
+    injury.scale.setScalar(0.16 * region.inflammation)
+    debris.count = Math.round(region.damage * 0.8)
+    seal.scale.set(1 - 0.009 * region.wound, 1 - 0.009 * region.wound, 1)
+    if (brush) brush.position.x = 0.16 * Math.sin(t * 3)
+    lining.uniforms.tick.value = t
+    dust.position.set(Math.sin(t * 0.08) * 4, 0.46 * Math.sin(t * 0.6), Math.sin(t * 0.15))
+    blood.forEach(([x, z, r, s, y], i) => {
+      x = ((x + 17 + t * s) % 34) - 17
+      body.position.set(x, inside ? y * 2 - 0.15 : y, channel(x) + z)
+      body.rotation.set(0.25 * Math.sin(x + i), i, 0.45 * Math.sin(i + t * 1.2))
+      // Fade traffic around the optic so a single red cell cannot cover the lens.
+      const near = Math.abs(x + 5 - 0.28 * Math.sin(t * 0.27))
+      body.scale.setScalar(inside ? r * clamp((near - 0.72) / 0.86, 0, 1) : r)
+      body.updateMatrix()
+      reds.setMatrixAt(i, body.matrix)
+    })
+    reds.instanceMatrix.needsUpdate = true
+  }
+}
+
+// All motion is sampled from the simulation clock, including paused frames.
+export function microscope(el) {
+  const camera = new T.PerspectiveCamera(43, 1, 0.04, 80)
+  const events = new AbortController()
+  let scene,
+    animate,
+    current,
+    drag,
+    yaw = 0,
+    pitch = 0
+  const actors = new Map()
+  function pointer(name, fn) {
+    el.addEventListener(name, fn, { signal: events.signal })
+  }
+  pointer('pointerdown', (e) => {
+    el.setPointerCapture(e.pointerId)
+    drag = e
+  })
+  pointer('lostpointercapture', () => (drag = null))
+  pointer('pointermove', (e) => {
+    if (drag?.pointerId !== e.pointerId) return
+    yaw = clamp(yaw - (e.clientX - drag.clientX) * 0.006, -0.85, 0.85)
+    pitch = clamp(pitch + (e.clientY - drag.clientY) * 0.005, -0.34, 0.75)
+    drag = e
+  })
+
+  function reset() {
+    if (scene) dispose(scene)
+    actors.clear()
+    yaw = pitch = 0
+  }
+  function actor(id, key, size, x, y, z, phase) {
+    let unit = actors.get(id)
+    if (!unit) {
+      unit = model(key)
+      actors.set(id, unit)
+      scene.add(unit)
+    }
+    unit.visible = true
+    unit.position.set(x, y, z)
+    unit.rotation.set(0.23 * Math.sin(phase), phase * 0.38, 0.34 * Math.cos(phase))
+    unit.scale.setScalar(size)
+  }
+
+  function update(t, dt, sim, index, vessel) {
+    const region = sim.regions[index]
+    if (current !== index) {
+      reset()
+      current = index
+      scene = new T.Scene()
+      lights(scene)
+      animate = environment(scene, region.site)
+    }
+    animate(t, vessel, region)
+    for (const unit of actors.values()) unit.visible = false
+    camera.aspect = innerWidth / innerHeight
+    camera.fov = vessel ? 68 : 43
+    camera.updateProjectionMatrix()
+    if (vessel) {
+      const x = -5 + 0.28 * Math.sin(t * 0.27)
+      camera.position.set(x, 0.52, channel(x))
+      camera.lookAt(x + 3, 0.5 - pitch, channel(x + 3) + yaw)
+    } else {
+      const a = yaw + 0.045 * Math.sin(t * 0.16),
+        b = 0.56 + pitch
+      const distance = 13.4 / Math.max(0.61, Math.min(1, camera.aspect))
+      camera.position.setFromSphericalCoords(distance, PI / 2 - b, a)
+      camera.position.y += 0.6
+      camera.lookAt(0, 0.6, 0)
+      // A resident macrophage surveys the tissue between responses.
+      actor(
+        'resident',
+        'macro',
+        0.72,
+        -2.3 + 1.4 * Math.sin(t * 0.18),
+        0.73,
+        0.6 + Math.cos(t * 0.23),
+        t * 0.4,
+      )
+      for (let i = 0; region.key && i < region.load * 0.19; i++) {
+        const a = i * 2.4 + t * 0.08,
+          r = Math.sqrt(i) * 0.84
+        actor(
+          region.key + i,
+          region.key,
+          0.32 + 0.07 * Math.sin(i),
+          r * Math.cos(a) + 0.24 * Math.sin(t + i),
+          0.49 + 0.15 * Math.sin(t * 0.8 + i),
+          -1.85 + r * 0.8 * Math.sin(a),
+          i + t * 0.68,
+        )
+      }
+    }
+    if (
+      !vessel &&
+      region.key &&
+      !region.latent &&
+      ['rhino', 'adeno', 'noro', 'flu'].includes(region.key)
+    ) {
+      for (let j = 0; j < Math.ceil(region.load / 24); j++) {
+        actor('infected' + j, 'infected', 0.72, -2.4 + 1.35 * j, 0.24, -2.7 + Math.sin(j), t * 0.13 + j)
+      }
+    }
+    let n = 0
+    for (const order of sim.orders) {
+      const { depart, arrive, until, type, to } = order
+      if (to !== index || sim.time < depart || sim.time >= until || vessel !== sim.time < arrive)
+        continue
+      const key = cells[type].key
+      if (vessel) {
+        const x = -3.1 + (9 * (sim.time + sim.fraction - depart)) / (arrive - depart)
+        actor(order, key, 0.38, x, 0.65, channel(x) + 0.38 * Math.sin(t + n), t)
+      } else {
+        const f = clamp((sim.time - arrive) / Math.min(2, (until - arrive) * 0.22), 0, 1)
+        const a = n * 2.4 + t * 0.24,
+          r = 1.65 + 0.88 * Math.sin(n + t * 0.37)
+        actor(
+          order,
+          key,
+          type === 2 ? 0.41 : 0.59,
+          r * Math.cos(a),
+          0.68 + 0.12 * Math.cos(a * 3),
+          3.5 + f * (r * Math.sin(a) - 4.8),
+          t + n,
+        )
+      }
+      n++
+    }
+    for (const [id, unit] of actors) {
+      if (!unit.visible) {
+        dispose(unit)
+        actors.delete(id)
+      }
+    }
+    renderer.render(scene, camera)
+  }
+  return {
+    update,
+    dispose() {
+      events.abort()
+      reset()
+    },
+  }
+}

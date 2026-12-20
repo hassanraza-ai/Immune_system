@@ -1,6 +1,14 @@
 # A field guide to the body's defenses
 
-**Every meter, score, rate and countdown in the game is fictional.** The game compresses time and gives you control over events that real cells coordinate through chemical signals. The numbers cannot predict illness or recovery.
+Sami chooses activities independently as time passes. A scrape or an encounter with microbes can happen by chance during everyday activities. The body keeps monitoring its surroundings between these events.
+
+## What to watch over time
+
+- **Exposure and incubation.** Many encounters end at a protective barrier. If an infection takes hold, there may be a delay before symptoms appear. Immune cells can already be responding during this period.
+- **Local pathogen load and damage.** The load estimates how many harmful microbes are present at one site. Watch what happens when it falls. Damaged tissue can still need repair after the infection subsides.
+- **Body health and immune health.** These meters summarize Sami’s overall condition and the capacity of the simulated defenses to respond. Energy and fever can change on their own timelines as Sami recovers.
+
+The simulation compresses time. Its meters and event probabilities are fictional and cannot predict a real person's health. [Explore the cells behind these changes](SCIENCE.md).
 
 ## Where did the microbe land?
 

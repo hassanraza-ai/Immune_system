@@ -1,43 +1,32 @@
 # Immune System
 
-A single-player 3D strategy game that follows a ranger from a forest trail into the bloodstream. Explore Pinewater, manage Sami’s health, and command immune cells inside six vulnerable parts of the body.
+[Play in your browser](https://hassanraza-ai.github.io/Immune_system/)
 
-## [Play in your browser](https://hassanraza-ai.github.io/Immune_system/)
+Sami lives his own life. You direct the immune response. Follow him through a day in Pinewater or stay inside the body and watch his tissues change. Both views share one simulation and one history.
 
-Choose **Start story**. A storm has knocked out six beacons. Restore them in any order, then return to the ranger station. Follow the gold marker, choose **Walk there**, or pick a destination on the trail map. Drag to orbit, click open ground to walk, or use the touch joystick. Yellow squares are food supplies.
+## Start watching
 
-As you explore, cuts, respiratory exposures and other incidents can trigger an alert. Select **Defenses** to inspect the threat, use a local defense, or raise a fever when the infection load allows it. Select **Locate in body** to examine the affected site on the rotating atlas. Use **Command cells** to enter the battle. The main menu’s **Body map** keeps the standalone missions available.
+Choose **Start simulation** to open the whole-body map. **Observe Sami** shows his daily routine. He walks, works, meets a friend, eats, rests and sleeps on his own. Time, health and activity influence what happens next. Exposure risk is independent of map coordinates. A scratch may heal without infection, microbes may be cleared during incubation, and several sites may need support at the same time.
 
-### Keep Sami on his feet
+The clock keeps running while you change views. At 1× each second represents three simulated minutes. Use 5× or 20× to follow quieter stretches of the day. Pause to inspect the body and queue orders. Menus and background tabs suspend simulation time. Saving and resuming happen in this browser. Choose **Settings → Start a new simulation** to replace the current history.
 
-- **Body** falls with injury and uncontrolled infection. At zero, the patrol ends.
-- **Recovery** limits how much body health can return. Rest to rebuild capacity, especially at the ranger station.
-- **Immune health** affects recruitment and infection growth. **Energy** falls with sprinting, fever and deployment. Eating and resting restore it.
-- **Alert levels** progress from stable to watch, local, systemic and critical. Temperature responds gradually. Fever can support an immune response at an energy cost. Each tool has its own cooldown.
+## Inside the body
 
-Story position, vitals, unresolved encounters, best mission scores and settings are saved locally. Leaving a tactical encounter returns you to the persistent infection. Individual wave positions are temporary.
+- **Body map** shows 15 selectable regions. Drag to rotate, then use the wheel or zoom buttons to focus on the selected region. Switch between anatomical, circulation and lymphatic overlays. Yellow marks exposure or repair, and red marks active infection. Choose a label, map marker or event to inspect a site.
+- **Tissue** shows local activity in skin, the nose, the mouth, the eye, the lungs or the intestine. **Vessel** shows the nearby bloodstream and incoming defenses. The views share pathogen load, barrier damage and cell deployments.
+- **Deploy response** sends reinforcements to a region. Neutrophils target bacteria and macrophages help clear debris. Antibodies and killer T cells need recognition time. Memory can shorten that delay on a later encounter. Resident defenses and inflammation-driven recruitment continue without input.
+- **Organ support** lets you prioritize circulation at the heart, cell production in marrow, antigen presentation at lymph nodes, complement at the liver, blood filtration at the spleen or temperature regulation in the brain. Fever responds to inflammation and increases energy demand.
+- **Host monitor** tracks body health, immune health, recovery, energy, temperature and alert level. On narrow screens tap the temperature for the activity log and use **Respond** to open the selected region.
 
-### Command the response
+Space pauses or resumes. Keys 1–4 send the corresponding response and Q activates the regional defense. Open the book for help and the illustrated field guide.
 
-1. Red arrows mark entry points. Protect the three groups of aqua tissue along the blood vessel.
-2. Select a defender, then tap a position in the tissue. Watch the response travel in the vessel and leave it near your destination. Tap a deployed unit and then another point to redirect it.
-3. Use neutrophils and macrophages against bacteria. Antibodies intercept free viruses. Killer T cells target infected host cells. The meters above defenders show remaining deployment time.
-4. After the first wave, choose a response to improve cell movement, increase bacterial clearance, reduce antibody costs, or restore damaged tissue.
-5. Spend regenerating signal points, use the local barrier when it is ready, and survive every wave. Replaying a cleared site gives a memory bonus.
+## Models and simulation
 
-Switch between tactical, cell and bloodstream views with the camera button. Drag to rotate specimens in the field guide and the body on the map. Use the magnifier for a closer look at a selected site.
+The external scene uses animated [tevy models](https://tevy.dev/models). The internal atlas uses geometry from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html), © The Database Center for Life Science, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [credits and adaptations](THIRD_PARTY.md) for all sources and licenses.
 
-| Key | Action |
-| --- | --- |
-| WASD / arrows / Shift | Walk and sprint |
-| G / M | Walk to the current objective or open the map |
-| I / R / E | Defenses, rest or interact |
-| 1 / 2 / 3 / 4 | Neutrophil / macrophage / antibody / killer T cell when available |
-| Q | Local defense |
-| C | Cycle cameras |
-| Space | Pause |
-| Esc | Cancel a selection, pause or return |
-| Mouse wheel | Zoom tactical view |
+This is a learning game. The anatomy uses selected structures, with schematic lymph routes, lung outlines and animated transport paths. The body model has nine local sites and six support regions. Each local site tracks one pathogen type at a time. Cellular views visualize these regional values at enlarged scales. Event rates, travel times, resource costs, immune memory duration and severity are game parameters. Real immune signaling is distributed. The game cannot predict individual health or guide treatment.
+
+Read the [immune response notes](SCIENCE.md) and [guide to fever, fatigue and recovery](WORLD-SCIENCE.md) for the biology behind the simulation.
 
 ## Run locally
 
@@ -48,12 +37,6 @@ The live GitHub Pages site serves the root of `gh-pages`. All asset paths are re
 ## Privacy
 
 On the published site, **Privacy & analytics** controls the shared Google Analytics and Microsoft Clarity preference used by these GitHub Pages projects. The analytics scripts are restricted to the production URL. Global Privacy Control and Do Not Track disable measurement. Google advertising features are disabled. Clarity masks content and runs without analytics or advertising cookie storage. No game save is submitted by the game. The game works when measurement scripts are blocked.
-
-## Science and scope
-
-Read [the immune response notes](SCIENCE.md) and [the guide to fever, fatigue and recovery](WORLD-SCIENCE.md) for the biology behind the game. The [asset credits](THIRD_PARTY.md) identify the software, model and fonts.
-
-The nervous system is a metaphor for player control. In the body, signaling is distributed. Each battle depicts one local encounter. Sizes, routes, timing, tissue recovery, antibody movement, cell lifetimes, signal points and protection bonuses are abstractions. Antibodies are proteins, not cells. The game assumes matching antibodies and activated T cells are already available. The atlas is schematic, not a comprehensive anatomy model or a medical simulator.
 
 ## License
 

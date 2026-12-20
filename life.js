@@ -1,0 +1,349 @@
+import { T, V, renderer, mesh, ball, flat, dispose, software, PI } from './graphics.js'
+import { height, makeTerrain } from './terrain.js'
+import { moving } from './simulation.js'
+import { GLTFLoader } from './vendor/loaders/GLTFLoader.js'
+import { KTX2Loader } from './vendor/loaders/KTX2Loader.js'
+import { MeshoptDecoder } from './vendor/libs/meshopt_decoder.module.js'
+import { sound } from './audio.js'
+
+const assets = new Map()
+function asset(name) {
+  if (!assets.has(name))
+    assets.set(
+      name,
+      loadAsset(name).catch((e) => {
+        assets.delete(name)
+        throw e
+      }),
+    )
+  return assets.get(name)
+}
+async function loadAsset(name) {
+  const ktx = new KTX2Loader().setTranscoderPath('./vendor/libs/basis/').detectSupport(renderer)
+  try {
+    return await new GLTFLoader()
+      .setMeshoptDecoder(MeshoptDecoder)
+      .setKTX2Loader(ktx)
+      .loadAsync('./assets/' + name + '.glb')
+  } finally {
+    ktx.dispose()
+  }
+}
+// Two-link arm pose using the rig's actual shoulder, elbow and wrist.
+function reach(root, side, target, weight) {
+  const shoulder = root.getObjectByName('upperarm_' + side),
+    elbow = root.getObjectByName('forearm_' + side),
+    hand = root.getObjectByName('hand_' + side)
+  const base = shoulder.getWorldPosition(V()),
+    end = root.localToWorld(V(...target)),
+    axis = end.clone().sub(base)
+  const a = base.distanceTo(elbow.getWorldPosition(V())),
+    b = hand.getWorldPosition(V()).distanceTo(elbow.getWorldPosition(V()))
+  const dist = T.MathUtils.clamp(axis.length(), Math.abs(a - b) + 0.001, a + b - 0.001)
+  axis.normalize()
+  const u = (dist * dist + a * a - b * b) / (2 * dist)
+  const down = V(side === 'L' ? 0.35 : -0.35, -1, 0.2).applyQuaternion(
+    root.getWorldQuaternion(new T.Quaternion()),
+  )
+  const bend = down.addScaledVector(axis, -down.dot(axis)).normalize()
+  const pivot = base
+    .clone()
+    .addScaledVector(axis, u)
+    .addScaledVector(bend, Math.sqrt(Math.max(0, a * a - u * u)))
+  function aim(bone, child, point) {
+    let from = bone.getWorldPosition(V()),
+      rot = bone.parent.getWorldQuaternion(new T.Quaternion()).invert()
+    const unit = (p) => p.sub(from).applyQuaternion(rot).normalize()
+    let q = new T.Quaternion().setFromUnitVectors(unit(child.getWorldPosition(V())), unit(point))
+    bone.quaternion.slerp(q.multiply(bone.quaternion), weight)
+  }
+  aim(shoulder, elbow, pivot)
+  aim(elbow, hand, end)
+}
+
+export function observe(el, report) {
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(52, 1, 0.055, 215)
+  const hemi = new T.HemisphereLight(0xfffaff, 0x8ca087, 1.56)
+  const sun = new T.DirectionalLight(0xffedbf, 2.12)
+  sun.position.set(-32, 46, 24)
+  scene.add(hemi, sun)
+  const sky = mesh(
+    scene,
+    new T.SphereGeometry(170, 32, 25),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      uniforms: { horizon: { value: new T.Color(0xffe9be) }, top: { value: new T.Color(0x4ca4d3) } },
+      vertexShader:
+        'varying vec3 dir; void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `varying vec3 dir;uniform vec3 horizon;uniform vec3 top;void main(){
+  vec3 n=normalize(dir);float solar=max(0.,dot(n,normalize(vec3(-.55,.32,-.85))));
+  vec3 col=mix(horizon,top,smoothstep(-.15,.66,n.y))+vec3(1.,.79,.45)*pow(solar,25.)*.39;
+  col+=vec3(1.,.8,.49)*smoothstep(.998,.9987,solar);
+  gl_FragColor=vec4(col,1.);
+  #include <colorspace_fragment>
+  }`,
+    }),
+  )
+  scene.fog = new T.FogExp2(0xd8ebe0, 0.015)
+  const terrain = makeTerrain(scene)
+  if (!software) {
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = T.PCFShadowMap
+    renderer.shadowMap.autoUpdate = false
+    renderer.shadowMap.needsUpdate = true
+    sun.castShadow = true
+    sun.shadow.mapSize.set(2048, 2048)
+    Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 0.5, far: 145 })
+    sun.shadow.camera.updateProjectionMatrix()
+    sun.shadow.bias = -0.00026
+    sun.shadow.normalBias = 0.025
+  }
+  const fill = new T.DirectionalLight(0xd9edff, 0.85)
+  scene.add(fill)
+  const room = new T.Group()
+  scene.add(room)
+  const lamp = new T.PointLight(0xffac64, 2, 4)
+  lamp.position.set(-0.96, 1.15, -0.9)
+  room.add(lamp)
+  box(room, 0x835437, 0, -0.16, 0, 11, 0.29, 11)
+  for (let i = -5; i <= 5; i++) {
+    box(room, i % 2 ? 0x69452a : 0x795539, i, 0, 0, 0.992, 0.035, 11)
+    box(room, i % 2 ? 0x74412a : 0x805237, 0, 0.38 * i + 1.94, -2.85, 11, 0.37, 0.16)
+  }
+  box(room, 0x944f43, 0, 0.023, 0, 3.2, 0.04, 3.15)
+  box(room, 0x643d29, -0.92, 0.34, -0.86, 0.67, 0.67, 0.67)
+  box(room, 0x9f7154, -0.92, 0.7, -0.86, 0.72, 0.06, 0.72)
+  ball(room, flat(0xffec99), -0.92, 0.99, -0.86, 0.18, 0.22, 0.18)
+  const actor = new T.Group(),
+    bed = new T.Group(),
+    picnic = new T.Group()
+  scene.add(actor, bed, picnic)
+  const shadow = mesh(scene, new T.CircleGeometry(1, 24), flat(0x112326, 0.29))
+  shadow.rotation.x = -PI / 2
+  shadow.scale.set(0.47, 0.31, 1)
+  function box(g, c, x, y, z, w, h, d) {
+    return mesh(g, new T.BoxGeometry(w, h, d), c, x, y, z)
+  }
+  box(bed, 0x654132, 0, 0.15, 0, 1.1, 0.19, 2.25)
+  box(bed, 0x497573, 0, 0.27, 0, 1.05, 0.18, 2.19)
+  box(bed, 0xffdfbd, 0, 0.4, -0.8, 0.78, 0.19, 0.46)
+  box(bed, 0x265e79, 0, 0.58, 0.33, 0.98, 0.46, 1.4)
+  const apple = ball(picnic, 0xcf4024, 0, 0, 0, 0.064, 0.067, 0.064)
+  box(apple, 0x532818, 0, 1, 0, 0.08, 0.32, 0.1)
+  let model,
+    mixer,
+    actions,
+    pose,
+    drag,
+    distance = 3.55,
+    orbit = -0.62,
+    tilt = 0.19,
+    elapsed = 0,
+    step = 0,
+    loaded = false,
+    dead = false,
+    angle
+  const handlers = new AbortController()
+  const listen = (type, fn) => el.addEventListener(type, fn, { signal: handlers.signal })
+  listen('pointerdown', (e) => {
+    if (e.target !== el) return
+    drag = [e.clientX, e.clientY, orbit, tilt]
+    el.setPointerCapture(e.pointerId)
+  })
+  listen('pointermove', (e) => {
+    if (drag) {
+      orbit = drag[2] - (e.clientX - drag[0]) * 0.012
+      tilt = T.MathUtils.clamp(drag[3] + (e.clientY - drag[1]) * 0.008, 0.02, 1.22)
+    }
+  })
+  listen('pointerup', () => (drag = null))
+  listen('pointercancel', () => (drag = null))
+  listen('wheel', (e) => {
+    distance = T.MathUtils.clamp(distance + e.deltaY * 0.003, 2.3, 7)
+  })
+  let friend, friendMixer, cot
+  for (const name of ['hiker', 'wooden-bed', 'young-spruce', 'apple-tree']) {
+    asset(name)
+      .then((g) => {
+        if (dead) return
+        if (name === 'hiker') {
+          friend = g.scene
+          friend.visible = false
+          scene.add(friend)
+          friendMixer = new T.AnimationMixer(friend)
+          friendMixer.clipAction(g.animations.find((a) => a.name === 'look_around')).play()
+        } else if (name === 'wooden-bed') {
+          cot = g.scene
+          cot.position.y = 0.05
+          room.add(cot)
+        } else {
+          const list = terrain.trees.filter((o) => o.fruit === (name === 'apple-tree'))
+          g.scene.updateMatrixWorld()
+          g.scene.traverse((source) => {
+            if (!source.isMesh) return
+            const geo = source.geometry.clone()
+            const tree = new T.InstancedMesh(geo, source.material.clone(), list.length)
+            const temp = new T.Object3D()
+            list.forEach(({ x, y, z, h, angle, fruit }, i) => {
+              temp.position.set(x, y, z)
+              temp.rotation.y = angle
+              temp.scale.setScalar(h / (fruit ? 5.13 : 3.62))
+              temp.updateMatrix()
+              tree.setMatrixAt(i, temp.matrix.multiply(source.matrixWorld))
+            })
+            tree.castShadow = tree.receiveShadow = true
+            scene.add(tree)
+          })
+          renderer.shadowMap.needsUpdate = true
+        }
+      })
+      .catch((e) => console.error(e))
+  }
+  asset('sami')
+    .then((g) => {
+      if (dead) return
+      model = g.scene
+      actor.add(model)
+      mixer = new T.AnimationMixer(model)
+      actions = Object.fromEntries(g.animations.map((a) => [a.name, mixer.clipAction(a)]))
+      loaded = true
+      report('')
+    })
+    .catch((e) => {
+      console.error(e)
+      if (!dead) report('Sami’s model could not load. Reopen this view to retry.')
+    })
+  return {
+    update(t, dt, s) {
+      if (!loaded) return
+      elapsed += dt
+      const walking = moving(s),
+        asleep = s.routine === 'sleep',
+        eating = s.routine === 'eat',
+        rest = s.routine === 'rest'
+      const gesture = s.gestureEnd > s.time ? s.gesture : ''
+      let h = height(s.x, s.z) + 0.078
+      const pace = s.routine === 'work' ? 0.23 : 0.47
+      const stride = walking ? s.fraction * pace * (0.6 + 0.004 * s.body) : 0
+      const x = asleep ? 0 : s.x + Math.sin(s.face) * stride,
+        z = asleep ? 0 : s.z + Math.cos(s.face) * stride
+      if (asleep) h = 48
+      const facing = s.face
+      angle ??= facing
+      angle += Math.atan2(Math.sin(facing - angle), Math.cos(facing - angle)) * Math.min(1, dt * 5)
+      actor.position.set(x, h, z)
+      actor.rotation.set(0, angle, 0)
+      room.visible = asleep
+      room.position.set(x, h, z)
+      bed.visible = asleep && !cot
+      bed.position.set(x, h, z)
+      const talking = s.routine === 'meet'
+      if (friend) {
+        friend.visible = talking
+        if (talking) {
+          const px = x + Math.sin(angle + 0.4) * 1.23,
+            pz = z + Math.cos(angle + 0.4) * 1.23
+          friend.position.set(px, height(px, pz) + 0.08, pz)
+          friend.rotation.y = angle + 0.4 + PI
+          friendMixer.update(dt)
+        }
+      }
+      shadow.visible = !asleep
+      shadow.position.set(x, h + 0.005, z)
+      picnic.visible = eating
+      if (asleep) {
+        actor.position.set(x, h + 0.64, z + 0.86)
+        actor.rotation.set(-PI / 2, 0, 0)
+      }
+      const anim = walking
+        ? 'walk'
+        : asleep || eating || rest || gesture
+          ? 'idle'
+          : s.routine === 'meet' && s.next - s.time < 12
+            ? 'wave'
+            : 'look_around'
+      if (anim !== pose) {
+        if (pose) {
+          actions[pose].fadeOut(0.32)
+          actions[anim].reset().fadeIn(0.32).play()
+        } else actions[anim].reset().play()
+        pose = anim
+      }
+      mixer.update(dt * (asleep ? 0.17 : s.routine === 'work' ? 0.66 : 1))
+      if (walking && elapsed - step > (s.routine === 'work' ? 0.77 : 0.52)) {
+        step = elapsed
+        sound('step')
+      }
+      if (!asleep) {
+        const f = (s.gestureEnd - s.time - s.fraction) / 9
+        const w = Math.min(1, Math.max(0, Math.min(f, 1 - f)) * 6)
+        if (gesture === 'scratch') reach(actor, 'L', [-0.186, 1.04 + 0.042 * Math.sin(t * 14), 0.19], w)
+        if (gesture === 'eye') reach(actor, 'L', [0.08, 1.58, 0.17], w)
+        if (gesture === 'cough' || rest) {
+          const chest = model.getObjectByName('chest')
+          chest.rotateX(gesture ? w * (0.16 + 0.13 * Math.sin(t * 13)) : 0.12)
+          reach(actor, 'R', gesture ? [-0.07, 1.45, 0.24] : [0.03, 1.08, 0.21], gesture ? w : 0.92)
+        }
+        if (eating) {
+          const eat = 0.5 + 0.5 * Math.sin(t * 2.6)
+          reach(actor, 'R', [-0.155 + 0.1 * eat, 1.15 + 0.31 * eat, 0.34 - 0.13 * eat], 1)
+          const hand = model.getObjectByName('hand_R')
+          apple.position
+            .copy(hand.getWorldPosition(V()))
+            .add(V(0.022, 0.081, 0).applyQuaternion(actor.quaternion))
+        }
+      }
+      const day = Math.max(
+        0.06,
+        Math.min(1, (Math.sin((((s.time % 1440) - 370) * PI) / 750) + 0.08) * 2.8),
+      )
+      sky.material.uniforms.top.value.set(0x08132b).lerp(new T.Color(0x468fcc), day)
+      sky.material.uniforms.horizon.value.set(0x284363).lerp(new T.Color(0xffe4b1), day)
+      scene.fog.color.set(0x0b1a32).lerp(new T.Color(0xd8ebe0), day)
+      hemi.intensity = 1 + 1.36 * day
+      sun.intensity = 0.25 + 1.88 * day
+      const phase = asleep ? 1.68 + orbit : angle + orbit - (talking ? 0.42 : 0)
+      const target = V(x, h + (asleep ? 0.52 : 1), z)
+      const pitch = asleep ? Math.max(0.48, tilt) : tilt
+      camera.position
+        .copy(target)
+        .add(
+          V(
+            Math.sin(phase) * Math.cos(pitch),
+            Math.sin(pitch),
+            Math.cos(phase) * Math.cos(pitch),
+          ).multiplyScalar(distance),
+        )
+      camera.aspect = innerWidth / innerHeight
+      camera.fov = camera.aspect < 0.8 ? 65 : 48
+      camera.updateProjectionMatrix()
+      if (talking) target.add(V(Math.sin(angle + 0.4) * 0.6, 0, Math.cos(angle + 0.4) * 0.6))
+      fill.position
+        .copy(camera.position)
+        .sub(target)
+        .add(V(0, 1, 0))
+      camera.lookAt(target)
+      sky.position.copy(camera.position)
+      terrain.update(t)
+      renderer.render(scene, camera)
+    },
+    dispose() {
+      dead = true
+      if (model) {
+        mixer.stopAllAction()
+        model.removeFromParent()
+      }
+      if (friend) {
+        friendMixer.stopAllAction()
+        friend.removeFromParent()
+      }
+      if (cot) cot.removeFromParent()
+      terrain.grain.dispose()
+      handlers.abort()
+      sun.shadow.dispose()
+      dispose(scene)
+    },
+  }
+}

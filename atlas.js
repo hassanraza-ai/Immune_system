@@ -1,319 +1,403 @@
-import {
-  T,
-  V,
-  renderer,
-  mesh,
-  flat,
-  mat,
-  ball,
-  tube,
-  batch,
-  sphere,
-  lights,
-  dispose,
-  roughSphere,
-} from './graphics.js'
-import { sites } from './data.js'
-let bodyData
-export function createAtlas(host, select) {
-  const scene = new T.Scene(),
-    cam = new T.OrthographicCamera(-10, 10, 10, -10, 0.1, 90)
-  const body = new T.Group()
-  scene.add(body)
-  lights(scene)
-  const organs = new T.Group(),
-    vessels = new T.Group(),
-    nodes = new T.Group()
-  body.add(organs, vessels, nodes)
-  let alive = true,
-    angle = 0,
-    zoom = 1,
-    focus = false,
-    skin,
-    layer = 0,
-    idx = 0
-  function makeSkin(b) {
-    if (!alive) return
-    const count = new Int32Array(b, 0, 1)[0],
-      geo = new T.BufferGeometry()
-    geo.setAttribute('position', new T.BufferAttribute(new Float32Array(b, 4, count * 3), 3))
-    geo.setIndex(new T.BufferAttribute(new Uint16Array(b, 4 + count * 12), 1))
-    geo.computeVertexNormals()
-    skin = mesh(
-      body,
-      geo,
-      new T.ShaderMaterial({
+import { T, V, renderer, mesh, ball, tube, dispose, flat } from './graphics.js'
+import { areas, active } from './simulation.js'
+import { cells } from './data.js'
+
+const palette = {
+  bones: [0x88cada, 0.34],
+  brain: [0x8fcbef, 0.77],
+  eyes: [0xeeffff, 0.94],
+  arteries: [0xff4d53, 0.88],
+  veins: [0x278eff, 0.85],
+  liver: [0xad4c5e, 0.85],
+  gut: [0xff9877, 0.89],
+  heart: [0xfc3046, 1],
+  airway: [0xffffff, 0.7],
+  lymph: [0x4dfdaa, 0.92],
+  kidneys: [0xaf6081, 0.92],
+}
+let raw
+async function read() {
+  if (!raw)
+    raw = fetch('./assets/systems.bin')
+      .then((r) => {
+        if (!r.ok) throw Error('Atlas download failed')
+        return r.arrayBuffer()
+      })
+      .catch((e) => {
+        raw = null
+        throw e
+      })
+  return raw
+}
+function anatomy(root, data) {
+  const view = new DataView(data)
+  const objects = []
+  for (let off = 0; off < data.byteLength; ) {
+    const name = new TextDecoder().decode(new Uint8Array(data, off, 12)).replace(/\0/g, '')
+    const count = view.getUint32(off + 12, true),
+      indices = view.getUint32(off + 16, true)
+    off += 20
+    const g = new T.BufferGeometry()
+    const p = Float32Array.from(new Int16Array(data, off, count * 3), (v) => v / 1e4)
+    off += count * 6
+    g.setAttribute('position', new T.BufferAttribute(p, 3))
+    g.setIndex(new T.BufferAttribute(new Uint16Array(data, off, indices), 1))
+    off += indices * 2
+    g.computeVertexNormals()
+    if (name === 'surface') {
+      const surface = mesh(
+        root,
+        g,
+        new T.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: T.AdditiveBlending,
+          vertexShader:
+            'varying float f; void main(){vec3 n=normalize(normalMatrix*normal); f=pow(1.-abs(n.z),2.3);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+          fragmentShader: 'varying float f;void main(){gl_FragColor=vec4(.23,.78,1.,.085+.88*f);}',
+        }),
+      )
+      surface.renderOrder = 6
+      continue
+    }
+    const [color, opacity] = palette[name]
+    const vessel = ['arteries', 'veins'].includes(name)
+    const o = mesh(
+      root,
+      g,
+      new T.MeshPhongMaterial({
+        color,
+        emissive: new T.Color(color).multiplyScalar(vessel ? 0.36 : 0.12),
         transparent: true,
+        opacity,
         depthWrite: false,
-        blending: T.AdditiveBlending,
-        vertexShader:
-          'varying vec3 N; varying vec3 P; void main(){N=normalize(normalMatrix*normal);P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader:
-          'varying vec3 N; varying vec3 P; void main(){float r=pow(1.-abs(normalize(N).z),2.);float k=0.12+0.75*r+0.065*sin(P.y*160.0);gl_FragColor=vec4(.21,.83,1.,k);}',
+        specular: 0x394348,
+        shininess: 32,
       }),
     )
+    o.renderOrder = vessel ? 4 : name === 'bones' ? 0 : 2
+    objects.push({ o, name, opacity, vessel })
   }
-  if (bodyData) makeSkin(bodyData)
-  else
-    fetch('./body.bin')
-      .then((r) => r.arrayBuffer())
-      .then((b) => makeSkin((bodyData = b)))
-      .catch(() => {})
-  const red = 0xef4055,
-    blue = 0x287fdd,
-    green = 0x2ee7aa
-  const lymph = []
-  for (let side of [-1, 1]) {
-    const S = (x, y, z) => [x * side, y, z]
+  for (const sign of [-1, 1]) {
     const lung = ball(
-      organs,
-      mat(0xe79ab0, { transparent: true, opacity: 0.69 }),
-      ...S(0.87, 4.17, 0.3),
-      0.71,
-      1.24,
-      0.69,
-      26,
+      root,
+      new T.MeshPhongMaterial({ color: 0xf78999, opacity: 0.54, transparent: true, depthWrite: false }),
+      sign * 0.08,
+      1.322,
+      -0.007,
+      0.06,
+      0.117,
+      0.077,
+      36,
     )
-    lung.rotation.z = side * 0.24
-    ball(organs, 0x9c485e, ...S(0.77, 2.34, -0.09), 0.38, 0.61, 0.3).rotation.z = 0.23 * side
-    let brain = mesh(organs, roughSphere(1), 0xeb9aaa, ...S(0.316, 7.72, 0.38))
-    brain.scale.set(0.47, 0.65, 0.87)
-    for (let j = 0; j < 9; j++)
-      ball(
-        organs,
-        0xf8a7b9,
-        ...S(
-          0.33 + 0.14 * Math.sin(j * 4),
-          7.43 + 0.47 * Math.cos(j * 0.7),
-          0.45 + 0.51 * Math.sin(j * 0.7),
-        ),
-        0.26,
-        0.24,
-        0.3,
-      )
-    ball(organs, 0xe3eff4, ...S(0.32, 7.29, 1.26), 0.164)
-    ball(organs, 0x155d76, ...S(0.32, 7.29, 1.398), 0.084, 0.085, 0.04)
-    ball(organs, 0x11182d, ...S(0.32, 7.29, 1.428), 0.04)
-    ball(organs, 0xc57677, ...S(0.108, 6.97, 1.33), 0.093, 0.227, 0.23)
-    tube(organs, [[0, 5.97, 0.61], [0, 4.77, 0.62], S(0.8, 4.18, 0.5)], 0.095, 0xc6e0ef)
-    for (let i = 0; i < 5; i++)
+    lung.rotation.z = sign * 0.17
+    lung.renderOrder = 1
+    objects.push({ o: lung, name: 'lung', opacity: 0.54 })
+  }
+  return objects
+}
+
+const heart = areas[9].point
+const branch = [
+  [
+    [-0.048, 1.405, 0.016],
+    [-0.168, 1.39, 0.008],
+    [-0.208, 1.153, -0.04],
+  ],
+  [
+    [0.017, 1.387, 0.01],
+    [0.026, 1.485, 0.014],
+    [0.034, 1.545, 0.044],
+  ],
+  [
+    [-0.029, 1.407, 0.013],
+    [-0.034, 1.487, 0.025],
+  ],
+  [
+    [0.023, 1.405, 0.012],
+    [0.039, 1.515, 0.022],
+  ],
+  [[-0.016, 1.31, 0.044]],
+  [
+    [-0.015, 1.216, 0],
+    [-0.005, 1.105, 0.023],
+  ],
+  [
+    [0.056, 1.412, 0.009],
+    [0.165, 1.381, 0],
+    [0.206, 1.153, -0.043],
+    [0.248, 1.015, 0.027],
+  ],
+  [
+    [-0.016, 1.154, 0.011],
+    [0, 0.976, 0.003],
+    [-0.077, 0.83, 0.014],
+    [-0.082, 0.641, 0.023],
+  ],
+  [
+    [-0.016, 1.154, 0.011],
+    [0, 0.976, 0.003],
+    [0.077, 0.83, 0.014],
+    [0.084, 0.67, 0.019],
+    [0.085, 0.472, -0.028],
+    [0.084, 0.273, 0],
+    [0.087, 0.089, -0.03],
+  ],
+  [],
+  [[0, 1.224, 0.05]],
+  [[0, 1.206, 0.038]],
+  [
+    [0, 0.966, 0.004],
+    [0.078, 0.803, 0.014],
+  ],
+  [[-0.031, 1.412, 0.01]],
+  [
+    [0.02, 1.389, 0.014],
+    [0.024, 1.518, 0.008],
+  ],
+]
+const paths = branch.map((b, i) =>
+  i === 9 ? null : new T.CatmullRomCurve3([heart, ...b, areas[i].point].map((p) => V(...p))),
+)
+function lymphatics(root) {
+  const system = new T.Group()
+  root.add(system)
+  for (const d of [-1, 1]) {
+    const points = [
+      [0.087, 0.088, 0],
+      [0.09, 0.44, 0],
+      [0.066, 0.867, 0],
+      [0.023, 1.089, 0.042],
+      [0.014, 1.268, 0.032],
+      [0.053, 1.405, 0.029],
+      [0.042, 1.49, 0.026],
+    ]
+    const arm = [
+      [0.275, 0.851, 0],
+      [0.21, 1.109, 0],
+      [0.141, 1.323, 0.016],
+      [0.053, 1.405, 0.029],
+    ]
+    for (const line of [points, arm])
       tube(
-        organs,
-        [S(0.55, 4.38, 0.48), S(0.87, 4.55 - i * 0.18, 0.57), S(1.17, 4.69 - i * 0.28, 0.49)],
-        0.032,
-        0xe7d4cd,
+        system,
+        line.map(([x, y, z]) => [x * d, y, z]),
+        0.002,
+        flat(0x32d6a1, 0.82),
+        32,
       )
-    for (let j = 0; j < 3; j++) {
-      const parent = j === 2 ? nodes : vessels,
-        r = [0.064, 0.055, 0.025][j],
-        c = [red, blue, green][j],
-        d = 0.14 * (j - 1)
-      const arm = [
-        S(0.1 + d, 4.58, 0.33),
-        S(1.81, 5.22 + d, 0.21),
-        S(2.56, 4.48 + d, 0.25),
-        S(3.51, 3.34 + d, 0.59),
-        S(4.18, 2.59 + d, 1.64),
-        S(4.53, 1.91 + d, 2.32),
-      ]
-      const leg = [
-        S(0.1 + d, 1.21, 0.22),
-        S(0.9 + d, 0.08, 0.52),
-        S(1.28 + d, -2.13, 0.44),
-        S(1.53 + d, -3.71, 0.17),
-        S(1.91 + d, -5.42, -0.05),
-        S(2.24 + d, -7.41, 0.12),
-        S(2.31 + d, -7.89, 1.06),
-      ]
-      const neck = [
-        S(0.15 + d, 4.45, 0.38),
-        S(0.38 + d, 5.58, 0.5),
-        S(0.28 + d, 6.62, 0.53),
-        S(0.57 + d, 7.35, 0.55),
-        S(0.24 + d, 8, 0.43),
-      ]
-      for (let a of [arm, leg, neck]) tube(parent, a, r, c, 32)
-      if (j === 2) {
-        for (const a of [arm, leg, neck])
-          for (let p of a.slice(1, 4)) lymph.push([...p, 0.095, 0.12, 0.09])
-        continue
-      }
-      for (let i = 0; i < 5; i++) {
-        tube(
-          parent,
-          [
-            arm[5],
-            S(4.55 + (i - 2) * 0.117, 1.58 + d * 0.3, 2.59),
-            S(4.48 + (i - 2) * 0.14, 1.19 + d * 0.3, 2.91 - 0.11 * Math.abs(i - 2)),
-          ],
-          0.018,
-          c,
+    for (const i of [points[1], points[2], points[3], points[6], arm[2], arm[1]]) {
+      for (let k = -1; k <= 1; k++)
+        ball(
+          system,
+          flat(0x66ffd0),
+          i[0] * d + 0.008 * k,
+          i[1] + 0.013 * k,
+          i[2],
+          0.005,
+          0.007,
+          0.005,
           8,
         )
-        const y = 3.8 - i * 0.52
-        tube(parent, [[d, y, 0.21], S(0.69, y + 0.15, 0.37), S(1.22, y - 0.2, 0.21)], 0.026, c, 9)
-      }
-      for (let i of [-1, 1]) {
-        tube(
-          parent,
-          [
-            leg[1],
-            S(1.18 + i * 0.32 + d, -1.97, 0.29),
-            leg[3],
-            S(1.95 + i * 0.19 + d, -5.75, 0.13),
-            leg[5],
-          ],
-          0.024,
-          c,
-        )
-        tube(
-          parent,
-          [
-            arm[1],
-            S(2.56 + i * 0.18, 4.47 + d, 0.22),
-            arm[3],
-            S(4.1 + i * 0.12, 2.63 + d, 1.66),
-            arm[5],
-          ],
-          0.024,
-          c,
-        )
-      }
     }
   }
-  batch(nodes, sphere(10), flat(green), lymph)
-  tube(
-    vessels,
-    [
-      [0.33, 4.07, 0.86],
-      [0.22, 4.85, 0.57],
-      [-0.17, 4.7, 0.3],
-      [-0.12, 1.13, 0.2],
-    ],
-    0.117,
-    red,
+  return system
+}
+export function createAtlas(el, report) {
+  const scene = new T.Scene(),
+    root = new T.Group(),
+    cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 8)
+  scene.add(root, new T.HemisphereLight(0xd8efff, 0x8998bd, 1.47))
+  const l = new T.DirectionalLight(0xfffffb, 2.05)
+  l.position.set(-3, 6, 4)
+  scene.add(l)
+  cam.position.z = 3
+  const lymph = lymphatics(root)
+  const traffic = paths.map(
+    (path) =>
+      path &&
+      mesh(
+        root,
+        new T.TubeGeometry(path, 64, 0.00185, 5),
+        new T.MeshBasicMaterial({
+          color: 0x56ffe7,
+          transparent: true,
+          opacity: 0.7,
+          depthTest: false,
+          depthWrite: false,
+        }),
+      ),
   )
-  tube(
-    vessels,
-    [
-      [-0.07, 5.36, 0.36],
-      [0.08, 4.1, 0.48],
-      [0.09, 1.13, 0.2],
-    ],
-    0.094,
-    blue,
-  )
-  const heart = new T.Group()
-  organs.add(heart)
-  heart.position.set(0.26, 3.99, 0.87)
-  ball(heart, 0xcc2a46, 0, 0, 0, 0.49, 0.66, 0.41, 24).rotation.z = 0.5
-  ball(heart, 0xda4764, -0.17, 0.21, 0, 0.38, 0.37, 0.42)
-  ball(organs, 0xa54c48, -0.62, 2.79, 0.58, 0.97, 0.51, 0.56, 26).rotation.z = 0.16
-  ball(organs, 0xed907c, 0.66, 2.59, 0.6, 0.52, 0.48, 0.41).rotation.z = -0.52
-  ball(organs, 0x8c4474, 1.11, 2.76, 0.12, 0.24, 0.49, 0.26)
-  tube(
-    organs,
-    [
-      [-1, 1, 0.63],
-      [-1, 2.08, 0.72],
-      [0, 1.96, 0.9],
-      [1.08, 2.15, 0.68],
-      [0.97, 0.82, 0.78],
-      [0.18, 0.61, 0.77],
-      [0, 0.14, 0.31],
-    ],
-    0.186,
-    0xd3746c,
-  )
-  for (let i = 0; i < 4; i++)
-    tube(
-      organs,
-      [
-        [-0.73, 1.75 - i * 0.25, 0.73],
-        [-0.4, 1.66 - i * 0.25, 0.86],
-        [0.38, 1.76 - i * 0.25, 0.88],
-        [0.72, 1.66 - i * 0.25, 0.76],
-      ],
-      0.121,
-      0xf0ab87,
-    )
-  ball(organs, 0xc24961, 0, 6.62, 1.306, 0.29, 0.092, 0.217)
-  for (let i = -4; i <= 4; i++)
-    ball(organs, 0xffedcd, i * 0.055, 6.635, 1.514 - 0.007 * i * i, 0.03, 0.032, 0.023)
-  let buttons = sites.map((s, i) => {
-    let btn = document.createElement('button')
-    btn.className = 'pin'
-    btn.setAttribute('aria-label', s.name)
-    btn.innerHTML = '<i></i><span>' + s.name + '</span>'
-    btn.onclick = () => select(i)
-    host.append(btn)
-    return btn
+  traffic.forEach((line) => {
+    if (line) line.renderOrder = 7
   })
-  let drag
-  host.onpointerdown = (e) => {
-    if (e.target.closest('button')) return
-    drag = [e.clientX, angle]
-    host.setPointerCapture(e.pointerId)
+  const dots = new T.InstancedMesh(
+    new T.SphereGeometry(1, 8, 6),
+    new T.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true }),
+    192,
+  )
+  dots.frustumCulled = false
+  dots.renderOrder = 8
+  root.add(dots)
+  const temp = new T.Object3D(),
+    c = new T.Color()
+  const pins = Array.from(el.querySelectorAll('.pin'))
+  const lines = Array.from(el.querySelectorAll('.routes > g'))
+  let parts = [],
+    drag,
+    angle = 0,
+    zoom = 1,
+    layer = 0,
+    disposed = false
+  const apply = () => {
+    for (const { name, opacity, vessel, o } of parts) {
+      o.material.opacity =
+        layer === 0
+          ? opacity
+          : layer === 1
+            ? vessel || name === 'heart'
+              ? 1
+              : opacity * 0.21
+            : name === 'lymph'
+              ? 1
+              : opacity * 0.23
+    }
+    lymph.visible = layer === 2
   }
-  host.onpointermove = (e) => {
-    if (drag) angle = drag[1] + (e.clientX - drag[0]) * 0.012
+  read()
+    .then((data) => {
+      if (!disposed) {
+        parts = anatomy(root, data)
+        apply()
+        report('')
+      }
+    })
+    .catch((e) => {
+      console.error(e)
+      if (!disposed) report('Anatomy unavailable. Reopen this view to retry.')
+    })
+  const listeners = new AbortController()
+  function listen(type, fn) {
+    el.addEventListener(type, fn, { signal: listeners.signal })
   }
-  host.onpointerup = host.onpointercancel = () => (drag = null)
+  listen('pointerdown', (e) => {
+    if (e.target !== el) return
+    drag = [angle, e.clientX]
+    el.setPointerCapture(e.pointerId)
+  })
+  listen('pointermove', (e) => {
+    if (drag) angle = drag[0] + (e.clientX - drag[1]) * 0.014
+  })
+  listen('pointerup', () => (drag = null))
+  listen('pointercancel', () => (drag = null))
+  listen('wheel', (e) => {
+    zoom = T.MathUtils.clamp(zoom * Math.exp(-e.deltaY * 0.0013), 1, 4)
+  })
   return {
-    set(i) {
-      idx = i
-      angle = 0
-      buttons.forEach((b, j) => b.classList.toggle('active', i === j))
+    layer(n) {
+      layer = n
+      apply()
     },
-    toggle() {
-      focus = !focus
-      angle = 0
-      return focus
+    zoom(n) {
+      if (!n) angle = 0
+      zoom = n ? T.MathUtils.clamp(zoom * n, 1, 4) : 1
     },
-    layer() {
-      layer = (layer + 1) % 3
-      organs.visible = layer === 0
-      vessels.visible = layer !== 2
-      nodes.visible = layer !== 1
-      return ['All systems', 'Blood vessels', 'Lymphatics'][layer]
-    },
-    update(t) {
-      let b = host.getBoundingClientRect(),
-        aspect = innerWidth / innerHeight
-      if (!b.width) return
-      let p = sites[idx].point,
-        goal = focus ? (idx > 0 && idx < 4 ? 4 : 2.2) : 1
-      zoom += (goal - zoom) * 0.105
-      const h = Math.max((18 * innerHeight) / b.height, (10.8 * innerHeight) / b.width) / zoom
-      const z = 1 - 1 / zoom,
-        offX = ((b.x + b.width / 2 - innerWidth / 2) / innerHeight) * h,
-        offY = ((innerHeight / 2 - b.y - b.height / 2) / innerHeight) * h
-      body.rotation.y = angle
-      const target = V(...p)
-        .applyAxisAngle(V(0, 1, 0), angle)
-        .multiplyScalar(z / (1 - 1 / (idx > 0 && idx < 4 ? 4 : 2.2)))
-      cam.left = (-h * aspect) / 2
-      cam.right = (h * aspect) / 2
-      cam.top = h / 2
-      cam.bottom = -h / 2
-      cam.position.set(target.x - offX, target.y - offY, 30)
-      cam.updateProjectionMatrix()
-      cam.updateMatrixWorld()
-      heart.scale.setScalar(1 + 0.085 * Math.pow(Math.max(0, Math.sin(t * 7.5)), 8))
-      renderer.render(scene, cam)
-      buttons.forEach((btn, i) => {
-        const v = V(...sites[i].point)
-          .applyMatrix4(body.matrixWorld)
-          .project(cam)
-        const x = ((1 + v.x) * innerWidth) / 2 - b.x,
-          y = ((1 - v.y) * innerHeight) / 2 - b.y
-        btn.style.left = x + 'px'
-        btn.style.top = y + 'px'
-        btn.hidden = focus && idx !== i
+    update(t, dt, s, index) {
+      const b = el.getBoundingClientRect()
+      if (!b.width || !b.height) return
+      const anchor = areas[index].point,
+        unit = Math.min(b.height / 1.79, b.width / 0.88) * zoom
+      const cx = b.x + b.width / 2,
+        cy = b.y + b.height * 0.5
+      const factor = Math.min(1, (zoom - 1) * 1.15)
+      const ox = (anchor[0] * Math.cos(angle) + anchor[2] * Math.sin(angle)) * factor
+      const oy = 0.858 + (anchor[1] - 0.858) * factor
+      Object.assign(cam, {
+        left: ox - cx / unit,
+        right: ox + (innerWidth - cx) / unit,
+        top: oy + cy / unit,
+        bottom: oy - (innerHeight - cy) / unit,
       })
+      cam.updateProjectionMatrix()
+      root.rotation.y = angle
+      const point = V()
+      let count = 0
+      function dot(p, r, color) {
+        temp.position.copy(p)
+        temp.scale.setScalar(r)
+        temp.updateMatrix()
+        dots.setMatrixAt(count, temp.matrix)
+        dots.setColorAt(count++, c.set(color))
+      }
+      const orderRoutes = new Set(s.orders.filter((o) => o.arrive > s.time).map((o) => o.to))
+      for (const [i, path] of paths.entries()) {
+        if (!path) continue
+        const light = orderRoutes.has(i)
+        traffic[i].visible = light || index === i || layer === 1
+        traffic[i].material.opacity = light ? 0.95 : index === i ? 0.52 : 0.23
+        for (let j = 0; j < 6; j++) {
+          const f = (t * (0.128 + i * 0.001) + i * 0.47 + j / 6) % 1
+          dot(path.getPoint(f, point), 0.0027, j % 3 ? 0xff878b : 0x9bffff)
+        }
+      }
+      for (const [k, o] of s.orders.entries()) {
+        const at = s.time + s.fraction
+        const p = paths[o.to].getPoint(Math.min(1, (at - o.depart) / (o.arrive - o.depart)), point)
+        if (at >= o.arrive) {
+          p.x += 0.022 * Math.sin(t * 1.6 + k * 2.41)
+          p.y += 0.022 * Math.cos(t * 1.6 + k * 2.41)
+        }
+        dot(p, o.auto ? 0.008 : 0.013, cells[o.type].color)
+      }
+      dots.count = count
+      dots.instanceMatrix.needsUpdate = true
+      dots.instanceColor.needsUpdate = true
+      root.updateMatrixWorld()
+      for (const [i, a] of areas.entries()) {
+        const p = point.set(...a.point).applyMatrix4(root.matrixWorld)
+        const x = b.width / 2 + (p.x - ox) * unit,
+          y = b.height / 2 - (p.y - oy) * unit
+        const pin = pins[i],
+          g = lines[i],
+          r = s.regions[i],
+          focus = index === i
+        const visible = x >= 0 && x <= b.width && y >= 0 && y <= b.height
+        const ly = b.height * a.y
+        const start = a.side === 1 ? b.width - pin.offsetWidth - 4 : pin.offsetWidth + 4
+        const bend = start - a.side * Math.min(28, Math.abs(x - start) * 0.38)
+        const status =
+          r.load > 0.4 && !r.latent
+            ? 'hot'
+            : active(r) > 0.6
+              ? 'warn'
+              : r.boost > s.time || s.orders.some((o) => o.to === i)
+                ? 'on'
+                : ''
+        const cls = status + (focus ? ' focus' : '')
+        const pulse = 0.5 + 0.5 * Math.sin(t * 3.5)
+        if (status === 'hot' || status === 'warn') {
+          g.children[1].lastChild.setAttribute('r', 10 + pulse * 9)
+          g.children[1].lastChild.style.fill = 'currentColor'
+          g.children[1].lastChild.style.fillOpacity = 0.18 + 0.16 * pulse
+        } else if (g.children[1].lastChild.style.fill) {
+          g.children[1].lastChild.removeAttribute('style')
+          g.children[1].lastChild.setAttribute('r', 10)
+        }
+        if (pin.dataset.cls !== cls) {
+          pin.className = 'pin ' + cls
+          g.setAttribute('class', cls)
+          pin.dataset.cls = cls
+        }
+        g.style.display = visible ? '' : 'none'
+        pin.style.opacity = visible ? '1' : '.55'
+        g.children[0].setAttribute('d', 'M' + start + ' ' + ly + 'H' + bend + 'L' + x + ' ' + y)
+        g.children[1].setAttribute('transform', 'translate(' + x + ',' + y + ')')
+      }
+      renderer.render(scene, cam)
     },
     dispose() {
-      alive = false
+      disposed = true
+      listeners.abort()
       dispose(scene)
     },
   }

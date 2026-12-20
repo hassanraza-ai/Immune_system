@@ -1,6 +1,6 @@
 # How your body keeps infection in check
 
-Imagine that a speck carrying bacteria lands on your eye. A blink spreads tears across the surface and helps sweep the speck away. The very same speck landing in a cut might trigger clotting, inflammation and a visit from white blood cells. **Where a microbe lands changes which defenses it meets.**
+Sami goes about daily life independently. Imagine that a speck carrying bacteria lands on Sami’s eye. A blink spreads tears across the surface and helps sweep the speck away. The very same speck landing in a cut might trigger clotting, inflammation and a visit from white blood cells. **Where a microbe lands changes which defenses it meets.**
 
 ## Six places to explore
 
@@ -47,19 +47,19 @@ This meeting of cells helps explain why a lymph node near an infection can swell
 
 Some B and T cells persist as **memory cells**. If the same antigen appears again, these cells can respond faster. Antibodies left over from an earlier response may act immediately. Vaccination can build this memory before someone encounters the disease. Protection varies with time and how closely the new target matches the old one. [CDC explains how vaccination builds memory](https://www.cdc.gov/covid/vaccines/how-they-work.html).
 
-**A question for your next round:** If an antibody blocks a virus from entering a cell, what job has it saved a killer T cell from doing? The cell stays healthy, so a killer T cell has no infected cell to remove there.
+**What happens early matters.** If an antibody blocks a virus from entering a cell, what job has it saved a killer T cell from doing? The cell stays healthy, so a killer T cell has no infected cell to remove there.
 
-Game rounds compress time. In the body, rapid defenses, learning and repair overlap. A successful response controls the threat while protecting healthy tissue and leaving helpful resident microbes in place.
+The simulation runs continuously and compresses time. Even when Sami feels well, resident immune cells monitor tissues and other cells circulate through blood and lymph. In the body, rapid defenses, learning and repair overlap. A successful response controls the threat while protecting healthy tissue and leaving helpful resident microbes in place.
 
-## What the six missions represent
+## Six examples of everyday exposure
 
-- **Skin.** The story starts when a physical barrier fails. Carrying staphylococci is common and usually harmless. Infection is a different state. [CDC on Staphylococcus aureus](https://www.cdc.gov/staphylococcus-aureus/about/index.html).
+- **Skin.** A scrape can breach the skin’s protective layer. Carrying staphylococci is common and usually harmless. Infection is a different state. [CDC on Staphylococcus aureus](https://www.cdc.gov/staphylococcus-aureus/about/index.html).
 - **Nose.** Rhinoviruses are a frequent cause of colds. The moving mucus layer and antiviral defenses operate at different stages. [CDC on rhinoviruses](https://www.cdc.gov/rhinoviruses/about/index.html).
-- **Mouth.** The gum line is home to complex microbial communities. Saliva and the lining of the mouth help limit invasion. The mission depicts entry through an injury and does not treat ordinary oral bacteria as a threat to eliminate. [Immunobiology on first-line defenses](https://www.ncbi.nlm.nih.gov/books/NBK27105/).
+- **Mouth.** The gum line is home to complex microbial communities. Saliva and the lining of the mouth help limit invasion. An injury can give microbes a route into deeper tissue. [Immunobiology on first-line defenses](https://www.ncbi.nlm.nih.gov/books/NBK27105/).
 - **Eye.** Some adenoviruses cause conjunctivitis. Blinking can remove material on the surface but cannot clear an infection inside a cell. [CDC on adenovirus](https://www.cdc.gov/adenovirus/hcp/clinical-overview/).
 - **Lungs.** Pneumococci can cause pneumonia. In the alveoli, surfactant helps reduce surface tension. Certain surfactant proteins also bind microbes and can aid clearance by phagocytes. [CDC on pneumococcal disease](https://www.cdc.gov/pneumococcal/signs-symptoms/index.html) and [NCBI Bookshelf on pulmonary immunity](https://www.ncbi.nlm.nih.gov/books/NBK459455/).
-- **Gut.** Many E. coli strains coexist with us. A subset can cause intestinal illness. The mission represents harmful strains. [CDC on E. coli](https://www.cdc.gov/ecoli/php/technical-info/index.html).
+- **Gut.** Many E. coli strains coexist with us. A subset can cause intestinal illness. In Sami’s gut, a rising pathogen load represents harmful microbes only. [CDC on E. coli](https://www.cdc.gov/ecoli/php/technical-info/index.html).
 
-### Reading the game rules critically
+### Why does the adaptive response take time?
 
-The tactical view places blood vessels, nearby tissue, and incoming microbes on a single playing field. In real mucosal defenses these compartments are separate. White blood cells cross out of the circulation, while secreted antibodies reach surfaces by other routes. The large red discs carry oxygen and are background traffic. Their relative size is exaggerated. Each reinforcement choice emphasizes a process that can occur alongside the others in a living body. The probabilities, cooldowns and damage bonuses are fictional. No outcome predicts the course of a real infection.
+While innate defenses are already active, matching B and T cells need time to multiply and specialize. The simulation represents that process with a delay. Immune memory can shorten the delay for a familiar target. Cell travel, timing and the strength of that memory are simplified. [Follow an exposure through Sami’s day](WORLD-SCIENCE.md).

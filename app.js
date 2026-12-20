@@ -1,12 +1,22 @@
-import { patrol, loadHost, saveHost } from './patrol.js'
-import { newHost, beacons, resolve, tuneBattle, alertLevel, battleVitals } from './host.js'
-let host = null
 import { T, V, init, renderer, resize, model, lights, dispose } from './graphics.js'
-import { sites, cells, germs, pad, responses } from './data.js'
-import { Battle } from './simulation.js'
-import { createField } from './battlefield.js'
-import { createEntry } from './entry.js'
+import { sites, cells, germs, pad } from './data.js'
 import { createAtlas } from './atlas.js'
+import { observe } from './life.js'
+import { microscope } from './microscope.js'
+import {
+  create,
+  advance,
+  day,
+  label,
+  levels,
+  areas,
+  priorities,
+  activity,
+  condition,
+  deploy,
+  costs,
+  unavailable,
+} from './simulation.js'
 import { sound, setSound, ambience } from './audio.js'
 import { icon } from './icons.js'
 
@@ -19,8 +29,6 @@ let prefs = {
   sound: true,
   quality: true,
   motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
-  difficulty: 'Normal',
-  scores: {},
 }
 try {
   Object.assign(prefs, JSON.parse(localStorage.getItem('immune-v1')))
@@ -33,23 +41,32 @@ function save() {
 setSound(prefs.sound)
 let mode,
   world,
-  game,
-  site = 0,
-  acting,
-  selected,
   noticeTimer,
-  view = 0,
-  speed = 1,
-  paused = false,
   guideIndex = 0,
   modalBack,
-  firstOrder = false
-const nextSite = () =>
-  Math.max(
-    0,
-    sites.findIndex((_, i) => !prefs.scores[i]),
-  )
-const count = () => Object.keys(prefs.scores).length
+  sim,
+  index = 0,
+  tab = 'map',
+  speed = 1,
+  paused = false,
+  elapsed = 0,
+  lastPaint = -1,
+  lastSave = 0,
+  layer = 0
+const keySave = 'immune-continuous-v3'
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem(keySave))
+    if (data?.version === 3 && data.regions.length === areas.length) return data
+  } catch {}
+  return null
+}
+function persist() {
+  if (sim)
+    try {
+      localStorage.setItem(keySave, JSON.stringify(sim))
+    } catch {}
+}
 function toast(msg) {
   const o = $('#notice')
   o.textContent = msg
@@ -87,8 +104,8 @@ function reset(target) {
   modalBack = null
   world?.dispose()
   world = null
-  game = null
   paused = false
+  ui.className = ''
   mode = target
   document.body.className = target
   canvas.hidden = target === 'home'
@@ -112,39 +129,23 @@ function reset(target) {
   }
   return true
 }
-function story(fresh = false) {
-  host = fresh ? newHost() : loadHost() || newHost()
-  if (!reset('roam')) return
-  ambience(false)
-  world = patrol(host, canvas, ui, {
-    modal,
-    toast,
-    close,
-    atlas,
-    defend: briefing,
-    home,
-    restart: () => story(true),
-    options,
-  })
-  world.update(0, 0)
-}
 function home() {
-  if (host) saveHost(host)
-  host = null
+  persist()
+  sim = null
   reset('home')
   ambience(false)
-  const stored = loadHost()
-  const resume = stored && !stored.lost && !stored.won
+  const stored = load()
+  const resume = !!stored
   ui.innerHTML = `
  <header><div class="identity"><img src="./mark.svg" alt=""><div class="pulse"><svg viewBox="0 0 94 26"><path d="M0 14H24L29 9 34 15H39L44 2 51 24 56 14H65L69 10 73 14H94"/></svg><b>72 <em>BPM</em></b></div></div>${settings()}</header>
  <section class="hero"><h1>IMMUNE<br><strong>SYSTEM</strong></h1>
  <p>Command the cells. Defend the body.</p>
  <nav>
- <button class="primary" data-act="start">${icon('play')}<span>${resume ? 'Resume story' : 'Start story'}</span>${icon('next')}</button>
- ${btn('atlas', 'map', 'Body map')}${btn('guide', 'book', 'Field guide')}
+ <button class="primary" data-act="start">${icon('play')}<span>${resume ? 'Resume simulation' : 'Start simulation'}</span>${icon('next')}</button>
+ ${btn('life', 'eye', 'Observe Sami')}${btn('guide', 'book', 'Field guide')}
  </nav></section>
  <button class="specimen" data-act="neutro"><i class="target"></i><div class="leader"></div><div class="tag"><b>Neutrophil</b><span>White blood cell</span></div>${icon('right')}</button>
- <footer><div class="status"><i></i> System online</div><privacy-settings></privacy-settings><span>V2.0</span></footer>`
+ <footer><div class="status"><i></i> System online</div><privacy-settings></privacy-settings><span>V3.0</span></footer>`
 }
 function modal(title, content, back = null) {
   modalBack = back
@@ -153,20 +154,13 @@ function modal(title, content, back = null) {
   if (!dialog.open) dialog.showModal()
 }
 function close() {
-  if (mode === 'roam' && (host?.won || host?.lost)) return
   if (modalBack) {
     const fn = modalBack
     modalBack = null
     fn()
     return
   }
-  if (game?.over) return
-  if (game?.offered && !game.response) return
   dialog.close()
-  if (game) {
-    paused = false
-    ambience(true)
-  }
 }
 function options() {
   const row = (k, label, yes, no) =>
@@ -183,68 +177,10 @@ function options() {
  ${row('sound', 'Sound & ambience', 'On', 'Off')}
  ${row('motion', 'Menu particles', 'On', 'Off')}
  ${row('quality', 'Render resolution', 'High', 'Standard')}
- <button class="choice" data-act="difficulty"><span>Difficulty</span><b>${prefs.difficulty} ${icon('right')}</b></button>
- </div><privacy-settings></privacy-settings><p>Difficulty applies when you start a mission. Progress is saved on this device.</p>
- ${document.fullscreenEnabled ? btn('full', 'full', 'Toggle fullscreen') : ''}`,
-    game ? pause : mode === 'roam' ? () => world.dispatch('pause') : null,
+</div><privacy-settings></privacy-settings><p>Your simulation is saved on this browser. Time stops while the page is hidden or a menu is open.</p>
+ ${document.fullscreenEnabled ? btn('full', 'full', 'Toggle fullscreen') : ''}
+ ${mode === 'live' ? btn('restart', 'reset', 'Start a new simulation') : ''}`,
   )
-}
-function pause() {
-  paused = true
-  ambience(false)
-  modal(
-    'Paused',
-    `<p>${game.site.name} · Wave ${game.wave || 1} of ${game.site.waves}</p>
- ${btn('close', 'play', 'Resume', 'primary')}${btn('help', 'book', 'How to play')}${btn('settings', 'settings', 'Settings')}
- ${host ? btn('return', 'back', 'Withdraw to trail') : btn('retry', 'reset', 'Restart mission') + btn('atlas', 'map', 'Exit to body map')}${btn('home', 'back', 'Main menu')}`,
-  )
-}
-function help() {
-  modal(
-    'Field orders',
-    `<p><b>Protect the aqua tissue.</b> Red arrows mark entry points. Stop all waves before tissue integrity reaches zero.</p>
- <p><b>Recruit.</b> Select an available card, then tap a location. Signal points replenish over time. Defenders travel in the blood vessel, exit near your target and hunt automatically.</p>
- <p><b>Redirect.</b> Tap a defender, then another location. White rings show selection. Bars over defenders show time left. Use ${game.site.guard} when pressure builds.</p>
- <p>${game.site.effect}</p><p>1–4 deploy · Q barrier · C camera · Space pause · Esc cancel or pause</p>
- ${btn('close', 'back', 'Back')}`,
-    pause,
-  )
-}
-function atlas(i = nextSite()) {
-  if (!reset('atlas')) return
-  ambience(true)
-  ui.innerHTML = `<header>${host ? btn('return', 'back', 'Return to trail', 'back') : btn('home', 'back', 'Main menu', 'back')}${settings()}</header>
- <div class="workspace"><section class="directory"><div class="kicker">${host ? 'Sami · ' + (host.active ? 'Alert ' + alertLevel(host) : 'Stable') : 'Campaign / ' + count() + ' of 6 cleared'}</div>
- <h2>Body map</h2><div id="locations">${sites.map((s, j) => `<button data-act="site:${j}"><em>${pad(j + 1)}</em>${s.name}${icon((host ? host.cleared.includes(j) : prefs.scores[j]) ? 'check' : 'right')}</button>`).join('')}</div>
- </section><section class="scan"><div id="anatomy"></div><div class="tools">${btn('layer', 'eye', 'All systems')}${small('focus', 'zoom', 'Focus on site')}</div></section>
- <section id="details"></section></div>`
-  world = createAtlas($('#anatomy'), choose)
-  if (host?.active) document.querySelectorAll('.pin')[host.active.index]?.classList.add('breached')
-  choose(i)
-}
-function choose(i) {
-  site = i
-  world.set(i)
-  let s = sites[i]
-  document.querySelectorAll('#locations button').forEach((b, j) => {
-    b.classList.toggle('chosen', j === i)
-    if (j === i) b.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  })
-  if (host) {
-    const active = host.active?.index === i
-    $('#details').innerHTML =
-      `<div class="kicker ${active ? 'red' : ''}">${active ? 'Active breach' : host.cleared.includes(i) ? 'Recovered' : 'Stable'} · ${s.area}</div><h2>${active ? beacons[i].condition : s.name}</h2>
-    <p>${active ? host.active.story || beacons[i].event : s.lesson}</p><div class="stats"><div><em>Natural defense</em><b>${beacons[i].tool}</b></div><div><em>Infection load</em><b>${active ? Math.ceil(host.active.load) : 0}%</b></div><div><em>Body temperature</em><b>${host.temperature.toFixed(1)}°C</b></div></div>
-    ${active ? btn('brief', 'shield', 'Command cells', 'primary') : host.active ? btn('site:' + host.active.index, 'focus', 'Show breach', 'primary') : btn('return', 'back', 'Return to trail', 'primary')}`
-    return
-  }
-  $('#details').innerHTML =
-    `<div class="kicker red"><i></i> ${prefs.scores[i] ? 'Replay' : 'Breach'} &nbsp; / &nbsp; ${s.area}</div><h2>${s.title}</h2>
- <p>${s.info}</p><div class="stats"><div><em>Threats</em><b>${s.threats.map((k) => germs[k][0]).join(' & ')}</b></div>
- <div><em>Local defense</em><b>${s.guard}</b></div>
- <div><em>Waves</em><b>${pad(s.waves)} &nbsp; · &nbsp; ${prefs.difficulty}</b></div></div>
- ${prefs.scores[i] ? '<p class="memory">Memory bonus · +20 starting signal<br>Best tissue integrity ' + prefs.scores[i] + '%</p>' : ''}
- ${btn('brief', 'play', 'View mission', 'primary')}`
 }
 const catalog = [
   ...cells.map((c) => [c.key, c.name, c.role, c.desc]),
@@ -257,7 +193,8 @@ const catalog = [
 ]
 function guide(i = 0) {
   if (!reset('guide')) return
-  ui.innerHTML = `<header>${btn('home', 'back', 'Main menu', 'back')}${settings()}</header>
+  ambience(false)
+  ui.innerHTML = `<header>${btn(sim ? 'start' : 'home', 'back', sim ? 'Resume simulation' : 'Main menu', 'back')}${settings()}</header>
  <div class="workspace"><section class="directory"><div class="kicker">Cell library</div><h2>Field guide</h2><div id="catalog">${catalog.map((a, j) => `<button data-act="item:${j}"><em>${pad(j + 1)}</em>${a[1]}</button>`).join('')}</div></section>
  <section class="scan"><div id="viewer"></div><div class="tools">${small('prev', 'back', 'Previous specimen')}<span>Drag to rotate</span>${small('next', 'next', 'Next specimen')}</div></section><section id="details"></section></div>`
   const scene = new T.Scene(),
@@ -313,7 +250,7 @@ function item(i) {
     if (j === guideIndex) b.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   })
   $('#details').innerHTML =
-    `<div class="kicker">${pad(guideIndex + 1)} / ${pad(catalog.length)} &nbsp; · &nbsp; ${role}</div><h2>${name}</h2><p>${desc}</p><div class="stats"><div><em>${guideIndex < 4 ? 'Signal cost' : 'Encounter'}</em><b>${
+    `<div class="kicker">${pad(guideIndex + 1)} / ${pad(catalog.length)} &nbsp; · &nbsp; ${role}</div><h2>${name}</h2><p>${desc}</p><div class="stats"><div><em>${guideIndex < 4 ? 'Energy cost' : 'Encounter'}</em><b>${
       guideIndex < 4
         ? cells[guideIndex].cost
         : sites
@@ -333,250 +270,353 @@ function science() {
     `
  <p>Skin and mucous surfaces are the first line of defense. After a breach, tissue cells and resident sentinels signal for help. White blood cells adhere to nearby vessel walls and squeeze into tissue.</p>
  <p>Dendritic cells carry antigens to lymph nodes. Activated B cells can become antibody-secreting plasma cells. Killer T cells recognize infected cells. Some B and T cells remain as memory cells.</p>
- <p>The game compresses days into minutes. It assumes matching antibodies and activated T cells are available. Signal points, cooldowns, cell lifetimes and instant tissue replacement are game rules.</p>
+ <p>Matching defenses develop after a delay. Repeated exposures can trigger faster recognition. The game compresses time and simplifies immunity, circulation, illness and recovery. It is an educational illustration.</p>
  <a href="https://github.com/hassanraza-ai/Immune_system/blob/main/SCIENCE.md" target="_blank" rel="noopener">Read the research notes and sources ↗</a><p><a href="https://github.com/hassanraza-ai/Immune_system/blob/main/WORLD-SCIENCE.md" target="_blank" rel="noopener">Explore fever, fatigue and repair ↗</a></p>`,
   )
 }
-function briefing(i) {
-  if (!reset('brief')) return
-  site = i
-  ambience(true)
-  sound('pulse')
-  const s = sites[i]
-  ui.innerHTML = `<header>${btn('mapBack', 'back', 'Body map', 'back')}${settings()}</header>
- <section class="briefing">
- <article>
- <div class="kicker red"><i></i> Mission ${pad(i + 1)} &nbsp; / &nbsp; ${s.area}</div>
- <h2>${s.title}</h2>
- <p>${s.info}</p>
- <p class="instruction">${host ? 'Signal supply reflects Sami’s energy and immune health. Choose a card, then tap tissue near a red breach. Your cells fight automatically.' : i === 0 ? 'Select a defender card, then tap the tissue near the red arrows. Your cells will travel through the blood vessel and fight automatically.' : 'Stop all ' + s.waves + ' waves. Select a deployed defender and tap the tissue to redirect it.'}</p>
- <div class="defense">${icon('shield')}<div><b>${s.guard}</b><p>${s.effect}</p></div></div>
- ${btn('launch', 'play', 'Start defense', 'primary')}
- </article><div id="entry"><div class="caption">${icon('focus')} ${s.name} &nbsp; · &nbsp; Drag to rotate</div></div>
- </section>`
-  world = createEntry($('#entry'), i)
+const tabs = [
+  ['map', 'map', 'Body map'],
+  ['tissue', 'zoom', 'Tissue'],
+  ['vessel', 'pulse', 'Vessel'],
+  ['life', 'eye', 'Sami’s life'],
+]
+const metrics = [
+  ['body', 'Body health', '#6bf0ca'],
+  ['immune', 'Immune health', '#5cc6fc'],
+  ['recovery', 'Recovery', '#b39bff'],
+  ['energy', 'Energy', '#ffcd68'],
+]
+const safe = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+function duration(minutes) {
+  return minutes >= 60 ? Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm' : minutes + 'm'
 }
-function launch(i) {
-  if (!reset('battle')) return
-  site = i
-  acting = null
-  selected = null
-  view = 0
+function showGuide() {
+  modal(
+    'Running the body',
+    `<p>Sami lives independently. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
+ <p><b>Body map</b> shows the whole system. Drag to turn it, then zoom toward the selected region. Yellow marks exposure or repair. Red marks active infection. Moving lights trace the routes of your orders.</p>
+ <p><b>Tissue</b> shows local activity. <b>Vessel</b> follows circulation. <b>Sami’s life</b> shows his routine. Switching views keeps the same clock running.</p>
+ <p>Use neutrophils against bacteria and macrophages for cleanup. Matching antibodies and killer T cells need time to develop. Select organs such as the marrow or brain to support the whole body.</p>
+ <p>1× advances three simulated minutes per second. Press Space to pause. Press 1–4 to dispatch cells or Q for a local defense. Energy returns through rest and meals.</p>
+ <p>This is a simplified learning model. Routes, time scales and meters are illustrative.</p>
+ ${btn('science', 'book', 'Behind the biology')}${btn('guide', 'zoom', 'Browse the field guide')}<p><a href="https://github.com/hassanraza-ai/Immune_system/blob/main/THIRD_PARTY.md" target="_blank" rel="noopener">Model credits and licenses ↗</a></p>`,
+  )
+}
+function live(view = 'map', fresh = false) {
+  if (!reset('live')) return
+  sim = fresh ? create() : load() || create()
+  index = priorities(sim)[0] ?? 4
   speed = 1
-  firstOrder = false
-  game = new Battle(i, prefs.difficulty, !!prefs.scores[i], event)
-  if (host?.active) tuneBattle(host, game)
-  world = createField(game)
+  paused = false
+  elapsed = 0
+  lastPaint = -1
+  layer = 0
+  persist()
+  ui.innerHTML = `<div id="shell">
+ <div class="topbar"><button data-act="home" class="wordmark" title="Main menu" aria-label="Main menu"><img src="mark.svg" alt=""><span>IMMUNE <b>SYSTEM</b></span></button>
+ <div class="switch">${tabs.map(([id, ico, name]) => btn('view:' + id, ico, name)).join('')}</div>
+ <div class="actions">${small('help', 'book', 'How to play')}${small('settings', 'settings', 'Settings')}</div></div>
+ <div class="timeline"><button id="summary" data-act="summary"></button><div id="clock"></div>
+ <div id="times">${small('pause', 'pause', 'Pause simulation')}${[1, 5, 20].map((n) => btn('rate:' + n, null, n + '×')).join('')}</div></div>
+ <div id="stage"></div><div id="mapTools"></div><div id="wait"></div>
+ <aside id="monitor"><section><div class="overline">Host monitor ${icon('pulse')}</div>
+ <div id="person"></div>
+ ${metrics.map(([k, name, c]) => `<div class="meter" style="--tone:${c}"><div>${name}<strong id="${k}"></strong></div><div class="track"><i id="bar-${k}"></i></div></div>`).join('')}
+ <button id="alert" data-act="area:14"></button></section>
+ <section><div class="overline">Active sites <b id="nactive"></b></div><div id="watch"></div></section>
+ <section class="feed"><div class="overline">Activity log <button data-act="log">View all</button></div><div id="recent"></div></section></aside>
+ <aside id="command"><div id="region"></div>
+ <section id="dispatch"><div class="overline">Deploy response <b id="power"></b></div>
+ <div id="units">${cells.map((cell, i) => `<button data-act="send:${i}" style="--cell:#${cell.color.toString(16)}"><i></i><span>${cell.name}<small></small></span><em></em></button>`).join('')}</div></section>
+ <section class="local"><button data-act="send:4" id="support">${icon('shield')}<span></span><em></em></button><p id="hint"></p></section></aside>
+ <button id="mobilePanel" data-act="panel"></button>
+ </div>`
   ambience(true)
-  sound('start')
-  const s = game.site
-  ui.innerHTML = `<div class="hud">
- <header><div class="meter">${icon('shield')}<div><em>Tissue <b id="hp"></b></em><div class="track"><div id="health"></div></div></div></div>
- <div class="wave"><em>${s.name} &nbsp; / &nbsp; ${s.area}</em><b id="wave"></b></div>
- <div class="actions"><button class="small" data-act="speed">1×</button>${small('pause', 'pause', 'Pause')}</div></header>
- <div class="views">${btn('view', 'eye', 'Tactical')}${small('help', 'book', 'How to play')}</div>
- ${host ? '<div class="linkStatus">Sami · ' + Math.ceil(host.body) + ' HP · ' + (host.boost ? 'Fever boost' : host.active.barrier ? 'Barrier active' : Math.floor(host.energy) + ' energy') + '</div>' : ''}
- <div class="console"><div id="hint"></div><div class="slots"><div class="energy">${icon('signal')}<strong id="signal"></strong><em>Signal</em></div>
- ${game.options.map((j) => `<button data-act="cell:${j}" class="card"><div><i class="avatar a${j}"></i><b>${icon('signal')}${cells[j].cost}</b></div><span>${cells[j].name.replace('phage', '<wbr>phage')}</span><em>${cells[j].role}</em></button>`).join('')}
- <button data-act="protect" class="card special" title="${s.effect}"><div>${icon('shield')}<b id="cool"></b></div><span>${s.guard}</span><em>Local defense</em></button>
- </div></div></div>`
-  canvas.onpointerdown = (e) => {
-    if (paused || game.over || e.button !== 0) return
-    if (view === 2) {
-      camera(0)
-      return
-    }
-    const p = world.pick(e.clientX, e.clientY)
-    if (!p) return
-    if (acting !== null) {
-      const unit = game.deploy(acting, p.x, p.z)
-      if (!unit) {
-        toast(game.units.length >= 12 ? 'All 12 response slots are occupied' : 'Waiting for more signal')
-        return
-      }
-      selected = unit
-      acting = null
-      firstOrder = true
-    } else if (p.near) {
-      selected = selected === p.near ? null : p.near
-      sound('click')
-    } else if (selected) {
-      game.order(selected, p.x, p.z)
-      sound('deploy')
-    } else toast('Select a defender card first')
-    world.clear()
-    hud()
-  }
-  canvas.onpointermove = (e) => {
-    if (acting !== null || selected) world.hover(e.clientX, e.clientY)
-    else world.clear()
-  }
-  canvas.onwheel = (e) => world.zoom(-Math.sign(e.deltaY) * 0.07)
-  hud()
-  world.update(0, null)
+  switchView(view)
 }
-function responseMenu() {
-  paused = true
-  ambience(false)
-  sound('pulse')
-  const choices = ['recruitment']
-  if (game.options.includes(0)) choices.push('complement')
-  if (game.options.includes(2)) choices.push('antibodies')
-  choices.push('repair')
-  modal(
-    'Reinforcements',
-    `<div class="kicker">First wave cleared</div><p>Choose one response for the rest of this mission.</p>
- ${choices
-   .map((key) => {
-     const [label, info, effect] = responses[key]
-     return `<button class="reinforce" data-act="reinforce:${key}"><span><b>${label}</b><br>${info}<br><strong>${effect}</strong></span>${icon('right')}</button>`
-   })
-   .join('')}`,
-  )
-  dialog.querySelector('[data-act=close]').remove()
-}
-function chooseResponse(key) {
-  if (!game.reinforce(key)) return
-  sound('heal')
-  close()
-  hud()
-  toast(responses[key][0] + ' · ' + responses[key][2])
-  const cost = $('[data-act="cell:2"] b')
-  if (cost) cost.innerHTML = icon('signal') + game.cost(2)
-}
-function event(name, a, b) {
-  if (host && name === 'deploy') host.energy = Math.max(0, host.energy - 1.1)
-  world.event(name, a, b)
-  if (name === 'response') {
-    responseMenu()
-    return
-  }
-  if (name === 'win' || name === 'lose') {
-    finish(name === 'win')
-    return
-  }
-  if (name === 'wave' && game.wave > 1)
-    toast('Wave ' + game.wave + ' · ' + game.site.threats.map((k) => germs[k][0]).join(' + '))
-  if (name === 'infection') toast('Infected tissue · send killer T cells')
-  if (['hit', 'deploy', 'kill', 'heal'].includes(name)) sound(name)
-  if (name === 'expire' && selected === a) {
-    selected = null
-    world.clear()
+function set(selector, html) {
+  const el = $(selector)
+  if (el && el._last !== html) {
+    el.innerHTML = html
+    el._last = html
   }
 }
-function finish(win) {
-  paused = true
-  ambience(false)
-  sound(win ? 'win' : 'lose')
-  const score = Math.ceil(game.integrity)
-  if (win) {
-    prefs.scores[site] = Math.max(score, prefs.scores[site] || 0)
-    save()
+function switchView(v) {
+  world?.dispose()
+  world = null
+  if (v === 'tissue' && areas[index].organ) {
+    index = priorities(sim)[0] ?? 4
+    toast('Tissue view · ' + areas[index].name)
   }
-  if (host?.active) {
-    const condition = beacons[site].condition
-    resolve(host, win, score, game.sent)
-    saveHost(host)
-    modal(
-      win ? 'Infection contained' : 'Defense failed',
-      `<div class="kicker">${condition}</div>
-    <div class="score"><div><strong>${Math.ceil(host.body)}</strong>Body</div><div><strong>${Math.ceil(host.immune)}</strong>Immune</div><div><strong>${Math.ceil(host.energy)}</strong>Energy</div></div><p>${win ? game.site.lesson : 'Sami is weakened. Rest, refuel and try a different response.'}</p>
-    <p>${host.cleared.length} of 6 beacons restored. ${host.cleared.length === 6 ? 'Return to the ranger station.' : ''}</p>
-    ${btn('return', 'next', host.lost ? 'Patrol report' : 'Return to trail', 'primary')}`,
+  tab = v
+  $('#shell').dataset.view = v
+  for (const [id] of tabs) $('[data-act="view:' + id + '"]').classList.toggle('chosen', v === id)
+  const el = $('#stage'),
+    wait = $('#wait'),
+    tool = $('#mapTools')
+  el.innerHTML = ''
+  tool.innerHTML = ''
+  const report = (text) => {
+    wait.textContent = text
+    wait.hidden = !text
+  }
+  report('')
+  if (v === 'map') {
+    report('Loading anatomy…')
+    el.innerHTML = `<svg class="routes" width="100%" height="100%">${areas.map((a, i) => '<g><path/><g data-act="area:' + i + '"><circle r="4"/><circle r="10"/></g></g>').join('')}</svg>${areas.map((a, i) => `<button data-act="area:${i}" class="pin" style="${a.side === 1 ? 'right' : 'left'}:0;top:${a.y * 100}%">${a.name}</button>`).join('')}`
+    tool.innerHTML = `<div class="selector">${['Anatomy', 'Blood flow', 'Lymph'].map((l, i) => btn('layer:' + i, null, l)).join('')}</div><div class="magnify"><button data-act="zoom:0.7" aria-label="Zoom out">−</button>${small('zoom:0', 'focus', 'Reset map')}<button data-act="zoom:1.45" aria-label="Zoom in">+</button></div>`
+    world = createAtlas(el, report)
+    selectLayer(layer)
+  } else {
+    tool.innerHTML = `<span id="caption"></span>${small('expand', 'full', 'Toggle wide view')}`
+    if (v === 'life') {
+      report('Loading Sami…')
+      world = observe(el, report)
+    } else world = microscope(el)
+  }
+  draw()
+}
+function selectLayer(n) {
+  layer = n
+  world.layer(n)
+  document
+    .querySelectorAll('.selector button')
+    .forEach((el, i) => el.classList.toggle('chosen', i === n))
+}
+function lines(list) {
+  return list
+    .map(
+      (o) =>
+        `<button class="event ${o.kind}" data-act="${o.at >= 0 ? 'area:' + o.at : 'view:life'}"><time>${label(o.time)}</time><span>${safe(o.text)}</span></button>`,
     )
-    dialog.querySelector('[data-act=close]').remove()
-    return
-  }
-  const complete = count() === 6
-  modal(
-    win ? (complete ? 'Body defended' : 'Site secured') : 'Tissue lost',
-    `<div class="kicker">${game.site.name} &nbsp; · &nbsp; ${game.difficulty}</div>
- <div class="score"><div><strong>${score}%</strong>Tissue</div><div><strong>${game.cleared}</strong>Cleared</div><div><strong>${game.sent}</strong>Orders</div></div>
- <p>${win ? game.site.lesson : game.site.info}</p>
- ${win && !complete ? btn('continue', 'next', 'Next mission', 'primary') : btn('retry', 'reset', 'Play again', 'primary')}
- ${btn('atlas', 'map', 'Body map')}${btn('home', 'back', 'Main menu')}`,
-  )
-  dialog.querySelector('[data-act=close]').remove()
+    .join('')
 }
-function hud() {
-  if (!game) return
-  const set = (id, text) => {
-    if ($(id).textContent !== text) $(id).textContent = text
+const unitNotes = [
+  'Engulf bacteria',
+  'Clear debris and bacteria',
+  'Bind free particles',
+  'Remove infected cells',
+]
+function draw() {
+  const s = sim
+  const r = s.regions[index],
+    a = areas[index],
+    list = priorities(s)
+  const hot = r.load && !r.latent,
+    illness = condition(r)
+  const mood = s.alert >= 3 ? 'hot' : s.alert ? 'warn' : ''
+  const onDuty = s.orders.filter((o) => o.to === index)
+  const current = activity[s.routine]
+  set('#person', `<div><b>Sami</b><strong>${s.temp.toFixed(1)}°C</strong></div><span>${current}</span>`)
+  for (const [k] of metrics) {
+    set('#' + k, Math.floor(s[k]) + '%')
+    $('#bar-' + k).style.width = s[k] + '%'
   }
-  if (host)
-    set(
-      '.linkStatus',
-      Math.ceil(host.body) +
-        ' HP · ' +
-        Math.floor(host.energy) +
-        ' energy · ' +
-        host.temperature.toFixed(1) +
-        '°C' +
-        (host.boost ? ' ↑' : ''),
+  set('#alert', `<i class="${mood}"></i>${levels[s.alert]} <span>Alert ${s.alert}</span>`)
+  set('#summary', `<i class="${mood}"></i><span>${s.temp.toFixed(1)}°C · ${list.length} active</span>`)
+  set('#clock', `<span>Day ${day(s)}</span><b>${label(s.time)}</b>`)
+  const pb = $('[data-act="pause"]')
+  set('[data-act="pause"]', icon(paused ? 'play' : 'pause'))
+  pb.setAttribute('aria-label', (pb.title = paused ? 'Resume simulation' : 'Pause simulation'))
+  document
+    .querySelectorAll('#times button')
+    .forEach((b, i) =>
+      b.classList.toggle('chosen', i === 0 ? paused : !paused && speed === [1, 5, 20][i - 1]),
     )
-  set('#hp', Math.ceil(game.integrity) + '%')
-  $('#health').style.width = game.integrity + '%'
-  set('#signal', String(Math.floor(game.signal)))
-  const waiting =
-    !game.queue.length && !game.enemies.length && game.wave > 0 && game.wave < game.site.waves
+  set('#nactive', String(list.length))
   set(
-    '#wave',
-    waiting
-      ? 'Next wave in ' + Math.ceil(game.until) + 's'
-      : 'Wave ' + pad(game.wave || 1) + ' / ' + pad(game.site.waves),
+    '#watch',
+    list.length
+      ? list
+          .map((i) => {
+            let x = s.regions[i]
+            return `<button data-act="area:${i}"><i class="${x.load && !x.latent ? 'hot' : 'warn'}"></i><b>${areas[i].name}</b><span>${condition(x)}</span></button>`
+          })
+          .join('')
+      : '<p>All barriers stable</p>',
   )
-  set('#cool', game.guard ? 'Active' : game.cooldown ? Math.ceil(game.cooldown) + 's' : 'Ready')
-  for (let j of game.options) {
-    let b = $('[data-act="cell:' + j + '"]')
-    b.title = cells[j].desc
-    b.disabled = game.cost(j) > game.signal || game.units.length >= 12
-    b.classList.toggle('chosen', j === acting)
+  set('#recent', lines(s.log.slice(0, 5)))
+  set(
+    '#region',
+    `<div class="overline">${a.organ ? 'System support' : 'Selected region'}<button data-act="regionInfo" aria-label="Region details">${icon('book')}</button></div>
+ <div class="place"><b>${a.name}</b><span class="${hot ? 'hot' : illness === 'Healthy' ? '' : 'warn'}">${r.boost > s.time ? 'Boosted' : illness}</span></div>
+ ${
+   a.organ
+     ? `<p>${a.help}</p>`
+     : `<div class="agent">${r.key ? germs[r.key][0] + (r.latent ? ' · incubation' : germs[r.key][1] === 'v' ? ' · virus' : ' · bacteria') : r.wound > 0 ? 'Broken skin or lining' : 'No pathogen detected'}</div>
+ <div class="readings"><div>Load<b>${Math.ceil(r.load)}%</b></div><div>Inflamed<b>${Math.ceil(r.inflammation)}%</b></div><div>Damage<b>${Math.ceil(r.damage)}%</b></div></div>
+ <div class="deployed">${onDuty.filter((o) => o.arrive > s.time).length} in transit <span>·</span> ${onDuty.filter((o) => o.arrive <= s.time).length} on site</div>`
+ }`,
+  )
+  $('#dispatch').hidden = a.organ
+  set('#power', icon('signal') + Math.floor(s.energy))
+  for (let i = 0; i < 5; i++) {
+    const b = $('[data-act="send:' + i + '"]')
+    const blocked = unavailable(s, index, i)
+    b.disabled = !!blocked
+    b.title = blocked || (i === 4 ? a.help : cells[i].desc)
+    const cost = costs(s, i)
+    const orders = onDuty.filter((o) => o.type === i)
+    const travel = orders.find((o) => o.arrive > s.time)
+    const info = travel
+      ? (travel.auto ? 'Natural · ' : 'Arrives in ') + duration(travel.arrive - s.time)
+      : orders.length
+        ? orders.length === 1 && orders[0].auto
+          ? 'Natural response'
+          : orders.length + ' on site'
+        : blocked === 'Awaiting recognition' && r.key
+          ? 'Ready in ~' + duration(Math.ceil(r.prime / (s.regions[13].boost > s.time ? 3 : 1)))
+          : blocked || unitNotes[i]
+    set(
+      '[data-act="send:' + i + '"] em',
+      i === 4 && r.boost > s.time ? duration(r.boost - s.time) : icon('signal') + cost,
+    )
+    if (i === 4) set('#support span', a.tool)
+    else set('[data-act="send:' + i + '"] small', info)
   }
-  $('.special').disabled = game.cooldown > 0
-  $('.special').classList.toggle('chosen', game.guard > 0)
-  let hint =
-    view === 2
-      ? 'Bloodstream · Tap the scene to return'
-      : acting !== null
-        ? 'Tap tissue to route ' + cells[acting].name.toLowerCase() + ' here'
-        : selected
-          ? cells[selected.type].name + ' selected · Tap to redirect'
-          : !firstOrder
-            ? 'Select ' +
-              (game.options.includes(0) ? 'a neutrophil' : 'an antibody') +
-              ' below to defend the tissue'
-            : game.guard
-              ? game.site.guard + ' active'
-              : 'Select a defender or recruit another'
-  set('#hint', hint)
-}
-function camera(i) {
-  view = i
-  world.view(view)
-  $('[data-act=view] span').textContent = ['Tactical', 'Cell view', 'Bloodstream'][view]
-  hud()
-}
-function recruit(j) {
-  if (!game.options.includes(j) || game.cost(j) > game.signal) return
-  if (view !== 0) camera(0)
-  selected = null
-  acting = acting === j ? null : j
-  world.clear()
-  hud()
+  set(
+    '#hint',
+    a.organ
+      ? r.boost > s.time
+        ? 'Active throughout the body.'
+        : index === 13
+          ? 'Immune memories · ' +
+            Object.keys(s.memory).filter((k) => s.memory[k] > s.time).length +
+            ' known. Effect lasts 3h 30m.'
+          : 'Effect lasts 3h 30m.'
+      : r.boost > s.time
+        ? 'Local defense is active.'
+        : r.wound > 0
+          ? 'Barrier opening · ' + Math.ceil(r.wound) + '%. ' + a.help
+          : a.help,
+  )
+  set(
+    '#mobilePanel',
+    `<b>${a.name}</b><span>${illness}</span>${icon('signal')}${Math.floor(s.energy)}<strong>${ui.classList.contains('open') ? 'Close' : 'Respond'}</strong>`,
+  )
+  set(
+    '#caption',
+    tab === 'life'
+      ? 'Sami · ' + current
+      : tab === 'tissue'
+        ? a.name + ' · ' + illness
+        : 'Bloodstream · ' + a.name,
+  )
 }
 function action(act) {
   const [key, arg] = act.split(':'),
     n = Number(arg)
   switch (key) {
-    case 'reinforce':
-      chooseResponse(arg)
+    case 'start':
+      live()
+      break
+    case 'life':
+      live('life')
       break
     case 'home':
       home()
       break
+    case 'view':
+      dialog.close()
+      ui.classList.remove('open', 'wide')
+      switchView(arg)
+      break
+    case 'help':
+      showGuide()
+      break
+    case 'guide':
+      persist()
+      guide()
+      break
+    case 'neutro':
+      guide(0)
+      break
+    case 'item':
+      item(n)
+      break
+    case 'prev':
+      item(guideIndex - 1)
+      break
+    case 'next':
+      item(guideIndex + 1)
+      break
+    case 'science':
+      science()
+      break
+    case 'settings':
+      options()
+      break
+    case 'close':
+      close()
+      break
+    case 'restart':
+      modal(
+        'New simulation',
+        `<p>This will replace Sami’s saved history on this device.</p>${btn('fresh', 'reset', 'Replace and start again')}${btn('close', null, 'Cancel')}`,
+      )
+      break
+    case 'fresh':
+      live('map', true)
+      break
+    case 'summary':
+    case 'log':
+      modal(
+        'Host activity',
+        $('#person').outerHTML.replace('id="person"', 'class="person"') +
+          metrics.map(([k, name]) => name + ' ' + Math.floor(sim[k]) + '%').join(' · ') +
+          '<div class="allEvents">' +
+          lines(sim.log) +
+          '</div>',
+      )
+      break
+    case 'regionInfo':
+      modal(
+        areas[index].name,
+        `<p>${areas[index].help}</p><p>${sim.regions[index].key ? germs[sim.regions[index].key][5] : ''}</p>${!areas[index].organ ? btn('view:tissue', 'zoom', 'Inspect tissue') + btn('view:vessel', 'pulse', 'See blood flow') : ''}${btn('help', 'book', 'How to play')}`,
+      )
+      break
+    case 'panel':
+      ui.classList.toggle('open')
+      break
+    case 'expand':
+      ui.classList.toggle('wide')
+      break
+    case 'area':
+      dialog.close()
+      ui.classList.remove('wide')
+      index = n
+      if (tab === 'life' || (tab === 'tissue' && areas[index].organ)) switchView('map')
+      if (innerWidth <= 950) ui.classList.add('open')
+      $('#command').scrollTop = 0
+      break
+    case 'layer':
+      selectLayer(n)
+      break
+    case 'zoom':
+      world.zoom(n)
+      break
+    case 'rate':
+      speed = n
+      paused = false
+      ambience(true)
+      break
+    case 'pause':
+      paused = !paused
+      ambience(!paused)
+      break
+    case 'send': {
+      const error = deploy(sim, index, n)
+      if (error) toast(error)
+      else {
+        persist()
+        sound(n === 4 ? 'heal' : 'deploy')
+        toast(n === 4 ? areas[index].tool + ' active' : cells[n].name + ' → ' + areas[index].name)
+      }
+      break
+    }
     case 'audio':
     case 'pref': {
-      let k = arg || 'sound'
+      const k = arg || 'sound'
       prefs[k] = !prefs[k]
       save()
       setSound(prefs.sound)
@@ -586,20 +626,8 @@ function action(act) {
           prefs.sound ? 'sound' : 'mute',
           prefs.sound ? 'Mute sound' : 'Enable sound',
         )
-      if (renderer) {
-        resize(prefs.quality)
-        if (game && paused) world.update(0, selected)
-        if (mode === 'roam' && dialog.open) world.update(0, 0)
-      }
+      if (renderer) resize(prefs.quality)
       if (key === 'pref') options()
-      break
-    }
-    case 'difficulty': {
-      let levels = ['Relaxed', 'Normal', 'Severe']
-      prefs.difficulty = levels[(levels.indexOf(prefs.difficulty) + 1) % 3]
-      save()
-      options()
-      if (mode === 'atlas') choose(site)
       break
     }
     case 'full':
@@ -608,130 +636,36 @@ function action(act) {
         : document.documentElement.requestFullscreen()
       ).catch(() => toast('Fullscreen unavailable'))
       break
-    case 'host':
-      world.dispatch(arg)
-      break
-    case 'return':
-      if (host) saveHost(host)
-      story()
-      break
-    case 'start':
-      {
-        const h = loadHost()
-        story(h?.won || h?.lost)
-      }
-      break
-    case 'mapBack':
-      atlas(site)
-      break
-    case 'brief':
-      briefing(site)
-      break
-    case 'atlas':
-      atlas(game ? site : nextSite())
-      break
-    case 'guide':
-    case 'neutro':
-      guide()
-      break
-    case 'item':
-      item(n)
-      break
-    case 'next':
-    case 'prev':
-      item(guideIndex + (key === 'next' ? 1 : -1))
-      break
-    case 'science':
-      science()
-      break
-    case 'site':
-      choose(n)
-      break
-    case 'layer':
-      $('[data-act=layer] span').textContent = world.layer()
-      break
-    case 'focus':
-      $('[data-act=focus]').classList.toggle('chosen', world.toggle())
-      break
-    case 'settings':
-      options()
-      break
-    case 'close':
-      close()
-      break
-    case 'launch':
-    case 'retry':
-      launch(site)
-      break
-    case 'continue':
-      briefing(nextSite())
-      break
-    case 'cell':
-      recruit(n)
-      break
-    case 'pause':
-      pause()
-      break
-    case 'help':
-      paused = true
-      ambience(false)
-      help()
-      break
-    case 'protect':
-      if (game.protect()) toast(game.site.effect)
-      break
-    case 'speed':
-      speed = speed === 1 ? 2 : speed === 2 ? 0.5 : 1
-      $('[data-act=speed]').textContent = speed + '×'
-      break
-    case 'view':
-      camera((view + 1) % 3)
-      break
   }
+  if (mode === 'live') draw()
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]')
-  if (!b) return
+  if (!b || b.disabled) return
   if (b.dataset.act !== 'audio') sound('click')
   action(b.dataset.act)
 })
 dialog.oncancel = (e) => {
   e.preventDefault()
-  if (!game?.offered || game.response) close()
+  close()
 }
 document.addEventListener('keydown', (e) => {
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
-  if (dialog.open) {
-    if (e.code === 'Space' && game && !game.over && dialog.querySelector('[data-act=retry]')) {
-      e.preventDefault()
-      close()
-    }
-    return
-  }
-  if (game) {
+  if (dialog.open || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+  if (mode === 'live') {
     if (e.code === 'Space') {
       e.preventDefault()
-      pause()
+      action('pause')
     }
     if (e.key === 'Escape') {
-      if (selected || acting !== null) {
-        selected = null
-        acting = null
-        world.clear()
-        hud()
-      } else pause()
+      if (ui.classList.contains('open')) action('panel')
+      else options()
     }
-    if ('1234'.includes(e.key)) recruit(+e.key - 1)
-    if (e.code === 'KeyQ') action('protect')
-    if (e.code === 'KeyC') action('view')
-  } else if (e.key === 'Escape' && mode === 'roam') world.dispatch('pause')
-  else if (e.key === 'Escape' && host) story()
-  else if (e.key === 'Escape' && mode !== 'home') home()
-  else if (mode === 'guide' && e.key.startsWith('Arrow')) action(e.key === 'ArrowLeft' ? 'prev' : 'next')
-})
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && game && !dialog.open) pause()
-  if (document.hidden && mode === 'roam' && !dialog.open) world.dispatch('pause')
+    if ('1234'.includes(e.key)) action('send:' + (Number(e.key) - 1))
+    if (e.code === 'KeyQ') action('send:4')
+  } else if (mode === 'guide') {
+    if (e.key === 'Escape') home()
+    if (e.key.startsWith('Arrow')) action(e.key === 'ArrowLeft' ? 'prev' : 'next')
+  }
 })
 const ctx = dust.getContext('2d'),
   points = Array.from({ length: 105 }, () => [
@@ -745,8 +679,6 @@ function size() {
   dust.height = innerHeight
   if (renderer) {
     resize(prefs.quality)
-    if (game && paused) world.update(0, selected)
-    if (mode === 'roam' && dialog.open) world.update(0, 0)
   }
 }
 function motes(t) {
@@ -765,34 +697,46 @@ function motes(t) {
     ctx.fill()
   }
 }
-let previous = 0,
-  lastHud = 0
+let previous
 function loop(ms) {
   const t = ms * 0.001,
-    dt = Math.min(0.18, t - previous)
+    dt = Math.min(0.65, t - (previous ?? t))
   previous = t
   if (mode === 'home') motes(t)
-  else if (mode === 'battle') {
-    if (!paused) {
-      let left = dt * speed
-      while (left > 0 && !game.over && !paused) {
-        let step = Math.min(left, 0.05)
-        if (host) battleVitals(host, game, step)
-        game.tick(step)
-        left -= step
+  else if (mode === 'live') {
+    const delta = paused || dialog.open || document.hidden ? 0 : dt
+    if (delta) {
+      const event = sim.log[0],
+        lastGesture = sim.gestureEnd
+      advance(sim, delta * speed * 3)
+      elapsed += delta
+      if (event !== sim.log[0]) {
+        if (sim.log[0]?.kind === 'incident') {
+          sound('alarm')
+          toast(sim.log[0].text)
+        } else if (sim.log[0]?.kind === 'clear') sound('heal')
       }
-      world.update(dt * speed, selected)
-      if (t - lastHud > 0.1) {
-        hud()
-        lastHud = t
+      if (lastGesture !== sim.gestureEnd && ['scratch', 'cough'].includes(sim.gesture))
+        sound(sim.gesture)
+      if (t - lastSave > 4) {
+        lastSave = t
+        persist()
       }
     }
-  } else if (mode !== 'roam' || !dialog.open) world?.update(t, dt)
+    if (t - lastPaint > 0.2) {
+      draw()
+      lastPaint = t
+    }
+    if (!dialog.open) world?.update(elapsed, delta, sim, index, tab === 'vessel')
+  } else world?.update(t, dt)
   requestAnimationFrame(loop)
 }
-window.addEventListener('pagehide', () => {
-  if (host) saveHost(host)
+document.addEventListener('visibilitychange', () => {
+  previous = undefined
+  if (document.hidden) persist()
+  ambience(mode === 'live' && !paused && !document.hidden)
 })
+window.addEventListener('pagehide', persist)
 window.addEventListener('resize', size)
 size()
 home()

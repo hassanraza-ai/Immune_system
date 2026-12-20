@@ -1,5 +1,5 @@
 import { T, V, mesh, flat, ball, dispose, PI } from './graphics.js'
-import { base, stops, beacons, trails, lake, supplies, distance } from './host.js'
+import { stops, trails, lake, distance } from './land.js'
 
 export const water = (x, z) => ((x - lake.x) / lake.rx) ** 2 + ((z - lake.z) / lake.rz) ** 2 < 1.06
 export const height = (x, z) =>
@@ -39,10 +39,7 @@ export function makeTerrain(scene) {
   const sets = {},
     solids = [],
     clouds = [],
-    rotors = [],
-    lit = [],
-    things = [],
-    stems = []
+    trees = []
   function add(k, c, x, y, z, w, h, d, a = 0, b = 0, r = 0) {
     const o = new T.Object3D()
     o.position.set(x, y, z)
@@ -54,6 +51,28 @@ export function makeTerrain(scene) {
   const box = (...p) => add('cube', ...p)
   const rock = (...p) => add('rock', ...p)
   const shadow = (x, y, z, w, d) => add('patch', 0x193329, x, y + 0.035, z, w, d, 1, -PI / 2)
+  const noise = new Uint8Array(256 * 256 * 4)
+  for (let i = 0; i < noise.length; i += 4) {
+    const v = 170 + Math.round(Math.random() * 85)
+    noise.set([v, v, v, 255], i)
+  }
+  const grain = new T.DataTexture(noise, 256, 256)
+  grain.magFilter = T.LinearFilter
+  grain.generateMipmaps = true
+  grain.minFilter = T.LinearMipmapLinearFilter
+  grain.wrapS = grain.wrapT = T.RepeatWrapping
+  grain.needsUpdate = true
+  function ground(g) {
+    const p = g.attributes.position,
+      uv = []
+    for (let i = 0; i < p.count; i++) uv.push(p.getX(i) / 3, p.getZ(i) / 3)
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    return mesh(
+      scene,
+      g,
+      new T.MeshLambertMaterial({ vertexColors: true, map: grain, side: T.DoubleSide }),
+    )
+  }
   const land = new T.PlaneGeometry(110, 110, 145, 145)
   land.rotateX(-PI / 2)
   const p = land.attributes.position,
@@ -74,8 +93,7 @@ export function makeTerrain(scene) {
   }
   land.setAttribute('color', new T.Float32BufferAttribute(col, 3))
   land.computeVertexNormals()
-  mesh(scene, land, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })).receiveShadow =
-    true
+  ground(land).receiveShadow = true
   const ocean = mesh(
     scene,
     new T.PlaneGeometry(460, 460),
@@ -147,8 +165,7 @@ export function makeTerrain(scene) {
     g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
     g.setIndex(indices)
     g.computeVertexNormals()
-    mesh(scene, g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })).receiveShadow =
-      true
+    ground(g).receiveShadow = true
     for (let j = 0; j < len * 3; j++) {
       let t = rnd(0, len),
         w = rnd(-1.53, 1.53),
@@ -205,51 +222,14 @@ export function makeTerrain(scene) {
       x = r * Math.cos(a),
       z = r * Math.sin(a),
       y = height(x, z)
-    if (
-      onPath(x, z) ||
-      blocked(x, z) ||
-      stops.some((s) => distance({ x, z }, s) < 4) ||
-      supplies.some((s) => distance({ x, z }, s) < 1.7)
-    )
-      continue
+    if (onPath(x, z) || blocked(x, z) || stops.some((s) => distance({ x, z }, s) < 4)) continue
     if (Math.abs(x) < 3 && z > 15) continue
     let h = rnd(3.3, 8.2)
     const orchard = x < -15 && z < -10
     if (orchard) h = 4.4
     shadow(x + 0.18, y, z + 0.21, h * 0.29, h * 0.235)
-    add('log', 0x6a4435, x, y + h * 0.28 - 0.25, z, h * 0.035, h * 0.67, h * 0.035)
     solids.push({ x, z, w: 0.41, d: 0.41 })
-    if (orchard || i % 5 === 1) {
-      const c = orchard ? 0x80a642 : i % 2 ? 0xe8a244 : 0x89ac47
-      for (let j = -1; j <= 1; j++)
-        rock(
-          c,
-          x + j * h * 0.142,
-          y + h * (j === 0 ? 0.81 : 0.64),
-          z + h * 0.086 * j,
-          h * 0.293,
-          h * 0.33,
-          h * 0.251,
-        )
-      if (orchard)
-        for (let j = 0; j < 12; j++)
-          rock(0xdc4731, x + rnd(-1, 1), y + rnd(2, 3.65), z + 1.03, 0.12, 0.137, 0.12)
-    } else {
-      const hues = i % 2 ? [0x185946, 0x217757, 0x3a9064] : [0x174c4a, 0x236551, 0x35805e]
-      for (let j = 0; j < 3; j++)
-        add(
-          'cone',
-          hues[j],
-          x,
-          y + h * (0.409 + j * 0.204),
-          z,
-          h * (0.264 - 0.048 * j),
-          h * 0.471,
-          h * (0.264 - 0.048 * j),
-          0,
-          0.42 * j,
-        )
-    }
+    trees.push({ x, y: y - 0.12, z, h, angle: rnd(0, PI * 2), fruit: orchard || i % 9 === 1 })
   }
   for (let i = 0; i < 3800; i++) {
     let x = rnd(-44, 44),
@@ -353,49 +333,6 @@ export function makeTerrain(scene) {
     for (let j = 0; j < 18; j++)
       rock(0xde4533, x + rnd(-0.56, 0.56), y + 0.71, z + rnd(-0.49, 0.49), 0.14, 0.14, 0.14)
   }
-  const grid = [...beacons, base]
-  for (let [i, s] of grid.entries()) {
-    const { x, z } = s,
-      y = height(x, z),
-      timber = 0x72412a
-    for (let dir of [-1, 1]) {
-      box(timber, x + dir * 1.48, y + 1.62, z, 0.22, 3.53, 0.22)
-      box(0xc6965d, x + dir * 1.48, y + 3.35, z, 0.31, 0.27, 0.3)
-      box(timber, x + dir * 1.27, y + 2.79, z, 0.144, 0.89, 0.14, 0, 0, dir * 0.71)
-    }
-    box(timber, x, y + 3.26, z, 3.73, 0.35, 0.37)
-    box(0xf6bb54, x, y + 3.51, z, 3.93, 0.155, 0.49)
-    const lantern = mesh(
-      scene,
-      new T.OctahedronGeometry(0.345),
-      new T.MeshBasicMaterial({ color: 0xffcc6c }),
-      x,
-      y + 2.71,
-      z,
-    )
-    lit.push(lantern)
-    box(timber, x, y + 3.05, z, 0.076, 0.37, 0.07)
-    // Direction flags and a hanging trail number.
-    box(0x164a50, x + 1.54, y + 2.26, z + 0.14, 0.6, 1.05, 0.08)
-    for (let k = 0; k < 3; k++)
-      box(0xffdf99, x + 1.54, y + 2.07 + k * 0.145, z + 0.19, 0.36, 0.054, 0.02)
-    const marker = mesh(scene, new T.RingGeometry(1.59, 1.66, 48), flat(0xffec8d, 0.86), x, y + 0.15, z)
-    marker.rotation.x = -PI / 2
-    stems.push(marker)
-  }
-  for (let item of supplies) {
-    const { x, z } = item,
-      y = height(x, z)
-    let supply = new T.Group()
-    scene.add(supply)
-    things.push(supply)
-    supply.position.set(x, y, z)
-    mesh(supply, new T.BoxGeometry(0.88, 0.65, 0.64), 0xbe763f, 0, 0.36, 0)
-    mesh(supply, new T.BoxGeometry(0.93, 0.121, 0.69), 0xf6bc65, 0, 0.714, 0)
-    for (let sign of [-1, 1])
-      mesh(supply, new T.BoxGeometry(0.105, 0.757, 0.703), 0x724534, 0.292 * sign, 0.379, 0)
-    for (let j = -1; j <= 1; j++) ball(supply, 0xf35136, j * 0.22, 0.85, 0, 0.135)
-  }
   for (let i = 0; i < 16; i++) {
     const cloud = new T.Group()
     scene.add(cloud)
@@ -419,17 +356,11 @@ export function makeTerrain(scene) {
     scene.add(o)
   }
   return {
-    blocked,
+    grain,
+    trees,
     solids,
-    update(t, h, goal) {
+    update(t) {
       rotor.rotation.z = t * 0.38
-      lit.forEach((o, i) => {
-        o.rotation.y = t
-        o.material.color.set(h.cleared.includes(i) ? 0x49ffbc : goal === i ? 0xffcb37 : 0xfff2c9)
-        stems[i].visible = i === goal && !h.active
-        stems[i].scale.setScalar(0.95 + 0.06 * Math.sin(t * 3))
-      })
-      things.forEach((o, i) => (o.visible = !(h.picked[i] > h.elapsed)))
       clouds.forEach((o, i) => (o.rotation.y = t * 0.009 + i))
     },
   }

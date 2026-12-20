@@ -1,266 +1,488 @@
-import { sites, cells, germs } from './data.js'
-const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
-const rnd = (a, b) => a + Math.random() * (b - a)
-export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
-export const lanes = [-5, 0, 5]
-export const channel = (x) => 4.85 + 0.36 * Math.sin(x * 0.52)
-export const launchX = -9.6
-function move(a, b, n) {
-  const d = dist(a, b)
-  if (d <= n) {
-    a.x = b.x
-    a.z = b.z
-    return true
-  }
-  a.x += (n * (b.x - a.x)) / d
-  a.z += (n * (b.z - a.z)) / d
-  return false
+// All rates, times and meters are game parameters. One logical step is one simulated minute.
+import { cells, germs, pad, sites } from './data.js'
+import { stops, trails, distance } from './land.js'
+
+export const areas = [
+  // display name, local tissue type, anatomical landmark in meters, side of map and label height
+  ['Forearm', 0, [-0.246, 1.015, 0.027], -1, 0.455],
+  ['Nose', 1, [0, 1.565, 0.09], 1, 0.12],
+  ['Mouth', 2, [0, 1.533, 0.089], -1, 0.153],
+  ['Eye', 3, [0.034, 1.599, 0.076], 1, 0.048],
+  ['Lungs', 4, [-0.077, 1.325, 0.043], -1, 0.257],
+  ['Intestine', 5, [0.012, 1.015, 0.084], 1, 0.49],
+  ['Hand', 0, [0.289, 0.832, 0.025], 1, 0.604],
+  ['Knee', 0, [-0.084, 0.464, 0.029], -1, 0.736],
+  ['Foot', 0, [0.093, 0.056, 0.071], 1, 0.945],
+  [
+    'Heart',
+    4,
+    [0.033, 1.282, 0.073],
+    1,
+    0.284,
+    'Circulation',
+    'Speed up new deployments throughout the body.',
+  ],
+  [
+    'Liver',
+    5,
+    [-0.06, 1.166, 0.065],
+    -1,
+    0.355,
+    'Complement',
+    'Enhance the clearance of bacteria in all affected tissues.',
+  ],
+  [
+    'Spleen',
+    5,
+    [0.09, 1.164, -0.022],
+    1,
+    0.389,
+    'Blood filtration',
+    'Support immune reserve during widespread inflammation.',
+  ],
+  [
+    'Marrow',
+    0,
+    [0.084, 0.681, 0],
+    1,
+    0.71,
+    'Cell production',
+    'Boost immune reserve and lower the cost of innate cells.',
+  ],
+  [
+    'Lymph nodes',
+    1,
+    [-0.054, 1.473, 0.01],
+    1,
+    0.196,
+    'Antigen presentation',
+    'Speed up the development of matching immune responses.',
+  ],
+  [
+    'Brain',
+    1,
+    [0, 1.653, 0.005],
+    -1,
+    0.056,
+    'Thermoregulation',
+    'Allow a stronger fever response when inflammatory signals are high.',
+  ],
+].map(([name, site, point, side, y, tool, help]) => ({
+  name,
+  site,
+  point,
+  side,
+  y,
+  tool: tool || sites[site].guard,
+  help: help || sites[site].lesson,
+  organ: !!tool,
+}))
+
+export const activity = {
+  walk: 'Walking the trails',
+  work: 'Working outdoors',
+  meet: 'Visiting friends',
+  eat: 'Having a meal',
+  sleep: 'Sleeping',
+  rest: 'Resting',
+  read: 'Taking a break',
+  home: 'Walking home',
 }
-function nearest(a, list, test, score = (o) => dist(a, o)) {
-  let best = null,
-    value = Infinity
-  for (let b of list)
-    if (test(b) && score(b) < value) {
-      value = score(b)
-      best = b
-    }
-  return best
+export const label = (time) => pad(Math.floor((time % 1440) / 60)) + ':' + pad(Math.floor(time % 60))
+export const day = (s) => Math.floor(s.time / 1440) + 1
+const bound = (n) => Math.max(0, Math.min(n, 100))
+function random(s) {
+  s.seed = (Math.imul(1664525, s.seed) + 1013904223) >>> 0
+  return s.seed / 4294967296
 }
-export class Battle {
-  constructor(index, difficulty = 'Normal', memory = false, event = () => {}) {
-    this.response = null
-    this.offered = false
-    this.site = sites[index]
-    this.index = index
-    this.emit = event
-    this.t = 0
-    this.integrity = 100
-    this.signal = memory ? 100 : 80
-    this.cooldown = 0
-    this.guard = 0
-    this.wave = 0
-    this.cleared = 0
-    this.sent = 0
-    this.units = []
-    this.enemies = []
-    this.hosts = []
-    this.queue = []
-    this.until = 2
-    this.next = 0
-    this.difficulty = difficulty
-    this.mult = { Relaxed: 0.74, Normal: 1, Severe: 1.33 }[difficulty]
-    this.lanes = index < 2 ? [0] : index < 4 ? [-5, 5] : lanes
-    for (let x of lanes)
-      for (let i = -1; i <= 1; i++)
-        this.hosts.push({ x: x + i * 1.05, z: 2.19 + Math.abs(i) * 0.6, host: true })
-    this.options = cells
-      .map((_, i) => i)
-      .filter((i) => i === 1 || this.site.threats.some((k) => germs[k][1] === (i === 0 ? 'b' : 'v')))
+function choose(s, list) {
+  return list[Math.floor(random(s) * list.length)]
+}
+export function note(s, text, at = -1, kind = 'note') {
+  s.log.unshift({ text, at, time: s.time, kind })
+  if (s.log.length > 50) s.log.length = 50
+}
+export function create(seed = Math.floor(Math.random() * 4294967296), warm = true) {
+  const s = {
+    version: 3,
+    seed,
+    time: 360,
+    fraction: 0,
+    body: 100,
+    immune: 96,
+    recovery: 90,
+    energy: 90,
+    temp: 36.7,
+    alert: 0,
+    orders: [],
+    log: [],
+    memory: {},
+    regions: areas.map(({ site }) => ({
+      site,
+      key: null,
+      load: 0,
+      inflammation: 0,
+      damage: 0,
+      wound: 0,
+      boost: 0,
+      latent: 0,
+      prime: 0,
+      age: 0,
+    })),
+    routine: 'walk',
+    next: 430,
+    x: 0,
+    z: 35,
+    from: 6,
+    to: 0,
+    face: Math.PI,
+    gesture: '',
+    gestureEnd: 0,
   }
-  cost(type) {
-    return cells[type].cost - (type === 2 && this.response === 'antibodies' ? 10 : 0)
+  note(s, 'Sami heads out for the morning.')
+  // Simulate an ordinary morning before the observer joins. There is no scripted first incident.
+  if (warm) advance(s, 165 + Math.floor(random(s) * 240))
+  return s
+}
+export function active(r) {
+  return Math.max(r.load, r.inflammation * 0.65, r.wound, r.damage * 0.5)
+}
+export function priorities(s) {
+  return s.regions
+    .map((r, i) => i)
+    .filter((i) => active(s.regions[i]) >= 0.6)
+    .sort((a, b) => active(s.regions[b]) - active(s.regions[a]))
+}
+export function condition(r) {
+  if (r.key && r.latent > 0) return 'Exposed'
+  if (r.load > 0)
+    return r.site === 4 && r.load >= 36
+      ? 'Pneumonia'
+      : r.site === 0
+        ? 'Wound infection'
+        : {
+            rhino: 'Common cold',
+            adeno: 'Conjunctivitis',
+            flu: 'Influenza',
+            pneumo: 'Lung infection',
+            strep: 'Gum infection',
+            noro: 'Gastroenteritis',
+            coli: 'Gastroenteritis',
+          }[r.key] || 'Local infection'
+  if (r.wound > 0.5) return 'Open wound'
+  if (r.damage > 0.5 || r.inflammation > 0.5) return 'Healing'
+  return 'Healthy'
+}
+export function gesture(s, key) {
+  s.gesture = key
+  s.gestureEnd = s.time + 9
+}
+// Exposures are stochastic consequences of activities and barriers. No coordinate or path is consulted.
+export function expose(s, i, key, text, wound = 0) {
+  const r = s.regions[i]
+  if (r.key || r.wound > 2) return false
+  if (wound) {
+    r.wound = wound
+    r.damage = bound(r.damage + wound * 0.45)
+    r.inflammation = Math.max(r.inflammation, 6)
+    if (i === 0 || i === 6) gesture(s, 'scratch')
   }
-  reinforce(key) {
-    if (this.response || this.over || !this.offered) return false
-    this.response = key
-    if (key === 'repair') {
-      this.integrity = Math.min(100, this.integrity + 15)
-      this.cooldown = 0
-    }
-    return true
-  }
-  deploy(type, x, z) {
-    const c = cells[type]
-    if (!this.options.includes(type) || this.signal < this.cost(type) || this.over) return false
-    if (this.units.length >= 12) return false
-    const u = {
-      type,
-      key: c.key,
-      x: launchX,
-      z: channel(launchX),
-      rally: { x, z },
-      life: c.life,
-      route: true,
-      cool: 0,
-      ordered: true,
-    }
-    this.units.push(u)
-    this.signal -= this.cost(type)
-    this.sent++
-    this.emit('deploy', u)
-    return u
-  }
-  order(u, x, z) {
-    if (!this.units.includes(u)) return
-    u.rally = { x, z }
-    u.ordered = true
-    u.target = null
-    this.emit('move', u)
-  }
-  protect() {
-    if (this.cooldown > 0 || this.over) return false
-    this.cooldown = 24
-    this.guard = [7, 6, 1, 1, 8, 8][this.index]
-    if (this.index === 0) this.integrity = Math.min(this.integrity + 8, 100)
-    for (let e of this.enemies) {
-      if (e.host) continue
-      if (this.index === 1 || this.index === 3) e.z = Math.max(-4.9, e.z - 3.5)
-      if (this.index === 2) e.hp *= 0.4
-      if (this.index === 3 && e.kind === 'v') e.hp = 0
-    }
-    this.emit('heal')
-    return true
-  }
-  spawn(key, x, z, host = null) {
-    const [, kind, , hp, speed] = germs[key]
-    const e = { key, kind, x, z, max: hp * this.mult, hp: hp * this.mult, speed, host, cool: 0, age: 0 }
-    if (host) host.infected = e
-    this.enemies.push(e)
-    this.emit('spawn', e)
-    return e
-  }
-  hurt(n, h) {
-    this.integrity = Math.max(0, this.integrity - n * this.mult)
-    this.emit('hit', h)
-  }
-  startWave() {
-    this.wave++
-    const count = 4 + 2 * this.wave + this.index
-    for (let i = 0; i < count; i++) {
-      const lane = this.lanes[(i + this.wave) % this.lanes.length]
-      this.queue.push([
-        this.site.threats[(i + this.wave + Math.floor(i / 2)) % this.site.threats.length],
-        lane + rnd(-0.81, 0.81),
-      ])
-    }
-    this.emit('wave')
-  }
-  tick(dt) {
-    if (this.over) return
-    this.t += dt
-    this.signal = Math.min(
-      100,
-      this.signal + dt * (this.hostRate ?? 1) * (this.difficulty === 'Relaxed' ? 5 : 3.7),
+  note(s, text, i, 'incident')
+  if (key && s.memory[key] > s.time) note(s, 'Memory cells recognize ' + germs[key][0] + '.', i, 'order')
+  if (key) {
+    r.key = key
+    r.age = 0
+    r.load = 9 + random(s) * 10
+    r.latent = Math.floor(
+      (i === 0 || r.site === 0 || i === 2 ? 22 : 140) + random(s) * (r.site === 0 ? 48 : 480),
     )
-    this.cooldown = Math.max(0, this.cooldown - dt)
-    this.guard = Math.max(0, this.guard - dt)
-    const sealed = this.guard > 0 && (this.index === 0 || this.index === 5)
-    if (!this.queue.length && !this.enemies.length) {
-      if (this.wave === this.site.waves) {
-        this.over = 'win'
-        this.emit('win')
-        return
-      }
-      if (this.wave === 1 && !this.offered) {
-        this.offered = true
-        this.emit('response')
-        return
-      }
-      this.until -= dt
-      if (this.until <= 0) this.startWave()
-    } else this.until = 4
-    this.next -= dt
-    if (this.queue.length && this.next <= 0 && !sealed) {
-      let [key, x] = this.queue.shift()
-      this.spawn(key, x, -4.98)
-      this.next = rnd(0.68, 1.53)
+    r.prime = s.memory[key] > s.time ? 45 : Math.round(720 + random(s) * 420)
+    r.mild = random(s) < 0.35
+  }
+  return true
+}
+function hazards(s) {
+  const a = s.routine
+  if (a === 'sleep' || a === 'rest') return
+  const chance = (n) => random(s) < n / 60
+  if (chance(a === 'work' ? 0.24 : a === 'walk' ? 0.153 : 0.02)) {
+    const i = choose(s, [0, 0, 6, 7, 8])
+    const desc = {
+      0: 'Sami scratches his forearm.',
+      6: 'A rough edge grazes his hand.',
+      7: 'Sami slips and scrapes his knee.',
+      8: 'A blister on his foot breaks open.',
     }
-    for (let u of this.units) {
-      const c = cells[u.type]
-      u.cool -= dt
-      if (u.route) {
-        u.x = Math.max(u.x, Math.min(u.rally.x, u.x + 6.7 * dt))
-        u.z = channel(u.x)
-        if (u.x >= u.rally.x) u.route = false
-        continue
-      }
-      if ((u.life -= dt) <= 0) continue
-      const valid = (e) => e.hp > 0 && ['b', 'bv', 'v', 'i'][u.type].includes(e.kind)
-      const e = nearest(
-        u,
-        this.enemies,
-        valid,
-        (e) => dist(u, e) + 0.55 * dist(u.rally, e) + (u.type === 1 && e.kind === 'v' ? 2 : 0),
+    expose(s, i, random(s) < 0.51 ? 'staph' : null, desc[i], 12 + random(s) * 36)
+  }
+  if (chance(a === 'meet' ? 0.34 : 0.032)) {
+    let i = random(s) < 0.73 ? 1 : 4
+    expose(
+      s,
+      i,
+      i === 1 ? 'rhino' : choose(s, ['pneumo', 'flu']),
+      'Sami breathes in respiratory particles.',
+    )
+  }
+  if (a === 'eat' && chance(0.46)) {
+    if (random(s) < 0.56)
+      expose(s, 2, random(s) < 0.58 ? 'strep' : null, 'A crisp bite grazes Sami’s gum.', 17)
+    else expose(s, 5, choose(s, ['coli', 'noro']), 'Microbes reach the gut with a meal.')
+  }
+  if (chance(0.036) && expose(s, 3, 'adeno', 'Sami rubs his eye after touching a shared surface.'))
+    gesture(s, 'eye')
+}
+const links = stops.map((_, i) => trails.filter((t) => t.includes(i)).map((t) => t.find((j) => j !== i)))
+export function moving(s) {
+  return ['walk', 'home', 'work'].includes(s.routine) && s.from !== s.to
+}
+function plan(s) {
+  const m = s.time % 1440
+  const tired = s.recovery < 23 || s.temp > 38.2 || s.body < 60
+  if (m >= 1350 || m < 390) {
+    if (s.from !== 6 || s.to !== 6) {
+      s.routine = 'home'
+      s.next = s.time + 1
+    } else {
+      s.routine = 'sleep'
+      s.next = s.time + ((1830 - m) % 1440)
+    }
+  } else if (tired) {
+    s.routine = 'rest'
+    s.next = s.time + 50
+  } else if (
+    [410, 755, 1125].some((t) => m >= t && m < t + 55) &&
+    s.lastMeal !== Math.floor(s.time / 180)
+  ) {
+    s.lastMeal = Math.floor(s.time / 180)
+    s.routine = 'eat'
+    s.next = s.time + 28
+  } else {
+    s.routine = choose(s, ['walk', 'walk', 'work', 'work', 'read', 'meet', 'meet'])
+    const meal = [410, 755, 1125, 1350].find((t) => t > m)
+    s.next = s.time + Math.min(meal - m, 33 + Math.floor(random(s) * 65))
+  }
+  if (s.routine !== s.previousRoutine) {
+    if (s.routine === 'sleep') note(s, 'Sami goes to sleep. Recovery increases.')
+    if (s.routine === 'rest') note(s, 'Sami feels unwell and stops to rest.')
+    s.previousRoutine = s.routine
+  }
+}
+function life(s) {
+  if (s.time >= s.next) plan(s)
+  if (!['walk', 'home', 'work'].includes(s.routine)) return
+  if (s.from === s.to) {
+    if (s.routine === 'home') {
+      if (s.from === 6) return
+      s.to = links[s.from].includes(6) ? 6 : (links[s.from].find((j) => links[j].includes(6)) ?? 0)
+    } else s.to = choose(s, links[s.from])
+  }
+  const goal = stops[s.to],
+    d = distance(s, goal)
+  const step = (s.routine === 'work' ? 0.23 : 0.47) * (0.6 + 0.004 * s.body)
+  s.face = Math.atan2(goal.x - s.x, goal.z - s.z)
+  if (d <= step) {
+    s.x = goal.x
+    s.z = goal.z
+    s.from = s.to
+  } else {
+    s.x += ((goal.x - s.x) * step) / d
+    s.z += ((goal.z - s.z) * step) / d
+  }
+}
+export const costs = (s, type) =>
+  type === 4 ? 12 : cells[type].cost - (type < 2 && s.regions[12].boost > s.time ? 5 : 0)
+export function unavailable(s, i, type) {
+  const r = s.regions[i]
+  if (type === 4 && r.boost > s.time) return 'Already active'
+  if (type !== 4 && areas[i].organ) return 'Use organ support'
+  if (type === 3 && germs[r.key]?.[1] !== 'v') return 'Needs infected cells'
+  if (type >= 2 && type <= 3 && (!r.key || r.prime > 0)) return 'Awaiting recognition'
+  if (type !== 4 && s.orders.filter((o) => !o.auto && o.to === i && o.type === type).length >= 3)
+    return 'At capacity'
+  if (s.energy < costs(s, type)) return 'Low energy'
+  return ''
+}
+export function deploy(s, i, type) {
+  const blocked = unavailable(s, i, type)
+  if (blocked) return blocked
+  const r = s.regions[i]
+  s.energy -= costs(s, type)
+  if (type === 4) {
+    r.boost = s.time + (areas[i].organ ? 210 : 100)
+    r.wound *= 0.32
+    if (r.latent > 0) r.load *= 0.5
+    note(s, areas[i].tool + ' activated.', i, 'order')
+  } else {
+    const travel = Math.ceil(
+      ([21, 39, 15, 29][type] + Math.abs(areas[i].point[1] - 1.29) * 21) *
+        (s.regions[9].boost > s.time ? 0.55 : 1),
+    )
+    s.orders.push({
+      type,
+      to: i,
+      target: type >= 2 ? r.key : null,
+      depart: s.time,
+      arrive: s.time + travel,
+      until: s.time + travel + [155, 390, 265, 335][type],
+    })
+    note(s, cells[type].name + ' sent to ' + areas[i].name.toLowerCase() + '.', i, 'order')
+  }
+  return ''
+}
+function tissue(s, r, i, rest) {
+  const boosted = r.boost > s.time
+  const units = [0, 0, 0, 0]
+  // Inflammation recruits a small baseline response without a player command.
+  if (r.inflammation > 11 && !s.orders.some((o) => o.to === i && o.auto)) {
+    const type = germs[r.key]?.[1] === 'b' && r.load > 10 ? 0 : 1
+    const travel = s.regions[9].boost > s.time ? 15 : 30
+    s.orders.push({
+      type,
+      to: i,
+      depart: s.time,
+      arrive: s.time + travel,
+      until: s.time + travel + 132,
+      auto: true,
+    })
+  }
+  for (const o of s.orders)
+    if (o.to === i && o.arrive <= s.time && (!o.target || o.target === r.key))
+      units[o.type] += o.auto ? 0.11 : 1
+  const [n, m, a, t] = units
+  const innate = 0.55 + 0.0045 * s.immune
+  const repair = (0.35 + 0.0065 * s.recovery) * (rest ? 1.6 : 1)
+  r.wound = bound(r.wound - (0.14 + (boosted ? 0.4 : 0)) * repair)
+  if (r.key) {
+    const viral = germs[r.key][1] === 'v'
+    r.age++
+    if (r.prime > 0) {
+      r.prime = Math.max(0, r.prime - (s.regions[13].boost > s.time ? 3 : 1))
+      if (!r.prime) note(s, 'Matching defenses ready for ' + germs[r.key][0] + '.', i, 'order')
+    }
+    const memory = s.memory[r.key] > s.time
+    const cells = viral
+      ? 0.018 * n + 0.042 * m + 0.16 * a + 0.245 * t
+      : 0.217 * n + 0.128 * m + 0.094 * a
+    const baseline =
+      innate * (0.023 + 0.00055 * r.inflammation) +
+      (boosted ? 0.068 : 0) +
+      (s.regions[10].boost > s.time && !viral ? 0.06 : 0)
+    if (r.latent > 0) {
+      r.latent--
+      r.load = bound(
+        r.load -
+          0.002 -
+          (r.mild ? 0.019 : 0) -
+          cells * 0.8 -
+          (boosted ? 0.064 : 0) -
+          (memory ? 0.025 : 0),
       )
-      u.target = e
-      const d = e ? dist(u, e) : Infinity
-      if (u.ordered && dist(u, u.rally) < 0.1) u.ordered = false
-      if (e && d <= c.range && (!u.ordered || dist(u.rally, e) < 2)) {
-        if (u.cool <= 0) {
-          u.cool = 0.54
-          const bonus =
-            (this.guard && this.index === 4 ? 2 : 1) *
-            (this.response === 'complement' && e.kind === 'b' ? 1.3 : 1)
-          e.hp -=
-            c.damage *
-            0.54 *
-            (this.feverPower ?? 1) *
-            bonus *
-            (u.type === 1 && e.kind === 'v' ? 0.32 : 1)
-          this.emit('attack', u, e)
-        }
-      } else
-        move(
-          u,
-          u.ordered || !e ? u.rally : e,
-          c.speed * dt * (this.response === 'recruitment' && u.type !== 2 ? 1.35 : 1),
+      if (!r.latent && r.load > 0.4)
+        note(
+          s,
+          germs[r.key][0] + ' is spreading in the ' + areas[i].name.toLowerCase() + '.',
+          i,
+          'incident',
         )
+    } else {
+      const growth = (r.mild ? 0.025 : 0.105 + 0.001 * r.load) * (1 - r.load / 120)
+      const adaptive =
+        (!r.prime ? 0.158 : 0) +
+        (memory ? 0.072 : 0) +
+        Math.min(0.25, Math.max(0, r.age - 1660) * 0.0005)
+      r.load = bound(
+        r.load + growth - baseline - cells * innate - adaptive - Math.max(0, s.temp - 37.3) * 0.015,
+      )
     }
-    for (let i = this.units.length - 1; i >= 0; i--) {
-      let u = this.units[i]
-      if (u.life <= 0) {
-        this.units.splice(i, 1)
-        this.emit('expire', u)
+    if (r.load <= 0.4) {
+      if (!r.prime) {
+        s.memory[r.key] = s.time + 1440 * 30
+        note(s, 'Immune memory formed for ' + germs[r.key][0] + '.', 13, 'order')
       }
+      note(s, germs[r.key][0] + ' cleared from the ' + areas[i].name.toLowerCase() + '.', i, 'clear')
+      r.load = 0
+      r.key = null
+      r.latent = r.prime = 0
     }
-    for (let e of this.enemies.slice()) {
-      if (e.hp <= 0) continue
-      e.cool -= dt
-      e.age += dt
-      if (e.host) {
-        if (e.cool <= 0) {
-          e.cool = 2.5
-          this.hurt(3, e)
-          if (e.age > 4 && this.enemies.length < 32)
-            this.spawn(e.source, e.x + rnd(-0.6, 0.6), e.z - 0.85)
-        }
-        if (e.age > 12) {
-          e.hp = 0
-          e.ruptured = true
-          this.hurt(7, e)
-        }
-        continue
-      }
-      const h = nearest(e, this.hosts, (h) => !h.infected)
-      if (!h) continue
-      const speed = e.speed * (this.guard && (this.index === 1 || this.index === 5) ? 0.24 : 1)
-      if (dist(e, h) > 0.55) move(e, h, speed * dt)
-      else if (e.kind === 'v') {
-        e.hp = 0
-        e.entered = true
-        const infected = this.spawn('infected', h.x, h.z, h)
-        infected.source = e.key
-        infected.cool = 1.3
-        this.emit('infection', h)
-      } else if (e.cool <= 0) {
-        this.hurt(4, h)
-        e.cool = 1.16
-      }
-    }
-    for (let i = this.enemies.length - 1; i >= 0; i--) {
-      const e = this.enemies[i]
-      if (e.hp > 0) continue
-      if (e.host) e.host.infected = null
-      this.enemies.splice(i, 1)
-      if (!e.entered && !e.ruptured) {
-        this.cleared++
-        this.signal = Math.min(100, this.signal + 2)
-      }
-      this.emit('kill', e)
-    }
-    if (!this.integrity) {
-      this.over = 'lose'
-      this.emit('lose')
-    }
+  }
+  const burden = r.latent ? 0 : r.load
+  const desired = bound(burden * 1.2 + r.wound * 0.68 + Math.max(0, n - 1) * 5)
+  r.inflammation = bound(r.inflammation + (desired - r.inflammation) * 0.018 - (m ? 0.045 : 0))
+  if (r.inflammation < 0.1) r.inflammation = 0
+  r.damage = bound(
+    r.damage +
+      burden * 0.00155 +
+      Math.max(0, r.inflammation - 55) * 0.00105 -
+      (0.023 + m * 0.042) * repair,
+  )
+  return burden
+}
+export const levels = ['Stable', 'Watch', 'Local response', 'Systemic', 'High alert']
+function tick(s) {
+  s.time++
+  life(s)
+  hazards(s)
+  const rest = ['sleep', 'rest'].includes(s.routine)
+  s.orders = s.orders.filter((o) => o.until > s.time && (!o.target || s.regions[o.to].key === o.target))
+  let inflammation = 0,
+    total = 0,
+    damage = 0,
+    worst = 0
+  for (let i = 0; i < 9; i++) {
+    const r = s.regions[i]
+    total += tissue(s, r, i, rest)
+    inflammation += r.inflammation
+    damage += r.damage
+    worst = Math.max(worst, active(r))
+  }
+  const fever = Math.min(
+    s.regions[14].boost > s.time ? 2.8 : 2.15,
+    Math.max(0, inflammation - 27) * (s.regions[14].boost > s.time ? 0.033 : 0.021),
+  )
+  const tempGoal = 36.8 + fever - 0.19 * Math.cos((((s.time % 1440) - 260) * Math.PI) / 720)
+  s.temp += (tempGoal - s.temp) * 0.026
+  const alert =
+    total > 111 || s.body < 50
+      ? 4
+      : s.temp >= 38 || total > 68
+        ? 3
+        : total > 11 || inflammation > 12
+          ? 2
+          : worst > 1
+            ? 1
+            : 0
+  if (s.alert < 3 && alert >= 3) note(s, 'Systemic response. Sami needs extra rest.', 14, 'incident')
+  s.alert = alert
+  if (s.regions[4].load >= 26 && random(s) < 0.019) gesture(s, 'cough')
+  const effort =
+    s.orders.filter((o) => o.arrive <= s.time).length * 0.008 + inflammation * 0.00028 + fever * 0.015
+  const recharge = rest ? 0.145 : s.routine === 'eat' ? 0.3 : 0.087
+  s.energy = bound(s.energy + recharge - effort)
+  s.recovery = bound(
+    s.recovery +
+      (rest ? 0.093 : s.routine === 'eat' ? 0.115 : s.routine === 'work' ? -0.035 : -0.012) -
+      effort * 0.42,
+  )
+  s.immune = bound(
+    s.immune +
+      (rest ? 0.063 : 0.025) +
+      (s.regions[12].boost > s.time ? 0.115 : 0) +
+      (s.regions[11].boost > s.time ? 0.09 : 0) -
+      effort,
+  )
+  s.body = bound(
+    s.body +
+      (0.014 + (rest ? 0.032 : 0)) * (0.3 + 0.007 * s.recovery) -
+      damage * 0.00036 -
+      total * 0.00033 -
+      fever * 0.009,
+  )
+}
+export function advance(s, minutes) {
+  s.fraction += minutes
+  while (s.fraction >= 1) {
+    s.fraction--
+    tick(s)
   }
 }
