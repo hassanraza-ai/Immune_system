@@ -901,3 +901,47 @@
     pointer-events: none;
   }
 }
+#shell #supplies {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 14px;
+  width: 100%;
+  padding: 8px 9px;
+  height: auto;
+  background: #061a24;
+  font-size: 12px;
+  color: #a4c6d1;
+}
+#supplies span {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+#supplies b,
+.resources b {
+  color: #79ead9;
+}
+#supplies .low {
+  color: #ffb266;
+}
+.resources > div {
+  padding: 10px 0;
+  border-bottom: 1px solid #89b5c330;
+  line-height: 1.45;
+}
+.resources button {
+  width: 100%;
+  margin-bottom: 12px;
+}
+#shell #power {
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#shell #dispatch .overline {
+  gap: 6px;
+  letter-spacing: 0.08em;
+}
+#shell #units small {
+  line-height: 1.22;
+}

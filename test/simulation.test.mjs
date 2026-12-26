@@ -137,6 +137,10 @@ test('state stays bounded over 90 simulated days', () => {
     const j = priorities(s)[0]
     if (j !== undefined) deploy(s, j, i % 5)
     for (const value of [
+      s.oxygen,
+      s.nutrition,
+      s.water,
+      s.marrow,
       s.energy,
       s.recovery,
       s.immune,
@@ -149,4 +153,78 @@ test('state stays bounded over 90 simulated days', () => {
     assert.equal(s.regions.length, areas.length)
     assert.ok(s.orders.length < 48)
   }
+})
+
+test('version 3 saves acquire supplies without losing history or clock', () => {
+  const s = sample(),
+    saved = structuredClone(s)
+  for (const k of ['oxygen', 'nutrition', 'water', 'marrow']) delete saved[k]
+  advance(saved, 0)
+  assert.deepEqual(saved, s)
+})
+test('targeted lung support improves oxygen delivery over untreated illness', () => {
+  const s = sample(4, 'pneumo')
+  s.regions[4].load = 75
+  const other = structuredClone(s)
+  deploy(s, 4, 0)
+  deploy(s, 4, 1)
+  advance(s, 140)
+  advance(other, 140)
+  assert.ok(s.oxygen > other.oxygen + 8)
+  assert.ok(s.regions[4].load < other.regions[4].load)
+})
+test('digestive illness reduces nutrient uptake and hydration from the same meal', () => {
+  const s = sample(5, 'noro'),
+    other = create(819, false)
+  for (const a of [s, other]) {
+    a.routine = 'eat'
+    a.water = 56
+    a.nutrition = 43
+    a.next = a.time + 30
+    advance(a, 25)
+  }
+  assert.ok(s.nutrition > 43 && s.nutrition < other.nutrition)
+  assert.ok(s.water > 56 && s.water < other.water)
+})
+test('scarce marrow makes two regions compete and organ support restores supply faster', () => {
+  const s = create(55, false)
+  s.marrow = 23
+  assert.equal(deploy(s, 6, 1), '')
+  const energy = s.energy
+  assert.equal(deploy(s, 7, 0), 'Low marrow reserve')
+  assert.equal(s.energy, energy)
+  const other = structuredClone(s)
+  deploy(s, 12, 4)
+  advance(s, 90)
+  advance(other, 90)
+  assert.ok(s.marrow > other.marrow + 12)
+  assert.equal(deploy(s, 7, 0), '')
+})
+test('low resource availability slows repair and energy regeneration', () => {
+  const s = create(14, false)
+  s.routine = 'sleep'
+  s.next = 999
+  s.energy = 10
+  expose(s, 0, null, 'Scrape', 40)
+  const other = structuredClone(s)
+  other.nutrition = 18
+  advance(s, 80)
+  advance(other, 80)
+  assert.ok(other.regions[0].wound > s.regions[0].wound)
+  assert.ok(other.energy < s.energy)
+})
+test('critical stress interrupts exertion and resolves as the host recovers', () => {
+  const s = create(72, false)
+  s.body = 21
+  advance(s, 1)
+  assert.equal(s.alert, 5)
+  assert.equal(s.routine, 'rest')
+  s.body = 97
+  advance(s, 1)
+  assert.equal(s.alert, 0)
+})
+test('clotting requires a broken barrier and preserves energy when unavailable', () => {
+  const s = create(123, false)
+  assert.equal(deploy(s, 0, 4), 'No open wound')
+  assert.equal(s.energy, 90)
 })

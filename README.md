@@ -4,6 +4,8 @@
 
 Sami lives his own life. You direct the immune response. Follow him through a day in Pinewater or stay inside the body and watch his tissues change. Both views share one simulation and one history.
 
+See the [development roadmap and handoff](ROADMAP.md) for current progress, tests and remaining work.
+
 ## Start watching
 
 Choose **Start simulation** to open the whole-body map. **Observe Sami** shows his daily routine. He walks, works, meets a friend, eats, rests and sleeps on his own. Time, health and activity influence what happens next. Exposure risk is independent of map coordinates. A scratch may heal without infection, microbes may be cleared during incubation, and several sites may need support at the same time.
@@ -19,6 +21,12 @@ The clock keeps running while you change views. At 1× each second represents th
 - **Host monitor** tracks body health, immune health, recovery, energy, temperature and alert level. On narrow screens tap the temperature for the activity log and use **Respond** to open the selected region.
 
 Space pauses or resumes. Keys 1–4 send the corresponding response and Q activates the regional defense. Open the book for help and the illustrated field guide.
+
+## Body resources
+
+Click the resource panel under **Host monitor**, or tap the temperature on a phone. Inspect oxygen delivery, hydration, nutrient availability and marrow reserves. Each reading is an abstract score out of 100. Lung illness affects oxygen delivery, digestive illness reduces uptake from meals, and fever increases fluid use. Sami eats and drinks on his own. Limited supplies slow energy regeneration and tissue repair.
+
+Recruiting neutrophils or macrophages draws on a shared marrow reserve. Check the cost beside each order. Natural recruitment also consumes a small amount. Inspect **Marrow** to accelerate production. The host can interrupt strenuous activity when his condition becomes severe or critical.
 
 ## Models and simulation
 

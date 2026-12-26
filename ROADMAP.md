@@ -18,7 +18,7 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 ## Ordered milestones and acceptance checks
 
 ### 1. Interconnected physiology
-- [ ] First slice. Add oxygen, hydration and available nutrients to the existing energy, recovery, body and immune meters. Connect lung and gut illness, fever, activity, food and rest to resource use. Show why a value changes. Preserve existing saves. Test intervention against an untreated control.
+- [x] First slice. Add oxygen, hydration and available nutrients to the existing energy, recovery, body and immune meters. Connect lung and gut illness, fever, activity, food and rest to resource use. Show why a value changes. Preserve existing saves. Test intervention against an untreated control.
 - [ ] Add marrow throughput, finite reserves, transport and competing local demands. Excessive inflammation should injure healthy tissue. Weak responses should permit deterioration. Model the tradeoff between immediate defense and repair.
 - [ ] Derive six alert levels from state. Homeostasis, detection, local response, systemic response, severe illness and critical condition should change visibly as the host worsens or recovers. Coordinate temperature, fatigue, symptoms, emergency care and recovery.
 - Verify that two simultaneous problems compete for resources and routine illness can resolve without orders. Test long runs and bounded values.
@@ -70,4 +70,7 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 
 ## Progress
 
-- Planning checkpoint. Baseline verified at f43b178. Start with the physiology slice in milestone 1.
+- Planning checkpoint 29232e1. Baseline verified at f43b178.
+- Milestone 1, playable physiology slice. physiology.js now drives oxygen delivery, hydration, nutrients, marrow replenishment and supply-limited energy regeneration and repair. Old v3 saves receive defaults. Innate orders compete for one reserve, natural recruitment draws from it, and marrow support accelerates replenishment. Six alert labels and severe exertion interruption are active. The host monitor and mobile activity report give causes and costs. The shared reserve represents one aggregate pool. No emergency-care visit, finite adaptive pool or individual cell tracking yet.
+- Verification for this slice includes a 90-day simulation, an untreated lung illness comparison, v3 migration, resource contention and recovery tests. Desktop and phone checks cover the resource report and marrow navigation.
+- **Next task**. Finish milestone 1. Implement distinct replenishing immune reserves and allocation across simultaneous sites. Prioritize automatic recruitment by need when scarce, with deterministic tie handling. Exercise a multi-site shortage and verify conservation and recovery after support. Then connect alert transitions to external symptoms and autonomous care. Keep milestones 2–10 open.

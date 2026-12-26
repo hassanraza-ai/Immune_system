@@ -1,3 +1,4 @@
+import { restoreSupplies, supply, recruitment, metabolism } from './physiology.js'
 // All rates, times and meters are game parameters. One logical step is one simulated minute.
 import { cells, germs, pad, sites } from './data.js'
 import { stops, trails, distance } from './land.js'
@@ -139,6 +140,7 @@ export function create(seed = Math.floor(Math.random() * 4294967296), warm = tru
     gesture: '',
     gestureEnd: 0,
   }
+  restoreSupplies(s)
   note(s, 'Sami heads out for the morning.')
   // Simulate an ordinary morning before the observer joins. There is no scripted first incident.
   if (warm) advance(s, 165 + Math.floor(random(s) * 240))
@@ -238,7 +240,7 @@ export function moving(s) {
 }
 function plan(s) {
   const m = s.time % 1440
-  const tired = s.recovery < 23 || s.temp > 38.2 || s.body < 60
+  const tired = s.recovery < 23 || s.temp > 38.2 || s.body < 60 || s.oxygen < 57
   if (m >= 1350 || m < 390) {
     if (s.from !== 6 || s.to !== 6) {
       s.routine = 'home'
@@ -247,9 +249,6 @@ function plan(s) {
       s.routine = 'sleep'
       s.next = s.time + ((1830 - m) % 1440)
     }
-  } else if (tired) {
-    s.routine = 'rest'
-    s.next = s.time + 50
   } else if (
     [410, 755, 1125].some((t) => m >= t && m < t + 55) &&
     s.lastMeal !== Math.floor(s.time / 180)
@@ -257,6 +256,9 @@ function plan(s) {
     s.lastMeal = Math.floor(s.time / 180)
     s.routine = 'eat'
     s.next = s.time + 28
+  } else if (tired) {
+    s.routine = 'rest'
+    s.next = s.time + 50
   } else {
     s.routine = choose(s, ['walk', 'walk', 'work', 'work', 'read', 'meet', 'meet'])
     const meal = [410, 755, 1125, 1350].find((t) => t > m)
@@ -295,11 +297,13 @@ export const costs = (s, type) =>
 export function unavailable(s, i, type) {
   const r = s.regions[i]
   if (type === 4 && r.boost > s.time) return 'Already active'
+  if (type === 4 && !areas[i].organ && r.site === 0 && r.wound <= 0) return 'No open wound'
   if (type !== 4 && areas[i].organ) return 'Use organ support'
   if (type === 3 && germs[r.key]?.[1] !== 'v') return 'Needs infected cells'
   if (type >= 2 && type <= 3 && (!r.key || r.prime > 0)) return 'Awaiting recognition'
   if (type !== 4 && s.orders.filter((o) => !o.auto && o.to === i && o.type === type).length >= 3)
     return 'At capacity'
+  if (s.marrow < recruitment[type]) return 'Low marrow reserve'
   if (s.energy < costs(s, type)) return 'Low energy'
   return ''
 }
@@ -307,6 +311,7 @@ export function deploy(s, i, type) {
   const blocked = unavailable(s, i, type)
   if (blocked) return blocked
   const r = s.regions[i]
+  s.marrow -= recruitment[type]
   s.energy -= costs(s, type)
   if (type === 4) {
     r.boost = s.time + (areas[i].organ ? 210 : 100)
@@ -334,7 +339,8 @@ function tissue(s, r, i, rest) {
   const boosted = r.boost > s.time
   const units = [0, 0, 0, 0]
   // Inflammation recruits a small baseline response without a player command.
-  if (r.inflammation > 11 && !s.orders.some((o) => o.to === i && o.auto)) {
+  if (s.marrow >= 2 && r.inflammation > 11 && !s.orders.some((o) => o.to === i && o.auto)) {
+    s.marrow -= 2
     const type = germs[r.key]?.[1] === 'b' && r.load > 10 ? 0 : 1
     const travel = s.regions[9].boost > s.time ? 15 : 30
     s.orders.push({
@@ -351,7 +357,7 @@ function tissue(s, r, i, rest) {
       units[o.type] += o.auto ? 0.11 : 1
   const [n, m, a, t] = units
   const innate = 0.55 + 0.0045 * s.immune
-  const repair = (0.35 + 0.0065 * s.recovery) * (rest ? 1.6 : 1)
+  const repair = supply(s) * (0.35 + 0.0065 * s.recovery) * (rest ? 1.6 : 1)
   r.wound = bound(r.wound - (0.14 + (boosted ? 0.4 : 0)) * repair)
   if (r.key) {
     const viral = germs[r.key][1] === 'v'
@@ -418,7 +424,14 @@ function tissue(s, r, i, rest) {
   )
   return burden
 }
-export const levels = ['Stable', 'Watch', 'Local response', 'Systemic', 'High alert']
+export const levels = [
+  'Homeostasis',
+  'Detection',
+  'Local response',
+  'Systemic',
+  'Severe illness',
+  'Critical',
+]
 function tick(s) {
   s.time++
   life(s)
@@ -443,26 +456,39 @@ function tick(s) {
   const tempGoal = 36.8 + fever - 0.19 * Math.cos((((s.time % 1440) - 260) * Math.PI) / 720)
   s.temp += (tempGoal - s.temp) * 0.026
   const alert =
-    total > 111 || s.body < 50
-      ? 4
-      : s.temp >= 38 || total > 68
-        ? 3
-        : total > 11 || inflammation > 12
-          ? 2
-          : worst > 1
-            ? 1
-            : 0
-  if (s.alert < 3 && alert >= 3) note(s, 'Systemic response. Sami needs extra rest.', 14, 'incident')
+    s.body < 25 || s.oxygen < 35 || total > 180
+      ? 5
+      : total > 111 || s.body < 50 || s.oxygen < 50
+        ? 4
+        : s.temp >= 38 || total > 68
+          ? 3
+          : total > 11 || inflammation > 12
+            ? 2
+            : worst > 1
+              ? 1
+              : 0
+  if (alert >= 4 && s.alert < alert) {
+    note(s, levels[alert] + '. Sami stops strenuous activity.', s.oxygen < 50 ? 4 : 14, 'incident')
+    if (!rest && s.routine !== 'eat') {
+      s.routine = 'rest'
+      s.next = s.time + 50
+    }
+  } else if (s.alert < 3 && alert >= 3)
+    note(s, 'Systemic response. Sami needs extra rest.', 14, 'incident')
+  if (s.alert >= 3 && alert < 3) note(s, 'Systemic stress has eased.', 14, 'clear')
   s.alert = alert
   if (s.regions[4].load >= 26 && random(s) < 0.019) gesture(s, 'cough')
   const effort =
     s.orders.filter((o) => o.arrive <= s.time).length * 0.008 + inflammation * 0.00028 + fever * 0.015
-  const recharge = rest ? 0.145 : s.routine === 'eat' ? 0.3 : 0.087
+  const fuel = metabolism(s, rest, effort)
+  if (s.drankAt === s.time) note(s, 'Sami drinks some water.')
+  const recharge = fuel * (rest ? 0.145 : s.routine === 'eat' ? 0.3 : 0.087)
   s.energy = bound(s.energy + recharge - effort)
   s.recovery = bound(
     s.recovery +
       (rest ? 0.093 : s.routine === 'eat' ? 0.115 : s.routine === 'work' ? -0.035 : -0.012) -
-      effort * 0.42,
+      effort * 0.42 -
+      (1 - fuel) * 0.087,
   )
   s.immune = bound(
     s.immune +
@@ -476,10 +502,12 @@ function tick(s) {
       (0.014 + (rest ? 0.032 : 0)) * (0.3 + 0.007 * s.recovery) -
       damage * 0.00036 -
       total * 0.00033 -
-      fever * 0.009,
+      fever * 0.009 -
+      Math.max(0, 55 - s.oxygen) * 0.001,
   )
 }
 export function advance(s, minutes) {
+  restoreSupplies(s)
   s.fraction += minutes
   while (s.fraction >= 1) {
     s.fraction--

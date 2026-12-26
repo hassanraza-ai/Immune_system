@@ -1,3 +1,4 @@
+import { restoreSupplies, explanations, recruitment, supply } from './physiology.js'
 import { T, V, init, renderer, resize, model, lights, dispose } from './graphics.js'
 import { sites, cells, germs, pad } from './data.js'
 import { createAtlas } from './atlas.js'
@@ -57,7 +58,7 @@ const keySave = 'immune-continuous-v3'
 function load() {
   try {
     const data = JSON.parse(localStorage.getItem(keySave))
-    if (data?.version === 3 && data.regions.length === areas.length) return data
+    if (data?.version === 3 && data.regions.length === areas.length) return restoreSupplies(data)
   } catch {}
   return null
 }
@@ -297,7 +298,7 @@ function showGuide() {
  <p><b>Body map</b> shows the whole system. Drag to turn it, then zoom toward the selected region. Yellow marks exposure or repair. Red marks active infection. Moving lights trace the routes of your orders.</p>
  <p><b>Tissue</b> shows local activity. <b>Vessel</b> follows circulation. <b>Sami’s life</b> shows his routine. Switching views keeps the same clock running.</p>
  <p>Use neutrophils against bacteria and macrophages for cleanup. Matching antibodies and killer T cells need time to develop. Select organs such as the marrow or brain to support the whole body.</p>
- <p>1× advances three simulated minutes per second. Press Space to pause. Press 1–4 to dispatch cells or Q for a local defense. Energy returns through rest and meals.</p>
+ <p>1× advances three simulated minutes per second. Press Space to pause. Press 1–4 to dispatch cells or Q for a local defense. Energy returns through rest and meals. Open the resource readings to see what limits recovery. On phones, tap the temperature.</p>
  <p>This is a simplified learning model. Routes, time scales and meters are illustrative.</p>
  ${btn('science', 'book', 'Behind the biology')}${btn('guide', 'zoom', 'Browse the field guide')}<p><a href="https://github.com/hassanraza-ai/Immune_system/blob/main/THIRD_PARTY.md" target="_blank" rel="noopener">Model credits and licenses ↗</a></p>`,
   )
@@ -322,6 +323,7 @@ function live(view = 'map', fresh = false) {
  <aside id="monitor"><section><div class="overline">Host monitor ${icon('pulse')}</div>
  <div id="person"></div>
  ${metrics.map(([k, name, c]) => `<div class="meter" style="--tone:${c}"><div>${name}<strong id="${k}"></strong></div><div class="track"><i id="bar-${k}"></i></div></div>`).join('')}
+ <button id="supplies" data-act="supplies" aria-label="Inspect body resources"></button>
  <button id="alert" data-act="area:14"></button></section>
  <section><div class="overline">Active sites <b id="nactive"></b></div><div id="watch"></div></section>
  <section class="feed"><div class="overline">Activity log <button data-act="log">View all</button></div><div id="recent"></div></section></aside>
@@ -397,6 +399,16 @@ const unitNotes = [
   'Bind free particles',
   'Remove infected cells',
 ]
+function resourceReport() {
+  return (
+    '<div class="resources">' +
+    explanations(sim)
+      .map(([k, name, why]) => `<div><b>${name} · ${Math.floor(sim[k])}/100</b><br>${why}</div>`)
+      .join('') +
+    `<p>Energy regeneration and tissue repair run at ${Math.round(supply(sim) * 100)}% of their current potential. The lowest available supply of oxygen, water or nutrients limits both.</p>
+<p>Neutrophils use ${recruitment[0]} marrow points and macrophage reinforcements use ${recruitment[1]}. Natural recruitment uses 2. These scores are game units.</p>${btn('area:12', 'shield', 'Inspect marrow')}</div>`
+  )
+}
 function draw() {
   const s = sim
   const r = s.regions[index],
@@ -412,6 +424,15 @@ function draw() {
     set('#' + k, Math.floor(s[k]) + '%')
     $('#bar-' + k).style.width = s[k] + '%'
   }
+  set(
+    '#supplies',
+    explanations(s)
+      .map(
+        ([k, name]) =>
+          `<span>${name}<b class="${s[k] < 45 ? 'low' : ''}">${Math.floor(s[k])}</b></span>`,
+      )
+      .join(''),
+  )
   set('#alert', `<i class="${mood}"></i>${levels[s.alert]} <span>Alert ${s.alert}</span>`)
   set('#summary', `<i class="${mood}"></i><span>${s.temp.toFixed(1)}°C · ${list.length} active</span>`)
   set('#clock', `<span>Day ${day(s)}</span><b>${label(s.time)}</b>`)
@@ -449,13 +470,14 @@ function draw() {
  }`,
   )
   $('#dispatch').hidden = a.organ
-  set('#power', icon('signal') + Math.floor(s.energy))
+  set('#power', 'Marrow ' + Math.floor(s.marrow) + ' &nbsp; ' + icon('signal') + Math.floor(s.energy))
   for (let i = 0; i < 5; i++) {
     const b = $('[data-act="send:' + i + '"]')
     const blocked = unavailable(s, index, i)
     b.disabled = !!blocked
     b.title = blocked || (i === 4 ? a.help : cells[i].desc)
     const cost = costs(s, i)
+    if (recruitment[i]) b.title += ' · ' + recruitment[i] + ' marrow'
     const orders = onDuty.filter((o) => o.type === i)
     const travel = orders.find((o) => o.arrive > s.time)
     const info = travel
@@ -471,8 +493,13 @@ function draw() {
       '[data-act="send:' + i + '"] em',
       i === 4 && r.boost > s.time ? duration(r.boost - s.time) : icon('signal') + cost,
     )
-    if (i === 4) set('#support span', a.tool)
-    else set('[data-act="send:' + i + '"] small', info)
+    if (i === 4) set('#support span', blocked === 'No open wound' ? blocked : a.tool)
+    else
+      set(
+        '[data-act="send:' + i + '"] small',
+        (blocked === 'Low marrow reserve' ? blocked : info) +
+          (recruitment[i] ? ' · ' + recruitment[i] + ' marrow' : ''),
+      )
   }
   set(
     '#hint',
@@ -558,12 +585,21 @@ function action(act) {
     case 'fresh':
       live('map', true)
       break
+    case 'supplies':
+      modal('Body resources', resourceReport())
+      break
     case 'summary':
     case 'log':
       modal(
         'Host activity',
         $('#person').outerHTML.replace('id="person"', 'class="person"') +
           metrics.map(([k, name]) => name + ' ' + Math.floor(sim[k]) + '%').join(' · ') +
+          '<p>' +
+          levels[sim.alert] +
+          ' · Alert ' +
+          sim.alert +
+          '</p>' +
+          resourceReport() +
           '<div class="allEvents">' +
           lines(sim.log) +
           '</div>',
