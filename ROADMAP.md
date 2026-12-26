@@ -1,0 +1,73 @@
+# Immune System · development roadmap
+
+## Handoff
+
+The player directs immune priorities while Sami lives independently. Keep a single continuous simulation across every camera. A healthy body should be interesting to watch and usually able to manage itself. A player should understand what changed, what the body is trying to do, what intervention costs and what happened afterward.
+
+Use **only hassanraza-ai** for GitHub access, pushes and commit attribution. Verify the authenticated login, author and committer before publishing. The repository is [hassanraza-ai/Immune_system](https://github.com/hassanraza-ai/Immune_system). Source lives on main. The root of gh-pages serves [the game](https://hassanraza-ai.github.io/Immune_system/). Preserve the current license, third-party notices, Google Analytics, Clarity and privacy controls. Keep saves local.
+
+Start with the first unfinished slice below. Read the latest progress entry and tests. Commit playable increments and append evidence, limitations and the next task here. Do not mark a whole milestone complete after a partial implementation.
+
+### Baseline at f43b178
+
+- A seeded minute clock drives activity, exposures, illness, spontaneous recruitment, adaptive delay, fever, healing and memory. Nine local sites and six support regions share one state. One pathogen per local site. The log holds 50 events.
+- BodyParts3D atlas, circulation and lymph overlays, enlarged tissue scenes, vessel camera, two animated people, autonomous outdoor routine, field guide and local version 3 saves already exist. Camera changes are discrete. Cell groups stand in for populations.
+- Read simulation.js and test/simulation.test.mjs first. app.js owns the clock, local storage and controls. atlas.js, microscope.js and life.js visualize state. graphics.js supplies Three.js utilities. Consult SCIENCE.md and WORLD-SCIENCE.md for sources and THIRD_PARTY.md for asset rights.
+- Preserve free observation. Exclude scripted infections, waypoint triggers, campaign progression, waves, arbitrary victories, forced human movement, meaningless timers, repetitive popups and compulsory cell micromanagement. Keep scale and timing assumptions explicit. This is educational entertainment.
+
+## Ordered milestones and acceptance checks
+
+### 1. Interconnected physiology
+- [ ] First slice. Add oxygen, hydration and available nutrients to the existing energy, recovery, body and immune meters. Connect lung and gut illness, fever, activity, food and rest to resource use. Show why a value changes. Preserve existing saves. Test intervention against an untreated control.
+- [ ] Add marrow throughput, finite reserves, transport and competing local demands. Excessive inflammation should injure healthy tissue. Weak responses should permit deterioration. Model the tradeoff between immediate defense and repair.
+- [ ] Derive six alert levels from state. Homeostasis, detection, local response, systemic response, severe illness and critical condition should change visibly as the host worsens or recovers. Coordinate temperature, fatigue, symptoms, emergency care and recovery.
+- Verify that two simultaneous problems compete for resources and routine illness can resolve without orders. Test long runs and bounded values.
+
+### 2. Continuous map and zoom
+- [ ] Build a shared selection and camera transition from whole body to organ, tissue, cell and illustrative molecular binding. Keep selected region, orientation, simulation time and follow target when returning. Provide a reduced-motion path and touch controls.
+- [ ] Add independent layers for arterial and venous flow, lymph, nerves, organs, bones and marrow, muscles, infections, inflammation, oxygen, nutrients, immune populations, damage and temperature. Use legends with accessible patterns and units.
+- [ ] Trace recruitment from origin through circulation into tissue with live arrivals. Ensure the same order can be located at each scale.
+
+### 3. Autonomous immune populations
+- [ ] Extend neutrophils and macrophages with persistent cohorts, supply, lifespan, migration, recognition and cleanup. Add natural killer cells, dendritic cells, mast cells, eosinophils, complement and platelets with appropriate roles.
+- [ ] Model helper, cytotoxic and regulatory T cells, B cells, plasma cells, memory B and T cells and antibody classes. Show antigen presentation and delayed matching responses.
+- [ ] Let players prioritize regions, surveillance, repair and inflammation regulation. Give cells local autonomy. Show where a unit came from, what it is doing and why it retires. Verify meaningful effects of redirecting limited resources.
+
+### 4. Human life and environment
+- [ ] Extend home, workplace, friends, family, relationships and routines. Add sport, exercise, swimming, food, sleep quality, stress, weather, seasons, clinical visits and vaccination history. Sample risk from activities and condition. A location must never guarantee illness.
+- [ ] Reflect discomfort, injury, fatigue, breathing, rest and care seeking in behavior and animation. Observe several days and check that external signs agree with internal state.
+
+### 5. Distinct illness behavior
+- [ ] Differentiate colds, influenza, pneumonia, wounds, digestive illness and conjunctivitis. Extend to illustrative fungal and parasitic disease, allergy, autoimmunity, chronic inflammation and abnormal cells.
+- [ ] Include situations where restraint and repair are preferable. Support concurrent processes and distinguish exposure, active illness and lingering damage. Document sources and abstractions. Verify that a universal attack strategy performs poorly.
+
+### 6. Strategic resource management
+- [ ] Expose production queues, reserves, ongoing upkeep, projected travel time, allocation conflicts, intervention limits and useful reasons for unavailable actions. Standard controls should work without manual balancing. Advanced controls should permit deliberate allocation.
+- [ ] Compare consequences of different orders from identical saved states. Give users visible feedback before spending a scarce resource.
+
+### 7. Realism and cameras
+- [ ] Upgrade freely licensed people, expressions, blinking, clothes, movement, buildings, interiors, crowds and weather. Credit each asset and adaptation.
+- [ ] Add translucent membranes, vessel pulsation, deformable blood cells, migration across vessel walls, progressive wound repair, flowing plasma, organ detail, particles, volume lighting, heartbeat and breathing.
+- [ ] Offer commander, organ, bloodstream, individual cell, detected pathogen, microscope, external observer and automatic cinematic cameras. Follow a single neutrophil from recruitment through retirement. Provide an exit and stable fallback when a target disappears.
+
+### 8. Interface and sound
+- [ ] Prioritize the central map with collapsible panels, contextual controls, graphs, interactive routes, timeline, customizable alerts, minimal mode, colorblind-friendly cues and a touch layout. Support pause, slow observation and acceleration.
+- [ ] Provide Standard explanations and suggestions plus Advanced populations, resource flows, activity and history. Both read the same state.
+- [ ] Apply positional heartbeat, flow, breathing, muffled exterior sound, outdoor ambience, distinct deterioration and recovery cues, optional original dynamic music and separate volume controls. Test muted and low-motion play.
+
+### 9. Persistent history and replay
+- [ ] Keep a dated medical record and resource graphs. Capture injuries, clotting, recruitment, treatment, repair, memory and decisions. Record seeds, inputs and versioned snapshots with bounded storage. Provide export and read-only replay.
+- [ ] Follow a scrape through healing across days. Replaying must preserve the live save and reproduce the same event sequence.
+
+### 10. Lifetime simulation
+- [ ] Add profiles, lifestyles, aging, changing health, accumulated memory and long-term environmental effects. Support years of accelerated simulation and different histories. Validate reproducibility, performance and save migrations across releases.
+
+## Engineering and release checks
+
+Keep biology deterministic and independent of rendering and camera choice. Profile the browser before moving simulation to workers. For larger populations use spatial indexing, instancing, aggregate distant regions and detailed nearby actors. Maintain conservation across detail levels. Keep the static Pages build usable on modest devices.
+
+Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8000. Check desktop and phone layouts, keyboard and touch, idle progression, pause, acceleration, save and resume, asset loading, frame rate and the browser console. Publish verified changes to main and gh-pages, then confirm the Pages build and deployed files. Never assume a successful push proves deployment.
+
+## Progress
+
+- Planning checkpoint. Baseline verified at f43b178. Start with the physiology slice in milestone 1.
