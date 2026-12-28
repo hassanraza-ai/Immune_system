@@ -65,3 +65,9 @@ Use **Follow** in a region with deployed groups, then choose a group. The camera
 Open **Local signals** for a selected tissue. Give one region extra surveillance, repair or regulation. Surveillance speeds recognition at the expense of energy and inflammation. Repair spends nutrients to close injuries. Regulation can calm pollen irritation but can slow pathogen clearance. Balance removes the special assignment. First access to automatic recruitment is a separate decision.
 
 Each season lasts 14 game days. On clear spring and summer days, outdoor activities can cause pollen reactions in the nose or eye, independently of infections. Hot days increase water use. In Tissue, look for gold pollen grains, purple mast cells, pale blue natural killer cells, branching dendritic cells and flattened platelets.
+
+### Compare decisions
+
+Open **History → Compare decisions** and move the time slider. The game reruns your recorded decisions to that minute. It also calculates what happens when you give no new orders from the same checkpoint. Existing patrols, priorities and automatic defenses remain in place. Load and damage are totals across sites. This comparison never spends your live resources.
+
+Replay covers up to eight intervals of six simulated hours. An interval closes earlier if it reaches 128 commands. A simulation rules update starts a new replay window and keeps the older graph readings.

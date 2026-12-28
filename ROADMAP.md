@@ -56,8 +56,8 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 - [ ] Apply positional heartbeat, flow, breathing, muffled exterior sound, outdoor ambience, distinct deterioration and recovery cues, optional original dynamic music and separate volume controls. Test muted and low-motion play.
 
 ### 9. Persistent history and replay
-- [ ] Keep a dated medical record and resource graphs. Capture injuries, clotting, recruitment, treatment, repair, memory and decisions. Record seeds, inputs and versioned snapshots with bounded storage. Provide export and read-only replay.
-- [ ] Follow a scrape through healing across days. Replaying must preserve the live save and reproduce the same event sequence.
+- [x] Keep a dated medical record and resource graphs. Capture injuries, clotting, recruitment, treatment, repair, memory and decisions. Record seeds, inputs and versioned snapshots with bounded storage. Provide export and read-only replay.
+- [x] Follow a scrape through healing across days. Replaying must preserve the live save and reproduce the same event sequence.
 
 ### 10. Lifetime simulation
 - [ ] Add profiles, lifestyles, aging, changing health, accumulated memory and long-term environmental effects. Support years of accelerated simulation and different histories. Validate reproducibility, performance and save migrations across releases.
@@ -111,3 +111,10 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - Transport revision a1b3fae passed the hosted desktop and touch checks and deployed to Pages. The local network now adds one focused assignment independent of triage priority. Surveillance trades energy and inflammation for recognition. Repair competes with priming for resources. Regulation calms irritation but can slow clearance.
 - Milestones 3–5 and 7. Early antiviral patrols, pollen-driven mast and eosinophil responses, and regulatory feedback influence tissue state. Local signals shows activation scores and a shared priming progression. Illustrated tissue actors include pollen and platelets. Weather affects outdoor activity costs and exposure without location triggers. The calendar uses compressed seasons. No individual lymphocyte lineages or independent antibody classes yet.
 - 40 V8 checks including regulation, pollen, injury repair and climate determinism. Keep verifying with the hosted runner. Next add exact bounded decision replay alongside the historical sample browser. Keep saved data private.
+
+### Recorded decisions and comparison
+
+- Revision 8820d55 passed the hosted Game checks. Added chronicle.js for milestone 9. It replays accepted user inputs at integer minute boundaries from versioned snapshots. Keep eight six-hour segments maximum, checkpoint sooner at 128 inputs, and exclude nested tapes and graph history from snapshots. Old saves start recording when resumed. The history download contains summaries and events, not simulation snapshots.
+- Compare decisions shows the recorded body vs. a copy that skips new inputs within that interval. Prior commitments remain in both. This is a gameplay comparison, not a causal medical prediction. The game clock remains paused during review.
+- 43 V8 tests passed, including order timing, reconstruction after JSON reload, bounded state and unchanged live data. If simulation rules change, increment the replay rules version and retain historical graphs.
+- Next extend independent daily routines, different user-selected lifestyle profiles and long-run outcomes. Continue camera, anatomy and illness work from the open checklist.

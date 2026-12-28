@@ -1,3 +1,4 @@
+import { command, startRecording, progress, decisionHTML, decisionFrame } from './chronicle.js'
 import { localPolicy, immuneReadout, strategies } from './network.js'
 import { weather } from './climate.js'
 import { assignGroups, trip, journeyMinutes, orderWork } from './routes.js'
@@ -14,7 +15,6 @@ import { observe } from './life.js'
 import { microscope } from './microscope.js'
 import {
   create,
-  advance,
   day,
   label,
   levels,
@@ -22,9 +22,6 @@ import {
   priorities,
   activity,
   condition,
-  deploy,
-  prioritize,
-  direct,
   costs,
   unavailable,
 } from './simulation.js'
@@ -52,6 +49,7 @@ function save() {
   } catch {}
 }
 setSound(prefs.sound)
+let saveWarning = false
 let mode,
   world,
   noticeTimer,
@@ -79,7 +77,11 @@ function persist() {
   if (sim)
     try {
       localStorage.setItem(keySave, JSON.stringify(sim))
-    } catch {}
+      saveWarning = false
+    } catch {
+      if (!saveWarning) toast('Storage unavailable. Progress will stay in this tab only.')
+      saveWarning = true
+    }
 }
 function toast(msg) {
   const o = $('#notice')
@@ -323,6 +325,7 @@ function live(view = 'map', fresh = false) {
   if (!reset('live')) return
   sim = fresh ? create() : load() || create()
   recordHistory(sim)
+  startRecording(sim)
   index = priorities(sim)[0] ?? 4
   speed = 1
   paused = false
@@ -421,6 +424,11 @@ document.addEventListener('change', e => {
   if(e.target.id === 'overlay' && tab === 'map') selectLayer(Number(e.target.value))
 })
 dialog.addEventListener('input', e => {
+  if(e.target.id === 'decisionTime') {
+    const time = e.target.valueAsNumber
+    e.target.setAttribute('aria-valuetext','Day '+(Math.floor(time/1440)+1)+' '+label(time))
+    $('#decisionFrame').innerHTML = decisionFrame(sim, time)
+  }
   if(e.target.id === 'historyScrub') updateReplay(sim, e.target)
 })
 function lines(list) {
@@ -700,13 +708,13 @@ function action(act) {
       localSignals()
       break
     case 'directive':
-      direct(sim,index,n)
+      command(sim,'directive',index,n)
       persist()
       dialog.close()
       toast(strategies[n][0]+' · '+areas[index].name)
       break
     case 'priority':
-      prioritize(sim,index)
+      command(sim,'priority',index)
       persist()
       toast(sim.priority < 0 ? 'Automatic triage restored' : areas[index].name+' has first access to natural recruitment')
       break
@@ -720,11 +728,15 @@ function action(act) {
       modal(layers[layer][0],'<p>'+layers[layer][1]+'</p><p>Larger rings mean higher scores. Percentages represent relative game values.</p>')
       break
     case 'history':
-      modal('Host history',btn('replay','play','Browse hourly readings')+btn('export','book','Download history (JSON)')+historyHTML(sim))
+      modal('Host history',btn('compare','pulse','Compare decisions')+btn('replay','play','Browse hourly readings')+btn('export','book','Download history (JSON)')+historyHTML(sim))
       dialog.scrollTop=0
       break
     case 'export':
       exportHistory(sim)
+      break
+    case 'compare':
+      modal('Decision replay', decisionHTML(sim)+btn('history','back','History'))
+      dialog.scrollTop = 0
       break
     case 'replay':
       modal('Review readings',replayHTML(sim)+btn('history','back','History'))
@@ -785,7 +797,7 @@ function action(act) {
       ambience(!paused)
       break
     case 'send': {
-      const error = deploy(sim, index, n)
+      const error = command(sim, 'send', index, n)
       if (error) toast(error)
       else {
         persist()
@@ -888,7 +900,7 @@ function loop(ms) {
     if (delta) {
       const event = sim.log[0],
         lastGesture = sim.gestureEnd
-      advance(sim, delta * speed * 3)
+      progress(sim, delta * speed * 3)
       elapsed += delta
       if (event !== sim.log[0]) {
         if (prefs.alerts && sim.log[0]?.kind === 'incident') {
