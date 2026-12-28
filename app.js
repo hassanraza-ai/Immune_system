@@ -1,3 +1,7 @@
+import { courseHint } from './courses.js'
+import { restorePools, poolCosts } from './reserves.js'
+import { recordHistory, historyHTML, exportHistory } from './history.js'
+import { replayHTML, updateReplay } from './replay.js'
 import { symptoms } from './care.js'
 import { restoreSupplies, explanations, recruitment, supply } from './physiology.js'
 import { T, V, init, renderer, resize, model, lights, dispose } from './graphics.js'
@@ -16,6 +20,7 @@ import {
   activity,
   condition,
   deploy,
+  prioritize,
   costs,
   unavailable,
 } from './simulation.js'
@@ -59,7 +64,7 @@ const keySave = 'immune-continuous-v3'
 function load() {
   try {
     const data = JSON.parse(localStorage.getItem(keySave))
-    if (data?.version === 3 && data.regions.length === areas.length) return restoreSupplies(data)
+    if (data?.version === 3 && data.regions.length === areas.length) return restorePools(restoreSupplies(data))
   } catch {}
   return null
 }
@@ -177,7 +182,7 @@ function options() {
     'Settings',
     `<div class="choices">
  ${row('sound', 'Sound & ambience', 'On', 'Off')}
- ${row('motion', 'Menu particles', 'On', 'Off')}
+ ${row('motion', 'Map motion and particles', 'On', 'Off')}
  ${row('quality', 'Render resolution', 'High', 'Standard')}
 </div><privacy-settings></privacy-settings><p>Your simulation is saved on this browser. Time stops while the page is hidden or a menu is open.</p>
  ${document.fullscreenEnabled ? btn('full', 'full', 'Toggle fullscreen') : ''}
@@ -295,7 +300,7 @@ function duration(minutes) {
 function showGuide() {
   modal(
     'Running the body',
-    `<p>Sami lives independently. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
+    `<p>Sami lives independently. Prioritize a site to give it first access to automatic recruitment. Reserves shows supply costs. Browse History for graphs and saved readings. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
  <p><b>Body map</b> shows the whole system. Drag to turn it, then zoom toward the selected region. Yellow marks exposure or repair. Red marks active infection. Moving lights trace the routes of your orders.</p>
  <p><b>Tissue</b> shows local activity. <b>Vessel</b> follows circulation. <b>Sami’s life</b> shows his routine. Switching views keeps the same clock running.</p>
  <p>Use neutrophils against bacteria and macrophages for cleanup. Matching antibodies and killer T cells need time to develop. Select organs such as the marrow or brain to support the whole body.</p>
@@ -307,6 +312,7 @@ function showGuide() {
 function live(view = 'map', fresh = false) {
   if (!reset('live')) return
   sim = fresh ? create() : load() || create()
+  recordHistory(sim)
   index = priorities(sim)[0] ?? 4
   speed = 1
   paused = false
@@ -327,10 +333,10 @@ function live(view = 'map', fresh = false) {
  <button id="supplies" data-act="supplies" aria-label="Inspect body resources"></button>
  <button id="alert" data-act="area:14"></button></section>
  <section><div class="overline">Active sites <b id="nactive"></b></div><div id="watch"></div></section>
- <section class="feed"><div class="overline">Activity log <button data-act="log">View all</button></div><div id="recent"></div></section></aside>
+ <section class="feed"><div class="overline">Activity log <button data-act="history">History</button><button data-act="log">All</button></div><div id="recent"></div></section></aside>
  <aside id="command"><div id="region"></div>
  <section id="dispatch"><div class="overline">Deploy response <b id="power"></b></div>
- <div id="units">${cells.map((cell, i) => `<button data-act="send:${i}" style="--cell:#${cell.color.toString(16)}"><i></i><span>${cell.name}<small></small></span><em></em></button>`).join('')}</div></section>
+ <div id="allocation"><button data-act="priority" id="priority"></button><button data-act="reserves">Reserves</button></div><div id="units">${cells.map((cell, i) => `<button data-act="send:${i}" style="--cell:#${cell.color.toString(16)}"><i></i><span>${cell.name}<small></small></span><em></em></button>`).join('')}</div></section>
  <section class="local"><button data-act="send:4" id="support">${icon('shield')}<span></span><em></em></button><p id="hint"></p></section></aside>
  <button id="mobilePanel" data-act="panel"></button>
  </div>`
@@ -367,8 +373,8 @@ function switchView(v) {
   if (v === 'map') {
     report('Loading anatomy…')
     el.innerHTML = `<svg class="routes" width="100%" height="100%">${areas.map((a, i) => '<g><path/><g data-act="area:' + i + '"><circle r="4"/><circle r="10"/></g></g>').join('')}</svg>${areas.map((a, i) => `<button data-act="area:${i}" class="pin" style="${a.side === 1 ? 'right' : 'left'}:0;top:${a.y * 100}%">${a.name}</button>`).join('')}`
-    tool.innerHTML = `<div class="selector">${['Anatomy', 'Blood flow', 'Lymph'].map((l, i) => btn('layer:' + i, null, l)).join('')}</div><div class="magnify"><button data-act="zoom:0.7" aria-label="Zoom out">−</button>${small('zoom:0', 'focus', 'Reset map')}<button data-act="zoom:1.45" aria-label="Zoom in">+</button></div>`
-    world = createAtlas(el, report)
+    tool.innerHTML = `<div class="selector"><select id="overlay" aria-label="Map layer">${layers.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('')}</select>${small('legend','book','Layer legend')}</div><div class="magnify"><button data-act="zoom:0.7" aria-label="Zoom out">−</button>${small('zoom:0', 'focus', 'Reset map')}<button data-act="zoom:1.45" aria-label="Zoom in">+</button></div>`
+    world = createAtlas(el, report, prefs)
     selectLayer(layer)
   } else {
     tool.innerHTML = `<span id="caption"></span>${small('expand', 'full', 'Toggle wide view')}`
@@ -379,13 +385,28 @@ function switchView(v) {
   }
   draw()
 }
+const layers = [
+  ['Anatomy','Yellow marks exposure or healing. Red marks active infection. Drag to rotate, then pinch or zoom toward a selected region.'],
+  ['Blood flow','Lights trace circulation. Bright routes show groups traveling toward a region.'],
+  ['Lymph','Green pathways connect clusters of lymph nodes. These routes are schematic.'],
+  ['Illness','Pink rings show pathogen load. A dashed ring marks incubation.'],
+  ['Inflammation','Amber rings show local inflammatory activity. It can persist during recovery.'],
+  ['Damage','Violet rings show remaining tissue damage. A recovering site may still need repair.'],
+  ['Defenses','Green counts show groups on site. Dashed rings and + counts show incoming groups.'],
+  ['Skeleton','The skeleton highlights the marrow reserve available for innate recruitment.']
+]
 function selectLayer(n) {
   layer = n
   world.layer(n)
-  document
-    .querySelectorAll('.selector button')
-    .forEach((el, i) => el.classList.toggle('chosen', i === n))
+  $('#overlay').value = String(n)
+  $('#overlay').title = layers[n][1]
 }
+document.addEventListener('change', e => {
+  if(e.target.id === 'overlay' && tab === 'map') selectLayer(Number(e.target.value))
+})
+dialog.addEventListener('input', e => {
+  if(e.target.id === 'historyScrub') updateReplay(sim, e.target)
+})
 function lines(list) {
   return list
     .map(
@@ -471,6 +492,10 @@ function draw() {
  }`,
   )
   $('#dispatch').hidden = a.organ
+  const priority = s.priority === index
+  set('#priority', priority ? '★ First in line' : 'Prioritize site')
+  $('#priority').setAttribute('aria-pressed', String(priority))
+  $('#priority').title = 'Give this site first access to natural recruitment when supplies run low.'
   set('#power', 'Marrow ' + Math.floor(s.marrow) + ' &nbsp; ' + icon('signal') + Math.floor(s.energy))
   for (let i = 0; i < 5; i++) {
     const b = $('[data-act="send:' + i + '"]')
@@ -478,6 +503,10 @@ function draw() {
     b.disabled = !!blocked
     b.title = blocked || (i === 4 ? a.help : cells[i].desc)
     const cost = costs(s, i)
+    if (i < 4) {
+      b.style.setProperty('--ready', Math.floor(s.pools[i]) + '%')
+      b.title += ' · Reserve ' + Math.floor(s.pools[i]) + '/100 · Cost ' + poolCosts[i]
+    }
     if (recruitment[i]) b.title += ' · ' + recruitment[i] + ' marrow'
     const orders = onDuty.filter((o) => o.type === i)
     const travel = orders.find((o) => o.arrive > s.time)
@@ -498,13 +527,13 @@ function draw() {
     else
       set(
         '[data-act="send:' + i + '"] small',
-        (blocked === 'Low marrow reserve' ? blocked : info) +
+        (blocked && i < 4 && orders.length ? blocked : info) +
           (recruitment[i] ? ' · ' + recruitment[i] + ' marrow' : ''),
       )
   }
   set(
     '#hint',
-    a.organ
+    courseHint(s,index) || (a.organ
       ? r.boost > s.time
         ? 'Active throughout the body.'
         : index === 13
@@ -516,7 +545,7 @@ function draw() {
         ? 'Local defense is active.'
         : r.wound > 0
           ? 'Barrier opening · ' + Math.ceil(r.wound) + '%. ' + a.help
-          : a.help,
+          : a.help),
   )
   set(
     '#mobilePanel',
@@ -589,6 +618,31 @@ function action(act) {
     case 'supplies':
       modal('Body resources', resourceReport())
       break
+    case 'priority':
+      prioritize(sim,index)
+      persist()
+      toast(sim.priority < 0 ? 'Automatic triage restored' : areas[index].name+' has first access to natural recruitment')
+      break
+    case 'reserves':
+      modal('Immune reserves', '<p>Each bar shows readiness out of 100. Dispatching a group uses the amount on the right.</p>' +
+        cells.map((c,i)=>'<div class="reserveRow"><b>'+c.name+'</b><span>'+Math.floor(sim.pools[i])+' / 100</span><strong>−'+poolCosts[i]+'</strong></div>').join('') +
+        '<p>Natural patrols use 2 marrow and 2 readiness. Production depends on immune health, oxygen, hydration and nutrients. Marrow support accelerates innate replenishment. Lymph support accelerates adaptive replenishment.</p><p>First access · '+(areas[sim.priority]?.name || 'Highest need')+'</p>'+
+        btn('area:12','shield','Inspect marrow')+btn('area:13','map','Inspect lymph nodes'))
+      break
+    case 'legend':
+      modal(layers[layer][0],'<p>'+layers[layer][1]+'</p><p>Larger rings mean higher scores. Percentages represent relative game values.</p>')
+      break
+    case 'history':
+      modal('Host history',btn('replay','play','Browse hourly readings')+btn('export','book','Download history (JSON)')+historyHTML(sim))
+      dialog.scrollTop=0
+      break
+    case 'export':
+      exportHistory(sim)
+      break
+    case 'replay':
+      modal('Review readings',replayHTML(sim)+btn('history','back','History'))
+      dialog.scrollTop=0
+      break
     case 'summary':
     case 'log':
       modal(
@@ -600,6 +654,7 @@ function action(act) {
           ' · Alert ' +
           sim.alert +
           '</p>' +
+          btn('history','book','History and graphs') +
           resourceReport() +
           '<div class="allEvents">' +
           lines(sim.log) +

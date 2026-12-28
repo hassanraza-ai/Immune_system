@@ -203,7 +203,74 @@ function lymphatics(root) {
   }
   return system
 }
-export function createAtlas(el, report) {
+// The stage survives view switches but is replaced for each new game.
+const cameraMemory = new WeakMap()
+const scales = {
+  3: ['load', 'Pathogen load', '#ff8795'],
+  4: ['inflammation', 'Inflammation', '#ffc564'],
+  5: ['damage', 'Damage', '#d7a3ff'],
+}
+function reading(layer, i, r, arrived, traveling, marrow) {
+  if (layer === 7 && i === 12)
+    return {
+      color: '#c1e6ff',
+      label: Math.floor(marrow),
+      description: 'Reserve ' + Math.floor(marrow) + ' of 100',
+      strength: marrow / 100,
+    }
+  if (areas[i].organ) return
+  if (layer === 6)
+    return {
+      color: '#68f5d4',
+      label: arrived + (traveling ? ' +' + traveling : ''),
+      description: arrived + ' groups on site, ' + traveling + ' in transit',
+      strength: Math.min(1, arrived / 13),
+      dashed: traveling > 0,
+    }
+  if (scales[layer]) {
+    const [key, name, color] = scales[layer]
+    const label = Math.ceil(r[key]) + '%'
+    const dashed = layer === 3 && r.latent > 0
+    return {
+      color,
+      label,
+      description: name + ' ' + label + (dashed ? ', incubating' : ''),
+      strength: r[key] / 100,
+      dashed,
+    }
+  }
+}
+function stylePin(pin, g, i, layer, status, focus, metric) {
+  const name = areas[i].name
+  const lit = metric && (metric.strength > 0 || metric.dashed || layer === 7)
+  const cls = (metric ? (lit ? 'on' : '') : status) + (focus ? ' focus' : '')
+  const key = [layer, cls, metric?.description].join('/')
+  if (pin.dataset.cls === key) return
+  pin.dataset.cls = key
+  pin.className = 'pin ' + cls
+  g.setAttribute('class', cls)
+  pin.textContent = metric ? name + ' ' + metric.label : name
+  pin.title = metric ? name + ' · ' + metric.description : name
+  pin.setAttribute('aria-label', pin.title)
+  pin.setAttribute('aria-pressed', String(focus))
+  for (const element of [pin, g]) {
+    if (lit) element.style.setProperty('--accent', metric.color)
+    else element.style.removeProperty('--accent')
+  }
+  const halo = g.children[1].lastChild
+  halo.removeAttribute('style')
+  halo.setAttribute('r', 10)
+  if (lit) {
+    const size = Math.sqrt(metric.strength)
+    halo.setAttribute('r', 8 + 19 * size)
+    halo.style.opacity = 1
+    halo.style.fill = 'currentColor'
+    halo.style.fillOpacity = 0.16 + 0.3 * size
+    halo.style.strokeWidth = 2
+    if (metric.dashed) halo.style.strokeDasharray = '4 3'
+  }
+}
+export function createAtlas(el, report, prefs = {}) {
   const scene = new T.Scene(),
     root = new T.Group(),
     cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 8)
@@ -234,7 +301,7 @@ export function createAtlas(el, report) {
   const dots = new T.InstancedMesh(
     new T.SphereGeometry(1, 8, 6),
     new T.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true }),
-    192,
+    256,
   )
   dots.frustumCulled = false
   dots.renderOrder = 8
@@ -243,24 +310,27 @@ export function createAtlas(el, report) {
     c = new T.Color()
   const pins = Array.from(el.querySelectorAll('.pin'))
   const lines = Array.from(el.querySelectorAll('.routes > g'))
+  const saved = cameraMemory.get(el)
+  const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+  const arrived = new Uint16Array(areas.length)
+  const traveling = new Uint16Array(areas.length)
   let parts = [],
-    drag,
-    angle = 0,
-    zoom = 1,
+    anchor,
+    lastFrame = performance.now(),
+    angle = saved?.angle ?? 0,
+    targetZoom = saved?.zoom ?? 1,
+    zoom = targetZoom,
     layer = 0,
     disposed = false
   const apply = () => {
     for (const { name, opacity, vessel, o } of parts) {
-      o.material.opacity =
-        layer === 0
-          ? opacity
-          : layer === 1
-            ? vessel || name === 'heart'
-              ? 1
-              : opacity * 0.21
-            : name === 'lymph'
-              ? 1
-              : opacity * 0.23
+      if (name === 'bones') o.material.color.set(layer === 7 ? '#c1e6ff' : palette.bones[0])
+      let alpha = opacity
+      if (layer === 1) alpha = vessel || name === 'heart' ? 1 : opacity * 0.21
+      else if (layer === 2) alpha = name === 'lymph' ? 1 : opacity * 0.23
+      else if (layer === 7) alpha = name === 'bones' ? 1 : opacity * 0.07
+      else if (layer >= 3) alpha = opacity * (vessel && layer === 6 ? 0.65 : 0.28)
+      o.material.opacity = alpha
     }
     lymph.visible = layer === 2
   }
@@ -280,18 +350,32 @@ export function createAtlas(el, report) {
   function listen(type, fn) {
     el.addEventListener(type, fn, { signal: listeners.signal })
   }
+  const pointers = new Map()
+  const separation = () => {
+    const [a, b] = pointers.values()
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+  }
+  function magnify(factor) {
+    targetZoom = T.MathUtils.clamp(targetZoom * factor, 1, 4)
+  }
   listen('pointerdown', (e) => {
-    if (e.target !== el) return
-    drag = [angle, e.clientX]
+    if (pointers.size === 2 || (!pointers.size && e.target !== el)) return
+    pointers.set(e.pointerId, e)
     el.setPointerCapture(e.pointerId)
   })
   listen('pointermove', (e) => {
-    if (drag) angle = drag[0] + (e.clientX - drag[1]) * 0.014
+    const previous = pointers.get(e.pointerId)
+    if (!previous) return
+    const before = pointers.size === 2 ? separation() : 0
+    pointers.set(e.pointerId, e)
+    if (pointers.size === 1) angle += (e.clientX - previous.clientX) * 0.014
+    else if (before > 2) magnify(separation() / before)
   })
-  listen('pointerup', () => (drag = null))
-  listen('pointercancel', () => (drag = null))
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    listen(type, (e) => pointers.delete(e.pointerId))
   listen('wheel', (e) => {
-    zoom = T.MathUtils.clamp(zoom * Math.exp(-e.deltaY * 0.0013), 1, 4)
+    e.preventDefault()
+    magnify(Math.exp(-e.deltaY * 0.0013))
   })
   return {
     layer(n) {
@@ -299,14 +383,26 @@ export function createAtlas(el, report) {
       apply()
     },
     zoom(n) {
-      if (!n) angle = 0
-      zoom = n ? T.MathUtils.clamp(zoom * n, 1, 4) : 1
+      if (n) magnify(n)
+      else {
+        angle = 0
+        targetZoom = 1
+      }
     },
     update(t, dt, s, index) {
       const b = el.getBoundingClientRect()
       if (!b.width || !b.height) return
-      const anchor = areas[index].point,
-        unit = Math.min(b.height / 1.79, b.width / 0.88) * zoom
+      // UI transitions use wall time so inspection also works while paused.
+      const now = performance.now()
+      const reduced = reducedMotion?.matches || prefs.motion === false
+      const blend = reduced ? 1 : 1 - Math.exp(-0.016 * (now - lastFrame))
+      lastFrame = now
+      zoom += (targetZoom - zoom) * blend
+      if (Math.abs(targetZoom - zoom) < 0.001) zoom = targetZoom
+      if (!anchor) anchor = [...areas[index].point]
+      const follow = zoom === 1 ? 1 : blend
+      for (let j = 0; j < 3; j++) anchor[j] += (areas[index].point[j] - anchor[j]) * follow
+      const unit = Math.min(b.height / 1.79, b.width / 0.88) * zoom
       const cx = b.x + b.width / 2,
         cy = b.y + b.height * 0.5
       const factor = Math.min(1, (zoom - 1) * 1.15)
@@ -329,12 +425,18 @@ export function createAtlas(el, report) {
         dots.setMatrixAt(count, temp.matrix)
         dots.setColorAt(count++, c.set(color))
       }
-      const orderRoutes = new Set(s.orders.filter((o) => o.arrive > s.time).map((o) => o.to))
+      arrived.fill(0)
+      traveling.fill(0)
+      for (const o of s.orders) {
+        if (o.arrive > s.time) traveling[o.to]++
+        else arrived[o.to]++
+      }
       for (const [i, path] of paths.entries()) {
         if (!path) continue
-        const light = orderRoutes.has(i)
+        const light = traveling[i] > 0
         traffic[i].visible = light || index === i || layer === 1
         traffic[i].material.opacity = light ? 0.95 : index === i ? 0.52 : 0.23
+        if (reduced || layer > 2) continue
         for (let j = 0; j < 6; j++) {
           const f = (t * (0.128 + i * 0.001) + i * 0.47 + j / 6) % 1
           dot(path.getPoint(f, point), 0.0027, j % 3 ? 0xff878b : 0x9bffff)
@@ -344,50 +446,47 @@ export function createAtlas(el, report) {
         const at = s.time + s.fraction
         const p = paths[o.to].getPoint(Math.min(1, (at - o.depart) / (o.arrive - o.depart)), point)
         if (at >= o.arrive) {
-          p.x += 0.022 * Math.sin(t * 1.6 + k * 2.41)
-          p.y += 0.022 * Math.cos(t * 1.6 + k * 2.41)
+          const phase = (reduced ? 0 : t * 1.6) + k * 2.41
+          p.x += 0.022 * Math.sin(phase)
+          p.y += 0.022 * Math.cos(phase)
         }
         dot(p, o.auto ? 0.008 : 0.013, cells[o.type].color)
       }
       dots.count = count
       dots.instanceMatrix.needsUpdate = true
-      dots.instanceColor.needsUpdate = true
+      if (dots.instanceColor) dots.instanceColor.needsUpdate = true
       root.updateMatrixWorld()
-      for (const [i, a] of areas.entries()) {
-        const p = point.set(...a.point).applyMatrix4(root.matrixWorld)
-        const x = b.width / 2 + (p.x - ox) * unit,
-          y = b.height / 2 - (p.y - oy) * unit
-        const pin = pins[i],
-          g = lines[i],
-          r = s.regions[i],
-          focus = index === i
-        const visible = x >= 0 && x <= b.width && y >= 0 && y <= b.height
-        const ly = b.height * a.y
-        const start = a.side === 1 ? b.width - pin.offsetWidth - 4 : pin.offsetWidth + 4
-        const bend = start - a.side * Math.min(28, Math.abs(x - start) * 0.38)
+      // Update labels together before measuring widths for the projected leader lines.
+      for (const [i, r] of s.regions.entries()) {
+        const metric = reading(layer, i, r, arrived[i], traveling[i], s.marrow)
         const status =
           r.load > 0.4 && !r.latent
             ? 'hot'
             : active(r) > 0.6
               ? 'warn'
-              : r.boost > s.time || s.orders.some((o) => o.to === i)
+              : r.boost > s.time || arrived[i] || traveling[i]
                 ? 'on'
                 : ''
-        const cls = status + (focus ? ' focus' : '')
-        const pulse = 0.5 + 0.5 * Math.sin(t * 3.5)
-        if (status === 'hot' || status === 'warn') {
-          g.children[1].lastChild.setAttribute('r', 10 + pulse * 9)
-          g.children[1].lastChild.style.fill = 'currentColor'
-          g.children[1].lastChild.style.fillOpacity = 0.18 + 0.16 * pulse
-        } else if (g.children[1].lastChild.style.fill) {
-          g.children[1].lastChild.removeAttribute('style')
-          g.children[1].lastChild.setAttribute('r', 10)
+        const g = lines[i]
+        stylePin(pins[i], g, i, layer, status, index === i, metric)
+        if (!metric && (status === 'hot' || status === 'warn')) {
+          const pulse = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(t * 3.5)
+          const halo = g.children[1].lastChild
+          halo.setAttribute('r', 10 + pulse * 9)
+          halo.style.fill = 'currentColor'
+          halo.style.fillOpacity = 0.18 + 0.16 * pulse
         }
-        if (pin.dataset.cls !== cls) {
-          pin.className = 'pin ' + cls
-          g.setAttribute('class', cls)
-          pin.dataset.cls = cls
-        }
+      }
+      for (const [i, a] of areas.entries()) {
+        const p = point.set(...a.point).applyMatrix4(root.matrixWorld)
+        const x = b.width / 2 + (p.x - ox) * unit,
+          y = b.height / 2 - (p.y - oy) * unit
+        const pin = pins[i],
+          g = lines[i]
+        const visible = x >= 0 && x <= b.width && y >= 0 && y <= b.height
+        const ly = b.height * a.y
+        const start = a.side === 1 ? b.width - pin.offsetWidth - 4 : pin.offsetWidth + 4
+        const bend = start - a.side * Math.min(28, Math.abs(x - start) * 0.38)
         g.style.display = visible ? '' : 'none'
         pin.style.opacity = visible ? '1' : '.55'
         g.children[0].setAttribute('d', 'M' + start + ' ' + ly + 'H' + bend + 'L' + x + ' ' + y)
@@ -396,6 +495,7 @@ export function createAtlas(el, report) {
       renderer.render(scene, cam)
     },
     dispose() {
+      cameraMemory.set(el, { angle, zoom: targetZoom })
       disposed = true
       listeners.abort()
       dispose(scene)

@@ -945,3 +945,25 @@
 #shell #units small {
   line-height: 1.22;
 }
+
+#overlay {
+  max-width: 39vw;
+  background: #0d302f;
+  border: 1px solid #3c7773;
+  color: var(--cyan);
+  border-radius: 6px;
+  font: 600 14px Barlow, sans-serif;
+  padding: 6px;
+  cursor: pointer;
+}
+#overlay option {background:#071b26;color:#edffff}
+#allocation,.reserveRow {display:flex;gap:6px;align-items:center;margin:0 0 9px}
+#shell #allocation button {font-size:13px;flex:1;padding:4px;height:32px}
+#shell #priority[aria-pressed=true] {background:#174439;color:var(--cyan)}
+#units button {position:relative;overflow:hidden}
+#units button::after {content:"";position:absolute;height:2px;background:var(--cell);left:0;bottom:0;width:var(--ready);opacity:.75}
+.reserveRow {padding:9px 0;border-bottom:var(--border)}
+.reserveRow span {margin-left:auto;color:var(--cyan)}
+.reserveRow strong {min-width:38px;text-align:right;color:#ffca78}
+#shell #caption {white-space:normal;max-width:min(68vw,380px);text-align:center}
+#dialog input[type=range]{touch-action:pan-y}

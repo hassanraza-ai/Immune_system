@@ -1,3 +1,6 @@
+import { courseStep } from './courses.js'
+import { restorePools, maintainPools, poolBlock, spendPool } from './reserves.js'
+import { recordHistory } from './history.js'
 import { careStep } from './care.js'
 import { restoreSupplies, supply, recruitment, metabolism } from './physiology.js'
 // All rates, times and meters are game parameters. One logical step is one simulated minute.
@@ -141,8 +144,9 @@ export function create(seed = Math.floor(Math.random() * 4294967296), warm = tru
     gesture: '',
     gestureEnd: 0,
   }
-  restoreSupplies(s)
+  restorePools(restoreSupplies(s))
   note(s, 'Sami heads out for the morning.')
+  recordHistory(s)
   // Simulate an ordinary morning before the observer joins. There is no scripted first incident.
   if (warm) advance(s, 165 + Math.floor(random(s) * 240))
   return s
@@ -307,12 +311,13 @@ export function unavailable(s, i, type) {
     return 'At capacity'
   if (s.marrow < recruitment[type]) return 'Low marrow reserve'
   if (s.energy < costs(s, type)) return 'Low energy'
-  return ''
+  return poolBlock(s, i, type)
 }
 export function deploy(s, i, type) {
   const blocked = unavailable(s, i, type)
   if (blocked) return blocked
   const r = s.regions[i]
+  spendPool(s, i, type)
   s.marrow -= recruitment[type]
   s.energy -= costs(s, type)
   if (type === 4) {
@@ -335,25 +340,18 @@ export function deploy(s, i, type) {
     })
     note(s, cells[type].name + ' sent to ' + areas[i].name.toLowerCase() + '.', i, 'order')
   }
+  recordHistory(s)
   return ''
+}
+export function prioritize(s, i) {
+  if (!areas[i] || areas[i].organ) return
+  s.priority = s.priority === i ? -1 : i
+  note(s, s.priority === -1 ? 'Automatic triage restored.' : areas[i].name + ' gets first access to natural recruitment.', i, 'order')
+  recordHistory(s)
 }
 function tissue(s, r, i, rest) {
   const boosted = r.boost > s.time
   const units = [0, 0, 0, 0]
-  // Inflammation recruits a small baseline response without a player command.
-  if (s.marrow >= 2 && r.inflammation > 11 && !s.orders.some((o) => o.to === i && o.auto)) {
-    s.marrow -= 2
-    const type = germs[r.key]?.[1] === 'b' && r.load > 10 ? 0 : 1
-    const travel = s.regions[9].boost > s.time ? 15 : 30
-    s.orders.push({
-      type,
-      to: i,
-      depart: s.time,
-      arrive: s.time + travel,
-      until: s.time + travel + 132,
-      auto: true,
-    })
-  }
   for (const o of s.orders)
     if (o.to === i && o.arrive <= s.time && (!o.target || o.target === r.key))
       units[o.type] += o.auto ? 0.11 : 1
@@ -440,6 +438,8 @@ function tick(s) {
   hazards(s)
   const rest = ['sleep', 'rest'].includes(s.routine)
   s.orders = s.orders.filter((o) => o.until > s.time && (!o.target || s.regions[o.to].key === o.target))
+  maintainPools(s, germs)
+  courseStep(s)
   let inflammation = 0,
     total = 0,
     damage = 0,
@@ -510,10 +510,11 @@ function tick(s) {
   )
 }
 export function advance(s, minutes) {
-  restoreSupplies(s)
+  restorePools(restoreSupplies(s))
   s.fraction += minutes
   while (s.fraction >= 1) {
     s.fraction--
     tick(s)
+    recordHistory(s)
   }
 }
