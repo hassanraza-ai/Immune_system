@@ -34,6 +34,8 @@ const $ = (s) => document.querySelector(s),
   dust = $('#dust')
 let prefs = {
   sound: true,
+  alerts: true,
+  advanced: false,
   quality: true,
   motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
 }
@@ -56,6 +58,7 @@ let mode,
   tab = 'map',
   speed = 1,
   paused = false,
+  following = null,
   elapsed = 0,
   lastPaint = -1,
   lastSave = 0,
@@ -107,6 +110,7 @@ const settings = () =>
   small('settings', 'settings', 'Settings') +
   '</div>'
 function reset(target) {
+  following = null
   dialog.close()
   modalBack = null
   world?.dispose()
@@ -182,6 +186,8 @@ function options() {
     'Settings',
     `<div class="choices">
  ${row('sound', 'Sound & ambience', 'On', 'Off')}
+ ${row('advanced', 'Interface', 'Advanced', 'Standard')}
+ ${row('alerts', 'Incident banners and chimes', 'On', 'Off')}
  ${row('motion', 'Map motion and particles', 'On', 'Off')}
  ${row('quality', 'Render resolution', 'High', 'Standard')}
 </div><privacy-settings></privacy-settings><p>Your simulation is saved on this browser. Time stops while the page is hidden or a menu is open.</p>
@@ -336,7 +342,7 @@ function live(view = 'map', fresh = false) {
  <section class="feed"><div class="overline">Activity log <button data-act="history">History</button><button data-act="log">All</button></div><div id="recent"></div></section></aside>
  <aside id="command"><div id="region"></div>
  <section id="dispatch"><div class="overline">Deploy response <b id="power"></b></div>
- <div id="allocation"><button data-act="priority" id="priority"></button><button data-act="reserves">Reserves</button></div><div id="units">${cells.map((cell, i) => `<button data-act="send:${i}" style="--cell:#${cell.color.toString(16)}"><i></i><span>${cell.name}<small></small></span><em></em></button>`).join('')}</div></section>
+ <div id="advanced"></div><div id="allocation"><button data-act="priority" id="priority"></button><button data-act="reserves">Reserves</button></div><div id="units">${cells.map((cell, i) => `<button data-act="send:${i}" style="--cell:#${cell.color.toString(16)}"><i></i><span>${cell.name}<small></small></span><em></em></button>`).join('')}</div></section>
  <section class="local"><button data-act="send:4" id="support">${icon('shield')}<span></span><em></em></button><p id="hint"></p></section></aside>
  <button id="mobilePanel" data-act="panel"></button>
  </div>`
@@ -350,16 +356,20 @@ function set(selector, html) {
     el._last = html
   }
 }
-function switchView(v) {
+function markView(v) {
+  tab = v
+  $('#shell').dataset.view = v
+  for (const [id] of tabs) $('[data-act="view:' + id + '"]').classList.toggle('chosen', v === id)
+}
+function switchView(v, follow = null) {
+  following = follow
   world?.dispose()
   world = null
   if (v === 'tissue' && areas[index].organ) {
     index = priorities(sim)[0] ?? 4
     toast('Tissue view · ' + areas[index].name)
   }
-  tab = v
-  $('#shell').dataset.view = v
-  for (const [id] of tabs) $('[data-act="view:' + id + '"]').classList.toggle('chosen', v === id)
+  markView(v)
   const el = $('#stage'),
     wait = $('#wait'),
     tool = $('#mapTools')
@@ -377,7 +387,7 @@ function switchView(v) {
     world = createAtlas(el, report, prefs)
     selectLayer(layer)
   } else {
-    tool.innerHTML = `<span id="caption"></span>${small('expand', 'full', 'Toggle wide view')}`
+    tool.innerHTML = `<span id="caption"></span><button id="stopFollow" data-act="untrack" hidden>Exit</button>${small('expand', 'full', 'Toggle wide view')}`
     if (v === 'life') {
       report('Loading Sami…')
       world = observe(el, report)
@@ -488,10 +498,13 @@ function draw() {
      ? `<p>${a.help}</p>`
      : `<div class="agent">${r.key ? germs[r.key][0] + (r.latent ? ' · incubation' : germs[r.key][1] === 'v' ? ' · virus' : ' · bacteria') : r.wound > 0 ? 'Broken skin or lining' : 'No pathogen detected'}</div>
  <div class="readings"><div>Load<b>${Math.ceil(r.load)}%</b></div><div>Inflamed<b>${Math.ceil(r.inflammation)}%</b></div><div>Damage<b>${Math.ceil(r.damage)}%</b></div></div>
- <div class="deployed">${onDuty.filter((o) => o.arrive > s.time).length} in transit <span>·</span> ${onDuty.filter((o) => o.arrive <= s.time).length} on site</div>`
+ <div class="deployed">${onDuty.length ? '<button data-act="track">Follow</button>' : ''}${onDuty.filter((o) => o.arrive > s.time).length} in transit <span>·</span> ${onDuty.filter((o) => o.arrive <= s.time).length} on site</div>`
  }`,
   )
   $('#dispatch').hidden = a.organ
+  set('#advanced', prefs.advanced ? '<div class="advancedData">' + cells.map((c,i) =>
+    '<span>'+c.name+' <b>'+s.pools[i].toFixed(1)+' / −'+poolCosts[i]+'</b></span>'
+  ).join('') + '</div><p>Readiness / cost · Repair '+Math.round(supply(s)*100)+'%</p>' : '')
   const priority = s.priority === index
   set('#priority', priority ? '★ First in line' : 'Prioritize site')
   $('#priority').setAttribute('aria-pressed', String(priority))
@@ -551,8 +564,10 @@ function draw() {
     '#mobilePanel',
     `<b>${a.name}</b><span>${illness}</span>${icon('signal')}${Math.floor(s.energy)}<strong>${ui.classList.contains('open') ? 'Close' : 'Respond'}</strong>`,
   )
+  if ($('#stopFollow')) $('#stopFollow').hidden = !following
   set(
     '#caption',
+    following ? cells[following.type].name + ' · ' + (tab === 'vessel' ? 'In transit' : a.name) :
     tab === 'life'
       ? 'Sami · ' + current
       : tab === 'tissue'
@@ -618,6 +633,25 @@ function action(act) {
     case 'supplies':
       modal('Body resources', resourceReport())
       break
+    case 'track': {
+      const groups = sim.orders.map((o,i)=>({o,i})).filter(({o})=>o.to===index)
+      modal('Follow a group', groups.map(({o,i}) =>
+        btn('follow:'+i, o.auto?'shield':'focus', cells[o.type].name+' · '+
+          (o.arrive>sim.time?'Arrives in '+duration(o.arrive-sim.time):'On site for '+duration(o.until-sim.time)+' more'))
+      ).join('')+'<p>Shield marks a natural patrol. The camera follows this group until it retires or you exit.</p>')
+      break
+    }
+    case 'follow': {
+      const order = sim.orders[n]
+      if(!order || order.to!==index) break
+      dialog.close()
+      ui.classList.remove('open','wide')
+      switchView(order.arrive>sim.time?'vessel':'tissue',order)
+      break
+    }
+    case 'untrack':
+      following = null
+      break
     case 'priority':
       prioritize(sim,index)
       persist()
@@ -674,6 +708,7 @@ function action(act) {
       ui.classList.toggle('wide')
       break
     case 'area':
+      following = null
       dialog.close()
       ui.classList.remove('wide')
       index = n
@@ -803,10 +838,10 @@ function loop(ms) {
       advance(sim, delta * speed * 3)
       elapsed += delta
       if (event !== sim.log[0]) {
-        if (sim.log[0]?.kind === 'incident') {
+        if (prefs.alerts && sim.log[0]?.kind === 'incident') {
           sound('alarm')
           toast(sim.log[0].text)
-        } else if (sim.log[0]?.kind === 'clear') sound('heal')
+        } else if (prefs.alerts && sim.log[0]?.kind === 'clear') sound('heal')
       }
       if (lastGesture !== sim.gestureEnd && ['scratch', 'cough'].includes(sim.gesture))
         sound(sim.gesture)
@@ -819,7 +854,15 @@ function loop(ms) {
       draw()
       lastPaint = t
     }
-    if (!dialog.open) world?.update(elapsed, delta, sim, index, tab === 'vessel')
+    if (following && !sim.orders.includes(following)) {
+      following = null
+      toast('Group retired · returning to local view')
+      draw()
+    } else if (following && tab === 'vessel' && sim.time >= following.arrive) {
+      markView('tissue')
+      draw()
+    }
+    if (!dialog.open) world?.update(elapsed, delta, sim, index, tab === 'vessel', following)
   } else world?.update(t, dt)
   requestAnimationFrame(loop)
 }

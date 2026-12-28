@@ -85,3 +85,9 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - Milestone 9 in progress. Local saves retain 168 hourly readings and 300 dated events. History offers graphs, accessible tables, JSON download and read-only hour review. This is recorded data browsing. Reproducing exact simulation inputs and longer archival storage remain open.
 - 34 tests passed using a V8 harness with assertion equivalents. Atlas checks used mocked Three.js and DOM objects. Run native Node tests, WebGL and phone checks when a cloud machine is available. Check long labels at narrow widths, pinch gestures, downloads and dialog scrolling.
 - Next focus on following a deployed group through arrival and retirement, then improving the remaining camera and control options. Work solo unless Hassan requests agents again.
+
+### Camera and controls checkpoint after 6e2028b
+
+- Milestones 2, 7 and 8. Follow an existing dispatched group from circulation to tissue. Arrival changes camera without resetting the clock. Retirement releases the camera. Advanced settings expose readiness and cost per branch, plus supply-limited repair. Incident banners and chimes can be muted independently.
+- The camera follows representative groups, not persistent individual cells. A mocked UI check exercised selection, dispatch, arrival, retirement, both settings, eight layers, history and review. Real WebGL occlusion, touch targets and audio still need browser testing.
+- Next continue solo. Prioritize a real device check when available. Extend the camera path toward organ-scale transitions and explicit origins, then implement additional immune roles. Keep the graph review distinct from exact replay.

@@ -202,7 +202,7 @@ function environment(scene, index) {
   )
   debris.frustumCulled = false
   const dust = particles(scene)
-  return (t, inside, region) => {
+  return (t, inside, region, lensX) => {
     tissue.visible = vessel.visible = !inside
     lumen.visible = inside
     breach.scale.setScalar(0.08 * region.wound)
@@ -217,7 +217,7 @@ function environment(scene, index) {
       body.position.set(x, inside ? y * 2 - 0.15 : y, channel(x) + z)
       body.rotation.set(0.25 * Math.sin(x + i), i, 0.45 * Math.sin(i + t * 1.2))
       // Fade traffic around the optic so a single red cell cannot cover the lens.
-      const near = Math.abs(x + 5 - 0.28 * Math.sin(t * 0.27))
+      const near = Math.abs(x - lensX)
       body.scale.setScalar(inside ? r * clamp((near - 0.72) / 0.86, 0, 1) : r)
       body.updateMatrix()
       reds.setMatrixAt(i, body.matrix)
@@ -270,7 +270,7 @@ export function microscope(el) {
     unit.scale.setScalar(size)
   }
 
-  function update(t, dt, sim, index, vessel) {
+  function update(t, dt, sim, index, vessel, follow = null) {
     const region = sim.regions[index]
     if (current !== index) {
       reset()
@@ -279,13 +279,15 @@ export function microscope(el) {
       lights(scene)
       animate = environment(scene, region.site)
     }
-    animate(t, vessel, region)
+    const transitX = o => -3.1 + 9 * (sim.time + sim.fraction - o.depart) / (o.arrive - o.depart)
+    const lensX = follow && vessel ? transitX(follow) - 2.1 : -5 + .28 * Math.sin(t*.27)
+    animate(t, vessel, region, lensX)
     for (const unit of actors.values()) unit.visible = false
     camera.aspect = innerWidth / innerHeight
     camera.fov = vessel ? 68 : 43
     camera.updateProjectionMatrix()
     if (vessel) {
-      const x = -5 + 0.28 * Math.sin(t * 0.27)
+      const x = lensX
       camera.position.set(x, 0.52, channel(x))
       camera.lookAt(x + 3, 0.5 - pitch, channel(x + 3) + yaw)
     } else {
@@ -336,10 +338,10 @@ export function microscope(el) {
         continue
       const key = cells[type].key
       if (vessel) {
-        const x = -3.1 + (9 * (sim.time + sim.fraction - depart)) / (arrive - depart)
+        const x = transitX(order)
         actor(order, key, 0.38, x, 0.65, channel(x) + 0.38 * Math.sin(t + n), t)
       } else {
-        const f = clamp((sim.time - arrive) / Math.min(2, (until - arrive) * 0.22), 0, 1)
+        const f = clamp((sim.time + sim.fraction - arrive) / Math.min(2, (until - arrive) * 0.22), 0, 1)
         const a = n * 2.4 + t * 0.24,
           r = 1.65 + 0.88 * Math.sin(n + t * 0.37)
         actor(
@@ -353,6 +355,22 @@ export function microscope(el) {
         )
       }
       n++
+    }
+    // Follow the same order through vessel exit and into the tissue.
+    const tracked = actors.get(follow)
+    if (tracked?.visible) {
+      const p = tracked.position
+      if (vessel) {
+        camera.position.set(lensX, .56 + pitch * .3, channel(lensX) + yaw * .35)
+      } else {
+        const distance = 5.5 / Math.min(1, Math.max(.58, camera.aspect))
+        camera.position.setFromSphericalCoords(distance, Math.PI / 2 - .46 - pitch, yaw)
+        camera.position.add(p)
+      }
+      camera.lookAt(p)
+      for (const unit of actors.values()) {
+        if (unit !== tracked && unit.position.distanceTo(camera.position) < 1) unit.visible = false
+      }
     }
     for (const [id, unit] of actors) {
       if (!unit.visible) {

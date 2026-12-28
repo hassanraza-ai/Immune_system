@@ -55,3 +55,5 @@ Original work is subject to Hassan Raza’s existing [MIT + NO CLAUDE License (M
 Choose an atlas layer from the map menu and open the adjacent book for its legend. Use **Prioritize site** to give one inflamed region first access to automatic recruitment. Tap it again to restore triage by need. **Reserves** shows readiness by response type and replenishment options. Watch for collateral injury when several groups attack at once.
 
 Open **History** from the activity log or the phone's temperature panel. Review up to 168 hourly samples and 300 events or download the history as JSON. The review leaves your live save unchanged. These records begin when you first run the updated game.
+
+Use **Follow** in a region with deployed groups, then choose a group. The camera switches into tissue when the group arrives. Choose **Exit** or another view to release it. Settings also offers an Advanced interface showing reserve costs and repair efficiency.
