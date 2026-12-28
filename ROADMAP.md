@@ -91,3 +91,8 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - Milestones 2, 7 and 8. Follow an existing dispatched group from circulation to tissue. Arrival changes camera without resetting the clock. Retirement releases the camera. Advanced settings expose readiness and cost per branch, plus supply-limited repair. Incident banners and chimes can be muted independently.
 - The camera follows representative groups, not persistent individual cells. A mocked UI check exercised selection, dispatch, arrival, retirement, both settings, eight layers, history and review. Real WebGL occlusion, touch targets and audio still need browser testing.
 - Next continue solo. Prioritize a real device check when available. Extend the camera path toward organ-scale transitions and explicit origins, then implement additional immune roles. Keep the graph review distinct from exact replay.
+
+### Solo validation checkpoint
+
+- Added a read-only push check for main. Run Node simulation tests, then exercise desktop Chrome and a phone-sized touch viewport on a local static server. The browser script covers deployment, following a group, arrival, history export, hour review, the exterior model and resume. It uses a fresh browser profile and never touches the live save.
+- The development workspace still cannot start. Inspect the Game checks run before relying on browser coverage. Physical device testing is separate.

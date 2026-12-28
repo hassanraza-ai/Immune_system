@@ -1,0 +1,28 @@
+name: Game checks
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulation-and-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Simulation tests
+        run: node --test
+      - name: Exercise Chrome on the hosted runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --no-fund --no-audit --ignore-scripts playwright-core@1.55.1
+          python3 -m http.server 8188 --bind 127.0.0.1 > "$RUNNER_TEMP/http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 6 --retry-connrefused -sf http://127.0.0.1:8188/ >/dev/null
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" CHROME="$(command -v google-chrome)" node checks/browser.cjs
