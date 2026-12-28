@@ -1,3 +1,5 @@
+import { outsideStep } from './climate.js'
+import { policyStep, strategies } from './network.js'
 import { assignGroups, journeyMinutes } from './routes.js'
 import { courseStep } from './courses.js'
 import { restorePools, maintainPools, poolBlock, spendPool } from './reserves.js'
@@ -112,6 +114,7 @@ export function create(seed = Math.floor(Math.random() * 4294967296), warm = tru
   const s = {
     version: 3,
     seed,
+    climateSeed: seed,
     time: 360,
     fraction: 0,
     body: 100,
@@ -153,7 +156,7 @@ export function create(seed = Math.floor(Math.random() * 4294967296), warm = tru
   return s
 }
 export function active(r) {
-  return Math.max(r.load, r.inflammation * 0.65, r.wound, r.damage * 0.5)
+  return Math.max(r.pollen || 0, r.load, r.inflammation * 0.65, r.wound, r.damage * 0.5)
 }
 export function priorities(s) {
   return s.regions
@@ -177,6 +180,7 @@ export function condition(r) {
             noro: 'Gastroenteritis',
             coli: 'Gastroenteritis',
           }[r.key] || 'Local infection'
+  if (r.pollen > 0) return 'Pollen reaction'
   if (r.wound > 0.5) return 'Open wound'
   if (r.damage > 0.5 || r.inflammation > 0.5) return 'Healing'
   return 'Healthy'
@@ -200,6 +204,7 @@ export function expose(s, i, key, text, wound = 0) {
   if (key) {
     r.key = key
     r.age = 0
+    r.initialPrime = null
     r.load = 9 + random(s) * 10
     r.latent = Math.floor(
       (i === 0 || r.site === 0 || i === 2 ? 22 : 140) + random(s) * (r.site === 0 ? 48 : 480),
@@ -349,7 +354,15 @@ export function prioritize(s, i) {
   note(s, s.priority === -1 ? 'Automatic triage restored.' : areas[i].name + ' gets first access to natural recruitment.', i, 'order')
   recordHistory(s)
 }
+export function direct(s, i, mode) {
+  if (!areas[i] || areas[i].organ || !Number.isInteger(mode) || !strategies[mode]) return
+  s.directive = mode ? { site: i, mode } : null
+  note(s, mode ? strategies[mode][0] + ' emphasized at ' + areas[i].name + '.' : 'Local response returned to balance.', i, 'order')
+  recordHistory(s)
+}
+
 function tissue(s, r, i, rest) {
+  const signals = policyStep(s, i, germs[r.key]?.[1] === 'v')
   const boosted = r.boost > s.time
   const units = [0, 0, 0, 0]
   for (const o of s.orders)
@@ -357,13 +370,13 @@ function tissue(s, r, i, rest) {
       units[o.type] += o.auto ? 0.11 : 1
   const [n, m, a, t] = units
   const innate = 0.55 + 0.0045 * s.immune
-  const repair = supply(s) * (0.35 + 0.0065 * s.recovery) * (rest ? 1.6 : 1)
+  const repair = signals.repair * supply(s) * (0.35 + 0.0065 * s.recovery) * (rest ? 1.6 : 1)
   r.wound = bound(r.wound - (0.14 + (boosted ? 0.4 : 0)) * repair)
   if (r.key) {
     const viral = germs[r.key][1] === 'v'
     r.age++
     if (r.prime > 0) {
-      r.prime = Math.max(0, r.prime - (s.regions[13].boost > s.time ? 3 : 1))
+      r.prime = Math.max(0, r.prime - signals.priming * (s.regions[13].boost > s.time ? 3 : 1))
       if (!r.prime) note(s, 'Matching defenses ready for ' + germs[r.key][0] + '.', i, 'order')
     }
     const memory = s.memory[r.key] > s.time
@@ -398,7 +411,7 @@ function tissue(s, r, i, rest) {
         (memory ? 0.072 : 0) +
         Math.min(0.25, Math.max(0, r.age - 1660) * 0.0005)
       r.load = bound(
-        r.load + growth - baseline - cells * innate - adaptive - Math.max(0, s.temp - 37.3) * 0.015,
+        r.load + growth - (baseline + cells * innate + adaptive + (viral ? r.nk * .00044 : 0)) * signals.clearance - Math.max(0, s.temp - 37.3) * 0.015,
       )
     }
     if (r.load <= 0.4) {
@@ -413,7 +426,7 @@ function tissue(s, r, i, rest) {
     }
   }
   const burden = r.latent ? 0 : r.load
-  const desired = bound(burden * 1.2 + r.wound * 0.68 + Math.max(0, n - 1) * 5)
+  const desired = bound((signals.irritation + burden * 1.2 + r.wound * 0.68 + Math.max(0, n - 1) * 5) * signals.suppression)
   r.inflammation = bound(r.inflammation + (desired - r.inflammation) * 0.018 - (m ? 0.045 : 0))
   if (r.inflammation < 0.1) r.inflammation = 0
   r.damage = bound(
@@ -436,6 +449,7 @@ function tick(s) {
   s.time++
   life(s)
   hazards(s)
+  outsideStep(s, note)
   const rest = ['sleep', 'rest'].includes(s.routine)
   s.orders = s.orders.filter(o => {
     const lost = o.target && s.regions[o.to].key !== o.target
@@ -450,7 +464,8 @@ function tick(s) {
   maintainPools(s, germs)
   assignGroups(s)
   courseStep(s)
-  let inflammation = 0,
+  let systemic = 0,
+    inflammation = 0,
     total = 0,
     damage = 0,
     worst = 0
@@ -458,12 +473,13 @@ function tick(s) {
     const r = s.regions[i]
     total += tissue(s, r, i, rest)
     inflammation += r.inflammation
+    if (r.key || r.wound > 0 || (!r.mast && !r.eosinophils)) systemic += r.inflammation
     damage += r.damage
     worst = Math.max(worst, active(r))
   }
   const fever = Math.min(
     s.regions[14].boost > s.time ? 2.8 : 2.15,
-    Math.max(0, inflammation - 27) * (s.regions[14].boost > s.time ? 0.033 : 0.021),
+    Math.max(0, systemic - 27) * (s.regions[14].boost > s.time ? 0.033 : 0.021),
   )
   const tempGoal = 36.8 + fever - 0.19 * Math.cos((((s.time % 1440) - 260) * Math.PI) / 720)
   s.temp += (tempGoal - s.temp) * 0.026

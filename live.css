@@ -982,3 +982,11 @@
 dialog .groupCard {display:grid;text-align:left;justify-content:stretch;height:auto;padding:12px 16px;gap:4px}
 .groupCard span {font-size:14px;color:#c3dbe1}
 .groupCard b {color:var(--cyan)}
+
+#shell #signals {width:100%;margin-bottom:9px;font-size:13px;padding:0 9px;color:#e2f7fa}
+#signals b {margin-left:auto;color:var(--cyan)}
+.weather {display:block;color:#a8cfdd;margin:-7px 0 12px}
+.signalRow {display:grid;grid-template-columns:1fr 25% 2em;gap:8px;align-items:center;margin:10px 0;font-size:14px}
+.signalRow meter {width:100%;accent-color:var(--cyan)}
+.signalRow b {text-align:right;color:var(--cyan)}
+dialog .groupCard[aria-pressed=true] {border-color:var(--cyan);background:#0e423e}

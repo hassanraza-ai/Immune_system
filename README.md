@@ -59,3 +59,9 @@ Open **History** from the activity log or the phone's temperature panel. Review 
 Use **Follow** in a region with deployed groups, then choose a group. The camera switches into tissue when the group arrives. Choose **Exit** or another view to release it. Settings also offers an Advanced interface showing reserve costs and repair efficiency.
 
 **Focus** frames a selected region. Switch between arterial and venous layers, or choose Defenses to see arrivals. Each deployed group has a persistent number. The follow list shows its symbolic origin, heart waypoint, destination and time remaining. The number on the map control returns to the group you were following.
+
+## Local signals
+
+Open **Local signals** for a selected tissue. Give one region extra surveillance, repair or regulation. Surveillance speeds recognition at the expense of energy and inflammation. Repair spends nutrients to close injuries. Regulation can calm pollen irritation but can slow pathogen clearance. Balance removes the special assignment. First access to automatic recruitment is a separate decision.
+
+Each season lasts 14 game days. On clear spring and summer days, outdoor activities can cause pollen reactions in the nose or eye, independently of infections. Hot days increase water use. In Tissue, look for gold pollen grains, purple mast cells, pale blue natural killer cells, branching dendritic cells and flattened platelets.

@@ -31,7 +31,7 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 ### 3. Autonomous immune populations
 - [ ] Extend neutrophils and macrophages with persistent cohorts, supply, lifespan, migration, recognition and cleanup. Add natural killer cells, dendritic cells, mast cells, eosinophils, complement and platelets with appropriate roles.
 - [ ] Model helper, cytotoxic and regulatory T cells, B cells, plasma cells, memory B and T cells and antibody classes. Show antigen presentation and delayed matching responses.
-- [ ] Let players prioritize regions, surveillance, repair and inflammation regulation. Give cells local autonomy. Show where a unit came from, what it is doing and why it retires. Verify meaningful effects of redirecting limited resources.
+- [x] Let players prioritize regions, surveillance, repair and inflammation regulation. Give cells local autonomy. Show where a unit came from, what it is doing and why it retires. Verify meaningful effects of redirecting limited resources.
 
 ### 4. Human life and environment
 - [ ] Extend home, workplace, friends, family, relationships and routines. Add sport, exercise, swimming, food, sleep quality, stress, weather, seasons, clinical visits and vaccination history. Sample risk from activities and condition. A location must never guarantee illness.
@@ -39,7 +39,7 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 
 ### 5. Distinct illness behavior
 - [ ] Differentiate colds, influenza, pneumonia, wounds, digestive illness and conjunctivitis. Extend to illustrative fungal and parasitic disease, allergy, autoimmunity, chronic inflammation and abnormal cells.
-- [ ] Include situations where restraint and repair are preferable. Support concurrent processes and distinguish exposure, active illness and lingering damage. Document sources and abstractions. Verify that a universal attack strategy performs poorly.
+- [x] Include situations where restraint and repair are preferable. Support concurrent processes and distinguish exposure, active illness and lingering damage. Document sources and abstractions. Verify that a universal attack strategy performs poorly.
 
 ### 6. Strategic resource management
 - [ ] Expose production queues, reserves, ongoing upkeep, projected travel time, allocation conflicts, intervention limits and useful reasons for unavailable actions. Standard controls should work without manual balancing. Advanced controls should permit deliberate allocation.
@@ -105,3 +105,9 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - Milestones 2, 3 and 6. Assign persistent group IDs including legacy orders. The map traces schematic marrow or lymph origins into the heart and out to tissue. Preview duration, follow by ID, check duty or retirement and return to the group from the map. Focus smoothly frames the selected anatomy. Artery and vein overlays isolate the two vessel meshes. This is a symbolic circulation path, not vessel-by-vessel hemodynamics.
 - 36 checks passed in the local V8 harness, including origin, arrival, save compatibility and retirement. The runner also checks the new layers, focus and origin label.
 - Next implement additional autonomous responses, regulation and immune learning. The organ-to-cell camera transition still needs finer intermediate geometry.
+
+### Local regulation and seasonal exposure
+
+- Transport revision a1b3fae passed the hosted desktop and touch checks and deployed to Pages. The local network now adds one focused assignment independent of triage priority. Surveillance trades energy and inflammation for recognition. Repair competes with priming for resources. Regulation calms irritation but can slow clearance.
+- Milestones 3–5 and 7. Early antiviral patrols, pollen-driven mast and eosinophil responses, and regulatory feedback influence tissue state. Local signals shows activation scores and a shared priming progression. Illustrated tissue actors include pollen and platelets. Weather affects outdoor activity costs and exposure without location triggers. The calendar uses compressed seasons. No individual lymphocyte lineages or independent antibody classes yet.
+- 40 V8 checks including regulation, pollen, injury repair and climate determinism. Keep verifying with the hosted runner. Next add exact bounded decision replay alongside the historical sample browser. Keep saved data private.

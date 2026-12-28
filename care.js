@@ -28,6 +28,7 @@ export function symptoms(s) {
   if (s.temp >= 38) signs.push('Fever')
   const active = i => !s.regions[i].latent && s.regions[i].load >= 20
   if (active(4)) signs.push('Cough')
+  if (s.regions[1].pollen || s.regions[3].pollen) signs.push('Pollen irritation')
   if (active(1)) signs.push('Congestion')
   if (active(3)) signs.push('Irritated eye')
   if (active(5)) signs.push('Stomach discomfort')

@@ -1,3 +1,5 @@
+import { localPolicy, immuneReadout, strategies } from './network.js'
+import { weather } from './climate.js'
 import { assignGroups, trip, journeyMinutes, orderWork } from './routes.js'
 import { courseHint } from './courses.js'
 import { restorePools, poolCosts } from './reserves.js'
@@ -22,6 +24,7 @@ import {
   condition,
   deploy,
   prioritize,
+  direct,
   costs,
   unavailable,
 } from './simulation.js'
@@ -307,7 +310,7 @@ function duration(minutes) {
 function showGuide() {
   modal(
     'Running the body',
-    `<p>Sami lives independently. Prioritize a site to give it first access to automatic recruitment. Reserves shows supply costs. Browse History for graphs and saved readings. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
+    `<p>Sami lives independently. Open Local signals to choose surveillance, repair or regulation. Prioritize a site to give it first access to automatic recruitment. Reserves shows supply costs. Browse History for graphs and saved readings. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
  <p><b>Body map</b> shows the whole system. Drag to turn it, then zoom toward the selected region. Yellow marks exposure or repair. Red marks active infection. Moving lights trace the routes of your orders.</p>
  <p><b>Tissue</b> shows local activity. <b>Vessel</b> follows circulation. <b>Sami’s life</b> shows his routine. Switching views keeps the same clock running.</p>
  <p>Use neutrophils against bacteria and macrophages for cleanup. Matching antibodies and killer T cells need time to develop. Select organs such as the marrow or brain to support the whole body.</p>
@@ -343,7 +346,7 @@ function live(view = 'map', fresh = false) {
  <section class="feed"><div class="overline">Activity log <button data-act="history">History</button><button data-act="log">All</button></div><div id="recent"></div></section></aside>
  <aside id="command"><div id="region"></div><div id="inspect"></div>
  <section id="dispatch"><div class="overline">Deploy response <b id="power"></b></div>
- <div id="advanced"></div><div id="allocation"><button data-act="priority" id="priority"></button><button data-act="reserves">Reserves</button></div><div id="units">${cells.map((cell, i) => `<button data-act="send:${i}" style="--cell:#${cell.color.toString(16)}"><i></i><span>${cell.name}<small></small></span><em></em></button>`).join('')}</div></section>
+ <button id="signals" data-act="signals"></button><div id="advanced"></div><div id="allocation"><button data-act="priority" id="priority"></button><button data-act="reserves">Reserves</button></div><div id="units">${cells.map((cell, i) => `<button data-act="send:${i}" style="--cell:#${cell.color.toString(16)}"><i></i><span>${cell.name}<small></small></span><em></em></button>`).join('')}</div></section>
  <section class="local"><button data-act="send:4" id="support">${icon('shield')}<span></span><em></em></button><p id="hint"></p></section></aside>
  <button id="mobilePanel" data-act="panel"></button>
  </div>`
@@ -444,6 +447,24 @@ function resourceReport() {
 <p>Neutrophils use ${recruitment[0]} marrow points and macrophage reinforcements use ${recruitment[1]}. Natural recruitment uses 2. These scores are game units.</p>${btn('area:12', 'shield', 'Inspect marrow')}</div>`
   )
 }
+function localSignals() {
+  const site = sim.regions[index]
+  const rows = immuneReadout(sim, index)
+  const tactic = sim.directive?.site === index ? sim.directive.mode : 0
+  const graph = rows.map(([name,value]) =>
+    '<div class="signalRow"><span>'+name+'</span><meter min="0" max="100" value="'+value+'"></meter><b>'+value+'</b></div>'
+  ).join('')
+  const choices = strategies.map(([name,desc],i) =>
+    '<button class="groupCard" aria-pressed="'+(i===tactic)+'" data-act="directive:'+i+'"><b>'+name+
+    (i===tactic?' · selected':'')+'</b><span>'+desc+'</span></button>'
+  ).join('')
+  const assigned = sim.directive && areas[sim.directive.site]
+  modal(areas[index].name+' signals',
+    (graph || '<p>Quiet tissue. Resident cells are on watch.</p>')+
+    '<p>Activity scores run from 0 to 100. One site can have extra support at a time. Balance clears that assignment.'+
+    (assigned?' Current site · '+assigned.name+'.':'')+'</p>'+choices)
+  dialog.scrollTop=0
+}
 function draw() {
   const s = sim
   const r = s.regions[index],
@@ -453,8 +474,9 @@ function draw() {
     illness = condition(r)
   const mood = s.alert >= 3 ? 'hot' : s.alert ? 'warn' : ''
   const onDuty = s.orders.filter((o) => o.to === index)
+  const sky = weather(s)
   const current = [activity[s.routine], ...symptoms(s)].join(' · ')
-  set('#person', `<div><b>Sami</b><strong>${s.temp.toFixed(1)}°C</strong></div><span>${current}</span>`)
+  set('#person', `<div><b>Sami</b><strong>${s.temp.toFixed(1)}°C</strong></div><span>${current}</span><small class="weather">${sky.season} · ${sky.sky}${sky.pollen?" · Pollen":""}</small>`)
   for (const [k] of metrics) {
     set('#' + k, Math.floor(s[k]) + '%')
     $('#bar-' + k).style.width = s[k] + '%'
@@ -508,6 +530,9 @@ function draw() {
     (!a.organ && tab !== 'tissue' ? btn('view:tissue','focus','Tissue') : '') +
     (following ? btn('resumeTrack','eye','#'+following.id) : ''))
   $('#dispatch').hidden = a.organ
+  const focus = localPolicy(s,index)
+  const assigned = s.directive?.site === index
+  set('#signals', icon('pulse')+'Local signals <b>'+(assigned && !focus ? 'Low supply' : strategies[focus][0])+'</b>')
   set('#advanced', prefs.advanced ? '<div class="advancedData">' + cells.map((c,i) =>
     '<span>'+c.name+' <b>'+s.pools[i].toFixed(1)+' / −'+poolCosts[i]+'</b></span>'
   ).join('') + '</div><p>Readiness / cost · Repair '+Math.round(supply(s)*100)+'%</p>' : '')
@@ -536,7 +561,7 @@ function draw() {
           ? 'Natural response'
           : orders.length + ' on site'
         : blocked === 'Awaiting recognition' && r.key
-          ? 'Ready in ~' + duration(Math.ceil(r.prime / (s.regions[13].boost > s.time ? 3 : 1)))
+          ? 'Ready in ~' + duration(Math.ceil(r.prime / ((s.regions[13].boost > s.time ? 3 : 1)*(focus===1?2:focus===2?.5:1))))
           : blocked || unitNotes[i]
     set(
       '[data-act="send:' + i + '"] em',
@@ -553,7 +578,7 @@ function draw() {
   }
   set(
     '#hint',
-    courseHint(s,index) || (a.organ
+    (r.pollen>0 && !r.key ? 'Pollen is irritating the lining. Clear it with local defenses or choose Regulate in Local signals.' : '') || courseHint(s,index) || (a.organ
       ? r.boost > s.time
         ? 'Active throughout the body.'
         : index === 13
@@ -670,6 +695,15 @@ function action(act) {
     }
     case 'untrack':
       following = null
+      break
+    case 'signals':
+      localSignals()
+      break
+    case 'directive':
+      direct(sim,index,n)
+      persist()
+      dialog.close()
+      toast(strategies[n][0]+' · '+areas[index].name)
       break
     case 'priority':
       prioritize(sim,index)

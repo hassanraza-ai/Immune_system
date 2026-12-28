@@ -1,3 +1,4 @@
+import { weather } from './climate.js'
 import { T, V, renderer, mesh, ball, flat, dispose, software, PI } from './graphics.js'
 import { height, makeTerrain } from './terrain.js'
 import { moving } from './simulation.js'
@@ -303,11 +304,15 @@ export function observe(el, report) {
         0.06,
         Math.min(1, (Math.sin((((s.time % 1440) - 370) * PI) / 750) + 0.08) * 2.8),
       )
-      sky.material.uniforms.top.value.set(0x08132b).lerp(new T.Color(0x468fcc), day)
-      sky.material.uniforms.horizon.value.set(0x284363).lerp(new T.Color(0xffe4b1), day)
+      const conditions = weather(s)
+      const cloudy = conditions.sky === 'Overcast'
+      const warm = conditions.sky === 'Hot'
+      sky.material.uniforms.top.value.set(0x08132b).lerp(new T.Color(cloudy ? 0x899ca8 : 0x468fcc), day)
+      sky.material.uniforms.horizon.value.set(0x284363).lerp(new T.Color(cloudy ? 0xc4d1d9 : warm ? 0xffbc7c : 0xffe4b1), day)
       scene.fog.color.set(0x0b1a32).lerp(new T.Color(0xd8ebe0), day)
       hemi.intensity = 1 + 1.36 * day
-      sun.intensity = 0.25 + 1.88 * day
+      sun.intensity = 0.25 + (cloudy ? .54 : 1.88) * day
+      scene.fog.density = cloudy ? .029 : .015
       const phase = asleep ? 1.68 + orbit : angle + orbit - (talking ? 0.42 : 0)
       const target = V(x, h + (asleep ? 0.52 : 1), z)
       const pitch = asleep ? Math.max(0.48, tilt) : tilt

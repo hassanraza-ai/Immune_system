@@ -63,3 +63,11 @@ The simulation runs continuously and compresses time. Even when Sami feels well,
 ### Why does the adaptive response take time?
 
 While innate defenses are already active, matching B and T cells need time to multiply and specialize. The simulation represents that process with a delay. Immune memory can shorten the delay for a familiar target. Cell travel, timing and the strength of that memory are simplified. [Follow an exposure through Sami’s day](WORLD-SCIENCE.md).
+
+## Why local responses differ
+
+Dendritic cells sample material and present antigens to T cells. Natural killer cells can act against infected cells early. Regulatory T cells help limit damaging responses. These roles are summarized from the British Society for Immunology’s guides to [dendritic cells](https://www.immunology.org/public-information/bitesized-immunology/cells/dendritic-cells), [natural killer cells](https://www.immunology.org/public-information/bitesized-immunology/cells/natural-killer-cells) and [regulatory T cells](https://www.immunology.org/public-information/bitesized-immunology/cells/regulatory-t-cells).
+
+Pollen can provoke an immune reaction without a pathogen. The simulation represents early mast cell activation and a delayed eosinophil response with two simplified scores. See the British Society for Immunology’s [Making Sense of Allergies](https://www.immunology.org/sites/default/files/2022-10/making-sense-of-allergies.pdf).
+
+The local policy buttons model competing priorities. Dendritic presentation, helper T activation and B cell expansion visualize stages of a shared recognition clock. The on-screen values, seasons, costs and recovery times are fictional. The controls are game mechanics and have no treatment meaning.

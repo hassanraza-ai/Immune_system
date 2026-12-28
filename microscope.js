@@ -227,6 +227,33 @@ function environment(scene, index) {
 }
 
 // All motion is sampled from the simulation clock, including paused frames.
+// Enlarged activity markers use different silhouettes as well as color.
+const sentinels = {
+  pollen: [0xffbf45, .52, 12],
+  mast: [0xe290ff, .95, 19],
+  nk: [0x95d8fa, .91, 7],
+  dendritic: [0xffd4b4, .7, 8],
+  platelet: [0xffbd9f, .78, 0],
+}
+function specimen(key) {
+  if (!Object.hasOwn(sentinels,key)) return model(key)
+  const [color,r,n] = sentinels[key]
+  const group = new T.Group()
+  const shell = membrane(color, 2)
+  mesh(group, roughSphere(n + 1, 16), shell).scale.set(r, key === 'platelet' ? .26 : r, r)
+  for (let j=0;j<n;j++) {
+    const y=1-2*(j+.5)/n, a=2.39996*j, radial=Math.sqrt(1-y*y)
+    const x=radial*Math.cos(a), z=radial*Math.sin(a)
+    if(key==='dendritic') {
+      tube(group, [[.45*x,.45*y,.45*z],[x+.14,y,z],[1.65*x,1.65*y,1.65*z]],.066,shell,7)
+    } else {
+      const dot = key==='mast' ? 0x7633a3 : key==='nk' ? 0x347ebd : 0xffdd70
+      ball(group,dot,x*r,y*r,z*r,key==='pollen'?.105:.15,undefined,undefined,8)
+    }
+  }
+  return group
+}
+
 export function microscope(el) {
   const camera = new T.PerspectiveCamera(43, 1, 0.04, 80)
   const events = new AbortController()
@@ -260,7 +287,7 @@ export function microscope(el) {
   function actor(id, key, size, x, y, z, phase) {
     let unit = actors.get(id)
     if (!unit) {
-      unit = model(key)
+      unit = specimen(key)
       actors.set(id, unit)
       scene.add(unit)
     }
@@ -307,6 +334,16 @@ export function microscope(el) {
         0.6 + Math.cos(t * 0.23),
         t * 0.4,
       )
+      if (region.key && region.prime>0 && region.presentation<25)
+        actor('sentinel','dendritic',.55,2.45,.84,-2+region.presentation*.16,t*.32)
+      if (region.nk>4)
+        actor('nk','nk',.57,1.34*Math.sin(t*.55),.83,-2.35+Math.cos(t*.55),t*.62)
+      if (region.mast>2)
+        actor('mast','mast',.58,2.34,.72,-1.3,.1*t)
+      for (let j=0;j<Math.ceil((region.pollen||0)/12);j++)
+        actor('pollen'+j,'pollen',.53,-2.4+j*.84,.9+.2*Math.sin(j+t),-3+.5*Math.cos(j+t*.4),j+t*.45)
+      for (let j=0;j<Math.ceil(region.wound/5);j++)
+        actor('platelet'+j,'platelet',.29,Math.cos(j*2.4)*.65,.38+.07*Math.sin(t+j),-4.3+.57*Math.sin(j*2.4),j+t*.24)
       for (let i = 0; region.key && i < region.load * 0.19; i++) {
         const a = i * 2.4 + t * 0.08,
           r = Math.sqrt(i) * 0.84
