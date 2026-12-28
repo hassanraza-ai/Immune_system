@@ -1,3 +1,4 @@
+import { validLens, lensOptions } from './lenses.js'
 import { previewHTML, observeUntil } from './planning.js'
 import { lifestyles, restoreLife, lifeReport } from './lifestyle.js'
 import { command, startRecording, progress, decisionHTML, decisionFrame } from './chronicle.js'
@@ -69,7 +70,9 @@ let mode,
   lastPaint = -1,
   lastSave = 0,
   layer = 0,
-  lapse = null
+  lapse = null,
+  lens = 'field',
+  lensKey = null
 const keySave = 'immune-continuous-v3'
 const slot = profile => profile === 0 ? keySave : keySave + '-' + profile
 function load(profile = prefs.profile) {
@@ -384,6 +387,7 @@ function markView(v) {
   for (const [id] of tabs) $('[data-act="view:' + id + '"]').classList.toggle('chosen', v === id)
 }
 function switchView(v, follow = null) {
+  lens = 'field'
   following = follow
   world?.dispose()
   world = null
@@ -409,11 +413,11 @@ function switchView(v, follow = null) {
     world = createAtlas(el, report, prefs)
     selectLayer(layer)
   } else {
-    tool.innerHTML = `<span id="caption"></span><button id="stopFollow" data-act="untrack" hidden>Exit</button>${small('expand', 'full', 'Toggle wide view')}`
+    tool.innerHTML = `<span id="caption"></span>${v==='life'?'':small('lenses','zoom','Tissue cameras')}<button id="stopFollow" data-act="untrack" hidden>Exit</button>${small('expand', 'full', 'Toggle wide view')}`
     if (v === 'life') {
       report('Loading Sami…')
       world = observe(el, report)
-    } else world = microscope(el)
+    } else world = microscope(el, prefs)
   }
   draw()
 }
@@ -427,7 +431,12 @@ const layers = [
   ['Defenses','Green counts show groups on site. Dashed rings and + counts show incoming groups.'],
   ['Skeleton','The skeleton highlights the marrow reserve available for innate recruitment.'],
   ['Arteries','Outgoing vessels are highlighted. Moving lights are illustrative group paths.'],
-  ['Veins','Return vessels are highlighted. Group paths are schematic and share a central heart waypoint.']
+  ['Veins','Return vessels are highlighted. Group paths are schematic and share a central heart waypoint.'],
+  ['Organs','Highlights available organ meshes and dims bones and vessels.'],
+  ['Oxygen','Whole-body oxygen delivery at the lungs, from 0 to 100. A dashed ring means below 45.'],
+  ['Nutrients','Whole-body nutrient reserve at the intestine, from 0 to 100. A dashed ring means below 45.'],
+  ['Temperature','Core temperature at the brain in °C. A dashed ring marks fever from 38 °C.'],
+  ['Hydration','Whole-body water reserve at the heart, from 0 to 100. A dashed ring means below 45.']
 ]
 function selectLayer(n) {
   layer = n
@@ -619,14 +628,16 @@ function draw() {
     '#mobilePanel',
     `<b>${a.name}</b><span>${illness}</span>${icon('signal')}${Math.floor(s.energy)}<strong>${ui.classList.contains('open') ? 'Close' : 'Respond'}</strong>`,
   )
-  if ($('#stopFollow')) $('#stopFollow').hidden = !following
+  if ($('#stopFollow')) $('#stopFollow').hidden = !following && lens==='field'
+  const cameraName = lens==='resident' ? 'Resident macrophage' : lens==='field' ? '' :
+    lens==='binding' ? 'Binding illustration · '+germs[r.key]?.[0] : germs[r.key]?.[0]
   set(
     '#caption',
     following ? '#'+following.id+' · '+cells[following.type].name + ' · ' + (tab === 'vessel' ? trip(following,s.time+s.fraction).phase : a.name) :
     tab === 'life'
       ? 'Sami · ' + current
       : tab === 'tissue'
-        ? a.name + ' · ' + illness
+        ? a.name + ' · ' + (cameraName || illness)
         : 'Bloodstream · ' + a.name,
   )
 }
@@ -755,7 +766,20 @@ function action(act) {
       switchView(order.arrive>sim.time?'vessel':'tissue',order)
       break
     }
+    case 'lenses':
+      modal('Tissue cameras', '<p>'+areas[index].name+' · Drag to adjust the view. Detection unlocks a pathogen close-up. Recognition adds an illustrative binding view.</p>'+
+        lensOptions(sim.regions[index]).map(([id,name,help])=>
+          '<button class="groupCard" data-act="lens:'+id+'"><b>'+name+'</b><span>'+help+'</span></button>').join(''))
+      break
+    case 'lens':
+      dialog.close()
+      following = null
+      if (tab !== 'tissue') switchView('tissue')
+      lens = arg
+      lensKey = sim.regions[index].key
+      break
     case 'untrack':
+      lens = 'field'
       following = null
       break
     case 'signals':
@@ -847,6 +871,7 @@ function action(act) {
       ui.classList.toggle('wide')
       break
     case 'area':
+      lens = 'field'
       following = null
       dialog.close()
       ui.classList.remove('wide')
@@ -1022,7 +1047,12 @@ function loop(ms) {
       markView('tissue')
       draw()
     }
-    if (!dialog.open) world?.update(elapsed, delta, sim, index, tab === 'vessel', following)
+    if (tab==='tissue' && !validLens(sim.regions[index],lens,lensKey)) {
+      lens = 'field'
+      toast('Target cleared · returning to tissue')
+      draw()
+    }
+    if (!dialog.open) world?.update(elapsed, delta, sim, index, tab === 'vessel', following, lens)
   } else world?.update(t, dt)
   requestAnimationFrame(loop)
 }

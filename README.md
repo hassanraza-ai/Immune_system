@@ -83,3 +83,9 @@ Open **History → Life summary** for sleep, stress, training, response time at 
 **Preview an order** in the selected region shows the immediate cost and compares two possible outcomes three hours ahead. Choose **Issue this order** to commit, or close the preview to keep planning. The ordinary deployment controls still respond immediately.
 
 **History → Life summary → Time lapse** fast-forwards the selected save by one day, one week, 30 days or a year. Every simulated minute still runs. At alert level 4 or above, or under urgent care, the clock pauses for you. **Stop here** keeps elapsed time. Returning from time lapse leaves the game paused. Hidden tabs suspend observation.
+
+### Map and microscope
+
+Use the layer selector for Organs, Oxygen, Nutrients, Temperature and Hydration. The resource layers each show one shared reading near a related organ. The legend explains units and dashed warning rings.
+
+Open **Tissue → Tissue cameras** with the magnifier beside the caption. Follow a resident macrophage or inspect a detected pathogen. When recognition is complete, **Antibody binding** shows a magnified illustration of a matching surface. Drag to look around. **Exit** returns to the wider tissue view. A disappearing target returns you automatically. These models are representative, with sizes adjusted for visibility.

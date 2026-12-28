@@ -2,6 +2,7 @@ import {
   T,
   renderer,
   mesh,
+  mat,
   flat,
   halo,
   model,
@@ -18,7 +19,7 @@ import {
   PI,
   membrane,
 } from './graphics.js'
-import { sites, cells } from './data.js'
+import { sites, cells, germs } from './data.js'
 
 const channel = (x) => 3.5 + 0.36 * Math.sin(x * 0.52)
 const clamp = T.MathUtils.clamp
@@ -254,15 +255,46 @@ function specimen(key) {
   return group
 }
 
-export function microscope(el) {
+// Separate illustrative scale. Two binding tips dock on matching surface sites.
+// This rendering does not create an order or change clearance in the simulation.
+function bindingScene(key) {
+  const scene = new T.Scene()
+  scene.background = new T.Color(0x080f22)
+  lights(scene)
+  const antibody = new T.Group()
+  scene.add(antibody)
+  const color = germs[key][2]
+  ball(scene,color,0,-4.46,0,4,3.3,4,42)
+  for (let j=0;j<54;j++) {
+    const a = j*2.4, r = .95 + (j%17)*.15
+    const x = r*Math.cos(a), z = r*Math.sin(a)
+    const y = -4.46 + 3.3*Math.sqrt(1-r*r/16)
+    ball(scene,color,x,y,z,.19,.24,.19,9)
+  }
+  for (const sign of [-1,1]) {
+    const sx = sign*.69
+    tube(antibody,[[sign*.1,1.3,0],[sign*.1,.56,0],[sign*.19,.23,0],[sx,-.49,0]],.119,mat(0xffcd64))
+    tube(antibody,[[sign*.5,.16,0],[sign*.71,-.12,0],[sign*.86,-.38,0]],.082,mat(0xffefad))
+    ball(antibody,0xffe8a0,sx,-.5,0,.16,.1,.15)
+    ball(scene,color,sx,-1.05,0,.14,.3,.14)
+    ball(scene,0x42e6d8,sx,-.73,0,.14,.14,.14)
+  }
+  return { scene, antibody, key }
+}
+
+const orientations = new WeakMap()
+export function microscope(el, prefs = {}) {
   const camera = new T.PerspectiveCamera(43, 1, 0.04, 80)
   const events = new AbortController()
   let scene,
     animate,
     current,
     drag,
-    yaw = 0,
-    pitch = 0
+    binding,
+    yaw = orientations.get(el)?.yaw || 0,
+    pitch = orientations.get(el)?.pitch || 0
+  const aim = new T.Vector3(0,.6,0)
+  let range = 13.4, previousFrame
   const actors = new Map()
   function pointer(name, fn) {
     el.addEventListener(name, fn, { signal: events.signal })
@@ -282,7 +314,10 @@ export function microscope(el) {
   function reset() {
     if (scene) dispose(scene)
     actors.clear()
-    yaw = pitch = 0
+    if (binding) dispose(binding.scene)
+    binding = null
+    aim.set(0,.6,0)
+    range = 13.4
   }
   function actor(id, key, size, x, y, z, phase) {
     let unit = actors.get(id)
@@ -297,7 +332,10 @@ export function microscope(el) {
     unit.scale.setScalar(size)
   }
 
-  function update(t, dt, sim, index, vessel, follow = null) {
+  function update(t, dt, sim, index, vessel, follow = null, lens = 'field') {
+    const now = performance.now()
+    const blend = !prefs.motion || !previousFrame ? 1 : 1 - Math.exp(-.009*(now-previousFrame))
+    previousFrame = now
     const region = sim.regions[index]
     if (current !== index) {
       reset()
@@ -313,17 +351,25 @@ export function microscope(el) {
     camera.aspect = innerWidth / innerHeight
     camera.fov = vessel ? 68 : 43
     camera.updateProjectionMatrix()
+    if (!vessel && lens === 'binding' && region.key && !region.prime) {
+      if (binding?.key !== region.key) {
+        if (binding) dispose(binding.scene)
+        binding = bindingScene(region.key)
+      }
+      const approach = prefs.motion ? Math.max(0, Math.cos(t*1.25)) : 0
+      binding.antibody.position.y = .78*approach
+      binding.antibody.rotation.y = .34*approach
+      camera.position.setFromSphericalCoords(6.2/Math.min(1,camera.aspect),PI/2-.11-pitch*.5,yaw)
+      camera.lookAt(0,0,0)
+      renderer.render(binding.scene,camera)
+      return
+    }
     if (vessel) {
       const x = lensX
       camera.position.set(x, 0.52, channel(x))
       camera.lookAt(x + 3, 0.5 - pitch, channel(x + 3) + yaw)
     } else {
-      const a = yaw + 0.045 * Math.sin(t * 0.16),
-        b = 0.56 + pitch
-      const distance = 13.4 / Math.max(0.61, Math.min(1, camera.aspect))
-      camera.position.setFromSphericalCoords(distance, PI / 2 - b, a)
-      camera.position.y += 0.6
-      camera.lookAt(0, 0.6, 0)
+
       // A resident macrophage surveys the tissue between responses.
       actor(
         'resident',
@@ -394,8 +440,21 @@ export function microscope(el) {
       n++
     }
     // Follow the same order through vessel exit and into the tissue.
-    const tracked = actors.get(follow)
-    if (tracked?.visible) {
+    const target = lens==='resident' ? 'resident' : lens==='pathogen' ? region.key+'0' : null
+    const tracked = actors.get(follow || target)
+    if (!vessel && !follow) {
+      const close = tracked?.visible
+      const point = close ? tracked.position : new T.Vector3(0,.6,0)
+      aim.lerp(point,blend)
+      const distance = !close ? 13.4 : lens==='resident' ? 4.7 : 2.65
+      range += (distance-range)*blend
+      const drift = prefs.motion && !close ? .045*Math.sin(t*.16) : 0
+      camera.position.setFromSphericalCoords(range/Math.max(.61,Math.min(1,camera.aspect)),
+        PI/2-.56-pitch,yaw+drift)
+      camera.position.add(aim)
+      camera.lookAt(aim)
+    }
+    if (follow && tracked?.visible) {
       const p = tracked.position
       if (vessel) {
         camera.position.set(lensX, .56 + pitch * .3, channel(lensX) + yaw * .35)
@@ -420,6 +479,7 @@ export function microscope(el) {
   return {
     update,
     dispose() {
+      orientations.set(el, { yaw, pitch })
       events.abort()
       reset()
     },

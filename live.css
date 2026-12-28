@@ -1001,3 +1001,9 @@ dialog .groupCard[aria-pressed=true] {border-color:var(--cyan);background:#0e423
 #shell #plan {width:100%;color:var(--cyan);font-size:14px;margin-top:8px}
 #dialog #passed {width:100%;accent-color:var(--cyan);margin-bottom:1em}
 #dialog .groupCard:disabled {opacity:.65;cursor:default}
+
+#shell[data-view=vessel] [data-act=lenses] {display:none}
+@media(max-width:550px) {
+  #shell[data-view=tissue] #mapTools {gap:4px;max-width:calc(100vw - 12px)}
+  #shell[data-view=tissue] #caption {max-width:44vw}
+}

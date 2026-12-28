@@ -1,3 +1,4 @@
+import { resourcePin } from './lenses.js'
 import { trip } from './routes.js'
 import { T, V, renderer, mesh, ball, tube, dispose, flat } from './graphics.js'
 import { areas, active } from './simulation.js'
@@ -332,6 +333,13 @@ export function createAtlas(el, report, prefs = {}) {
       else if (layer === 7) alpha = name === 'bones' ? 1 : opacity * 0.07
       else if (layer === 8 || layer === 9)
         alpha = name === (layer === 8 ? 'arteries' : 'veins') ? 1 : name === 'heart' ? .65 : opacity * .1
+      else if (layer === 10) alpha = vessel || name === 'bones' ? opacity*.08 : .95
+      else if (layer >= 11) {
+        const highlight = [
+          ['lung','airway','heart'], ['gut','liver'], ['brain'], ['kidneys','heart']
+        ][layer-11]
+        alpha = highlight.includes(name) ? .95 : opacity*.18
+      }
       else if (layer >= 3) alpha = opacity * (vessel && layer === 6 ? 0.65 : 0.28)
       o.material.opacity = alpha
     }
@@ -467,7 +475,7 @@ export function createAtlas(el, report, prefs = {}) {
       root.updateMatrixWorld()
       // Update labels together before measuring widths for the projected leader lines.
       for (const [i, r] of s.regions.entries()) {
-        const metric = reading(layer, i, r, arrived[i], traveling[i], s.marrow)
+        const metric = resourcePin(layer,i,s) || reading(layer, i, r, arrived[i], traveling[i], s.marrow)
         const status =
           r.load > 0.4 && !r.latent
             ? 'hot'
