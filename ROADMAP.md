@@ -43,7 +43,7 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 
 ### 6. Strategic resource management
 - [ ] Expose production queues, reserves, ongoing upkeep, projected travel time, allocation conflicts, intervention limits and useful reasons for unavailable actions. Standard controls should work without manual balancing. Advanced controls should permit deliberate allocation.
-- [ ] Compare consequences of different orders from identical saved states. Give users visible feedback before spending a scarce resource.
+- [x] Compare consequences of different orders from identical saved states. Give users visible feedback before spending a scarce resource.
 
 ### 7. Realism and cameras
 - [ ] Upgrade freely licensed people, expressions, blinking, clothes, movement, buildings, interiors, crowds and weather. Credit each asset and adaptation.
@@ -124,3 +124,11 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - Replay revision dabd8bb passed all 43 Node tests, both Chrome layouts and the Pages build. Milestones 4 and 10 now have three local timelines with separate routines, decisions and archives. Keep the original version 3 key for Pinewater. The other profiles use their own suffix. Confirm replacement per profile and prevent switching away if saving fails.
 - Track exertion, stress, sleep quality, time receiving care, average health, deployments, and up to 36 previous 30-day summaries. Sami starts at 26. Every 365 simulated days his age advances and the repair modifier changes slightly. These scores and rates are game design choices. Rule version 2 starts a new decision window while preserving graphs.
 - 47 checks passed in V8. The browser test now switches profiles and checks save isolation. Next add faster observation with a way to interrupt it, verify year-scale runs and improve the before-deployment view of scarce resources. Family relationships, vaccine records and accumulated environmental effects remain open.
+
+### Compare orders and observe longer periods
+
+- Revision df66687 passed all 47 Node tests, including lifestyle migration and archiving. Desktop and touch checks switched profiles and verified the original save stayed intact.
+- Milestone 6. Preview an order projects the next three hours on two copies of the current body. Compare one deployment or support action against waiting, see exact immediate draws, travel and duty, and flag other active sites that would lose access. Only Issue this order or a normal live action spends resources. A different decision can change later events. Readiness replenishment is still continuous, without explicit production queues.
+- Milestone 10. History → Life summary → Time lapse runs every minute for one day, a week, 30 days or a year, with cancellation, periodic saving, automatic pause on severe alerts or care and a final summary. A hidden tab suspends it. No automatic catch-up between visits.
+- Four additional checks passed in V8. The full simulated year on seed 756 kept scores bounded, twelve 30-day summaries and a JSON save under 500,000 characters with recording. The final interval still reproduced after reload. This is a single long-run regression case. Benchmark physical devices and more seeds before calling the lifetime milestone complete.
+- Next improve scale continuity and camera controls at the selected tissue, plus missing anatomy and resource layers. Keep every close-up tied to simulation state.

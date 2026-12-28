@@ -1,3 +1,4 @@
+import { previewHTML, observeUntil } from './planning.js'
 import { lifestyles, restoreLife, lifeReport } from './lifestyle.js'
 import { command, startRecording, progress, decisionHTML, decisionFrame } from './chronicle.js'
 import { localPolicy, immuneReadout, strategies } from './network.js'
@@ -67,7 +68,8 @@ let mode,
   elapsed = 0,
   lastPaint = -1,
   lastSave = 0,
-  layer = 0
+  layer = 0,
+  lapse = null
 const keySave = 'immune-continuous-v3'
 const slot = profile => profile === 0 ? keySave : keySave + '-' + profile
 function load(profile = prefs.profile) {
@@ -178,6 +180,11 @@ function modal(title, content, back = null) {
   if (!dialog.open) dialog.showModal()
 }
 function close() {
+  if (lapse) {
+    lapse = null
+    persist()
+    draw()
+  }
   if (modalBack) {
     const fn = modalBack
     modalBack = null
@@ -358,7 +365,7 @@ function live(view = 'map', fresh = false) {
  <aside id="command"><div id="region"></div><div id="inspect"></div>
  <section id="dispatch"><div class="overline">Deploy response <b id="power"></b></div>
  <button id="signals" data-act="signals"></button><div id="advanced"></div><div id="allocation"><button data-act="priority" id="priority"></button><button data-act="reserves">Reserves</button></div><div id="units">${cells.map((cell, i) => `<button data-act="send:${i}" style="--cell:#${cell.color.toString(16)}"><i></i><span>${cell.name}<small></small></span><em></em></button>`).join('')}</div></section>
- <section class="local"><button data-act="send:4" id="support">${icon('shield')}<span></span><em></em></button><p id="hint"></p></section></aside>
+ <section class="local"><button data-act="send:4" id="support">${icon('shield')}<span></span><em></em></button><p id="hint"></p><button id="plan" data-act="plan">Preview an order</button></section></aside>
  <button id="mobilePanel" data-act="panel"></button>
  </div>`
   ambience(true)
@@ -704,8 +711,19 @@ function action(act) {
       save()
       live('map')
       break
+    case 'lapse':
+      modal('Time lapse','<p>Advance this timeline with automatic defenses and all existing orders. Stop at any time. The clock pauses if alert level 4 or urgent care is reached. Elapsed time is saved.</p>'+
+        ([1,7,30,365].map(days=>btn('skip:'+days,'play',days===365?'One year':days===1?'One day':days+' days')).join('')))
+      break
+    case 'skip':
+      if (![1,7,30,365].includes(n)) break
+      paused = true
+      ambience(false)
+      lapse = { start:sim.time, end:sim.time+n*1440, saved:sim.time }
+      modal('Time lapse','<p id="passage">Starting…</p><progress id="passed" max="'+(n*1440)+'" value="0"></progress>'+btn('close','pause','Stop here'))
+      break
     case 'report':
-      modal('Life summary', lifeReport(sim)+btn('history','back','History'))
+      modal('Life summary', btn('lapse','play','Time lapse')+lifeReport(sim)+btn('history','back','History'))
       break
     case 'restart':
       modal(
@@ -753,6 +771,26 @@ function action(act) {
       command(sim,'priority',index)
       persist()
       toast(sim.priority < 0 ? 'Automatic triage restored' : areas[index].name+' has first access to natural recruitment')
+      break
+    case 'plan': {
+      const choices = areas[index].organ ? [4] : [0,1,2,3,4]
+      modal('Preview an order', '<p>'+areas[index].name+' · Choose a response to compare it with waiting. Previewing leaves your timeline unchanged.</p>' +
+        choices.map(i=>{
+          const reason = unavailable(sim,index,i)
+          const name = i===4 ? areas[index].tool : cells[i].name
+          return '<button class="groupCard" data-act="preview:'+i+'" '+(reason?'disabled':'')+'><b>'+name+'</b><span>'+
+            (reason || costs(sim,i)+' energy · '+recruitment[i]+' marrow'+(i<4?' · '+poolCosts[i]+' readiness':''))+'</span></button>'
+        }).join(''))
+      dialog.scrollTop = 0
+      break
+    }
+    case 'preview':
+      modal('Order forecast',previewHTML(sim,index,n)+btn('accept:'+n,'play','Issue this order')+btn('plan','back','Other responses'))
+      dialog.scrollTop = 0
+      break
+    case 'accept':
+      dialog.close()
+      action('send:'+n)
       break
     case 'reserves':
       modal('Immune reserves', '<p>Each bar shows readiness out of 100. Dispatching a group uses the amount on the right.</p>' +
@@ -932,6 +970,27 @@ function loop(ms) {
   previous = t
   if (mode === 'home') motes(t)
   else if (mode === 'live') {
+    if (lapse && !document.hidden) {
+      const deadline = performance.now()+8
+      let result
+      do {
+        result = observeUntil(sim, lapse.end, 32)
+      } while (!result && performance.now() < deadline)
+      set('#passage','Day '+day(sim)+' · '+label(sim.time)+' · '+levels[sim.alert])
+      $('#passed').value = sim.time - lapse.start
+      if (result || sim.time-lapse.saved >= 7*1440) {
+        persist()
+        lapse.saved = sim.time
+      }
+      if (result || saveWarning) {
+        lapse = null
+        const reason = saveWarning ? 'Storage unavailable. Time lapse stopped.' :
+          result==='care' ? 'Sami needs attention. Time lapse stopped.' : 'Time lapse complete.'
+        modal('Clock paused','<p>'+reason+'</p>'+btn('close','map','Inspect the body')+lifeReport(sim))
+        dialog.scrollTop = 0
+        draw()
+      }
+    }
     const delta = paused || dialog.open || document.hidden ? 0 : dt
     if (delta) {
       const event = sim.log[0],

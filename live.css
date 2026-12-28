@@ -997,3 +997,7 @@ dialog .groupCard[aria-pressed=true] {border-color:var(--cyan);background:#0e423
 .outcomes th:first-child {text-align:left}
 .outcomes td:first-of-type {color:var(--cyan)}
 #decisionFrame li {margin:6px 0}
+
+#shell #plan {width:100%;color:var(--cyan);font-size:14px;margin-top:8px}
+#dialog #passed {width:100%;accent-color:var(--cyan);margin-bottom:1em}
+#dialog .groupCard:disabled {opacity:.65;cursor:default}
