@@ -1,3 +1,4 @@
+import { symptoms } from './care.js'
 import { restoreSupplies, explanations, recruitment, supply } from './physiology.js'
 import { T, V, init, renderer, resize, model, lights, dispose } from './graphics.js'
 import { sites, cells, germs, pad } from './data.js'
@@ -418,7 +419,7 @@ function draw() {
     illness = condition(r)
   const mood = s.alert >= 3 ? 'hot' : s.alert ? 'warn' : ''
   const onDuty = s.orders.filter((o) => o.to === index)
-  const current = activity[s.routine]
+  const current = [activity[s.routine], ...symptoms(s)].join(' · ')
   set('#person', `<div><b>Sami</b><strong>${s.temp.toFixed(1)}°C</strong></div><span>${current}</span>`)
   for (const [k] of metrics) {
     set('#' + k, Math.floor(s[k]) + '%')

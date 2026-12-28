@@ -277,6 +277,10 @@ export function observe(el, report) {
         sound('step')
       }
       if (!asleep) {
+        const distress = Math.max(0, Math.min(1, (75 - s.oxygen) / 30))
+        const chills = Math.max(0, Math.min(1, s.temp - 37.7))
+        actor.rotation.x = distress * .105 + Math.sin(t * (2 + distress * 3)) * (.004 + distress * .024)
+        actor.rotation.z = chills * .012 * Math.sin(t * 19)
         const f = (s.gestureEnd - s.time - s.fraction) / 9
         const w = Math.min(1, Math.max(0, Math.min(f, 1 - f)) * 6)
         if (gesture === 'scratch') reach(actor, 'L', [-0.186, 1.04 + 0.042 * Math.sin(t * 14), 0.19], w)

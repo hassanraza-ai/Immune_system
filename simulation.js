@@ -1,3 +1,4 @@
+import { careStep } from './care.js'
 import { restoreSupplies, supply, recruitment, metabolism } from './physiology.js'
 // All rates, times and meters are game parameters. One logical step is one simulated minute.
 import { cells, germs, pad, sites } from './data.js'
@@ -205,7 +206,7 @@ export function expose(s, i, key, text, wound = 0) {
 }
 function hazards(s) {
   const a = s.routine
-  if (a === 'sleep' || a === 'rest') return
+  if (s.inCare || a === 'sleep' || a === 'rest') return
   const chance = (n) => random(s) < n / 60
   if (chance(a === 'work' ? 0.24 : a === 'walk' ? 0.153 : 0.02)) {
     const i = choose(s, [0, 0, 6, 7, 8])
@@ -272,6 +273,7 @@ function plan(s) {
 }
 function life(s) {
   if (s.time >= s.next) plan(s)
+  if (s.inCare && !['eat', 'sleep'].includes(s.routine)) s.routine = 'rest'
   if (!['walk', 'home', 'work'].includes(s.routine)) return
   if (s.from === s.to) {
     if (s.routine === 'home') {
@@ -477,10 +479,11 @@ function tick(s) {
     note(s, 'Systemic response. Sami needs extra rest.', 14, 'incident')
   if (s.alert >= 3 && alert < 3) note(s, 'Systemic stress has eased.', 14, 'clear')
   s.alert = alert
-  if (s.regions[4].load >= 26 && random(s) < 0.019) gesture(s, 'cough')
+  if (!s.regions[4].latent && s.regions[4].load >= 26 && random(s) < 0.019) gesture(s, 'cough')
   const effort =
     s.orders.filter((o) => o.arrive <= s.time).length * 0.008 + inflammation * 0.00028 + fever * 0.015
   const fuel = metabolism(s, rest, effort)
+  careStep(s, note)
   if (s.drankAt === s.time) note(s, 'Sami drinks some water.')
   const recharge = fuel * (rest ? 0.145 : s.routine === 'eat' ? 0.3 : 0.087)
   s.energy = bound(s.energy + recharge - effort)
