@@ -1,3 +1,4 @@
+import { assignGroups, journeyMinutes } from './routes.js'
 import { courseStep } from './courses.js'
 import { restorePools, maintainPools, poolBlock, spendPool } from './reserves.js'
 import { recordHistory } from './history.js'
@@ -144,7 +145,7 @@ export function create(seed = Math.floor(Math.random() * 4294967296), warm = tru
     gesture: '',
     gestureEnd: 0,
   }
-  restorePools(restoreSupplies(s))
+  assignGroups(restorePools(restoreSupplies(s)))
   note(s, 'Sami heads out for the morning.')
   recordHistory(s)
   // Simulate an ordinary morning before the observer joins. There is no scripted first incident.
@@ -326,10 +327,7 @@ export function deploy(s, i, type) {
     if (r.latent > 0) r.load *= 0.5
     note(s, areas[i].tool + ' activated.', i, 'order')
   } else {
-    const travel = Math.ceil(
-      ([21, 39, 15, 29][type] + Math.abs(areas[i].point[1] - 1.29) * 21) *
-        (s.regions[9].boost > s.time ? 0.55 : 1),
-    )
+    const travel = journeyMinutes(s, areas[i].point, type)
     s.orders.push({
       type,
       to: i,
@@ -338,7 +336,9 @@ export function deploy(s, i, type) {
       arrive: s.time + travel,
       until: s.time + travel + [155, 390, 265, 335][type],
     })
-    note(s, cells[type].name + ' sent to ' + areas[i].name.toLowerCase() + '.', i, 'order')
+    assignGroups(s)
+    const group = s.orders.at(-1)
+    note(s, cells[type].name + ' #' + group.id + ' · ' + areas[group.origin].name + ' → ' + areas[i].name + '.', i, 'order')
   }
   recordHistory(s)
   return ''
@@ -437,8 +437,18 @@ function tick(s) {
   life(s)
   hazards(s)
   const rest = ['sleep', 'rest'].includes(s.routine)
-  s.orders = s.orders.filter((o) => o.until > s.time && (!o.target || s.regions[o.to].key === o.target))
+  s.orders = s.orders.filter(o => {
+    const lost = o.target && s.regions[o.to].key !== o.target
+    if (!o.auto) {
+      const tag = cells[o.type].name + ' #' + o.id
+      if (lost || o.until <= s.time)
+        note(s, tag + (lost ? ' retired after target clearance.' : ' finished its patrol.'), o.to)
+      else if (o.arrive === s.time) note(s, tag + ' arrived at ' + areas[o.to].name + '.', o.to, 'order')
+    }
+    return !lost && o.until > s.time
+  })
   maintainPools(s, germs)
+  assignGroups(s)
   courseStep(s)
   let inflammation = 0,
     total = 0,
@@ -510,7 +520,7 @@ function tick(s) {
   )
 }
 export function advance(s, minutes) {
-  restorePools(restoreSupplies(s))
+  assignGroups(restorePools(restoreSupplies(s)))
   s.fraction += minutes
   while (s.fraction >= 1) {
     s.fraction--

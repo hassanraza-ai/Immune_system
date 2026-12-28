@@ -1,3 +1,4 @@
+import { assignGroups, trip, journeyMinutes, orderWork } from './routes.js'
 import { courseHint } from './courses.js'
 import { restorePools, poolCosts } from './reserves.js'
 import { recordHistory, historyHTML, exportHistory } from './history.js'
@@ -67,7 +68,7 @@ const keySave = 'immune-continuous-v3'
 function load() {
   try {
     const data = JSON.parse(localStorage.getItem(keySave))
-    if (data?.version === 3 && data.regions.length === areas.length) return restorePools(restoreSupplies(data))
+    if (data?.version === 3 && data.regions.length === areas.length) return assignGroups(restorePools(restoreSupplies(data)))
   } catch {}
   return null
 }
@@ -340,7 +341,7 @@ function live(view = 'map', fresh = false) {
  <button id="alert" data-act="area:14"></button></section>
  <section><div class="overline">Active sites <b id="nactive"></b></div><div id="watch"></div></section>
  <section class="feed"><div class="overline">Activity log <button data-act="history">History</button><button data-act="log">All</button></div><div id="recent"></div></section></aside>
- <aside id="command"><div id="region"></div>
+ <aside id="command"><div id="region"></div><div id="inspect"></div>
  <section id="dispatch"><div class="overline">Deploy response <b id="power"></b></div>
  <div id="advanced"></div><div id="allocation"><button data-act="priority" id="priority"></button><button data-act="reserves">Reserves</button></div><div id="units">${cells.map((cell, i) => `<button data-act="send:${i}" style="--cell:#${cell.color.toString(16)}"><i></i><span>${cell.name}<small></small></span><em></em></button>`).join('')}</div></section>
  <section class="local"><button data-act="send:4" id="support">${icon('shield')}<span></span><em></em></button><p id="hint"></p></section></aside>
@@ -403,7 +404,9 @@ const layers = [
   ['Inflammation','Amber rings show local inflammatory activity. It can persist during recovery.'],
   ['Damage','Violet rings show remaining tissue damage. A recovering site may still need repair.'],
   ['Defenses','Green counts show groups on site. Dashed rings and + counts show incoming groups.'],
-  ['Skeleton','The skeleton highlights the marrow reserve available for innate recruitment.']
+  ['Skeleton','The skeleton highlights the marrow reserve available for innate recruitment.'],
+  ['Arteries','Outgoing vessels are highlighted. Moving lights are illustrative group paths.'],
+  ['Veins','Return vessels are highlighted. Group paths are schematic and share a central heart waypoint.']
 ]
 function selectLayer(n) {
   layer = n
@@ -501,6 +504,9 @@ function draw() {
  <div class="deployed">${onDuty.length ? '<button data-act="track">Follow</button>' : ''}${onDuty.filter((o) => o.arrive > s.time).length} in transit <span>·</span> ${onDuty.filter((o) => o.arrive <= s.time).length} on site</div>`
  }`,
   )
+  set('#inspect', (tab === 'map' ? btn('focusRegion','zoom','Focus') : btn('view:map','map','Map')) +
+    (!a.organ && tab !== 'tissue' ? btn('view:tissue','focus','Tissue') : '') +
+    (following ? btn('resumeTrack','eye','#'+following.id) : ''))
   $('#dispatch').hidden = a.organ
   set('#advanced', prefs.advanced ? '<div class="advancedData">' + cells.map((c,i) =>
     '<span>'+c.name+' <b>'+s.pools[i].toFixed(1)+' / −'+poolCosts[i]+'</b></span>'
@@ -541,6 +547,7 @@ function draw() {
       set(
         '[data-act="send:' + i + '"] small',
         (blocked && i < 4 && orders.length ? blocked : info) +
+          (!blocked ? ' · '+journeyMinutes(s,a.point,i)+'m' : '') +
           (recruitment[i] ? ' · ' + recruitment[i] + ' marrow' : ''),
       )
   }
@@ -567,7 +574,7 @@ function draw() {
   if ($('#stopFollow')) $('#stopFollow').hidden = !following
   set(
     '#caption',
-    following ? cells[following.type].name + ' · ' + (tab === 'vessel' ? 'In transit' : a.name) :
+    following ? '#'+following.id+' · '+cells[following.type].name + ' · ' + (tab === 'vessel' ? trip(following,s.time+s.fraction).phase : a.name) :
     tab === 'life'
       ? 'Sami · ' + current
       : tab === 'tissue'
@@ -588,10 +595,20 @@ function action(act) {
     case 'home':
       home()
       break
+    case 'focusRegion':
+      ui.classList.remove('open')
+      world.focus()
+      break
+    case 'resumeTrack':
+      if (following) {
+        ui.classList.remove('open')
+        switchView(sim.time < following.arrive ? 'vessel' : 'tissue', following)
+      }
+      break
     case 'view':
       dialog.close()
       ui.classList.remove('open', 'wide')
-      switchView(arg)
+      switchView(arg, arg === 'map' ? following : null)
       break
     case 'help':
       showGuide()
@@ -636,9 +653,11 @@ function action(act) {
     case 'track': {
       const groups = sim.orders.map((o,i)=>({o,i})).filter(({o})=>o.to===index)
       modal('Follow a group', groups.map(({o,i}) =>
-        btn('follow:'+i, o.auto?'shield':'focus', cells[o.type].name+' · '+
-          (o.arrive>sim.time?'Arrives in '+duration(o.arrive-sim.time):'On site for '+duration(o.until-sim.time)+' more'))
-      ).join('')+'<p>Shield marks a natural patrol. The camera follows this group until it retires or you exit.</p>')
+        '<button class="groupCard" data-act="follow:'+i+'"><b>#'+o.id+' · '+cells[o.type].name+
+        (o.auto?' · Natural':'')+'</b><span>'+areas[o.origin].name+' → Heart → '+areas[o.to].name+
+        '</span><span>'+orderWork(o,sim.regions[index],sim.time)+' · '+
+        (o.arrive>sim.time?'ETA '+duration(o.arrive-sim.time):duration(o.until-sim.time)+' remaining')+'</span></button>'
+      ).join('')+'<p>The routes are schematic. The camera follows this group until it retires or you exit.</p>')
       break
     }
     case 'follow': {

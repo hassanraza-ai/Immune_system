@@ -26,7 +26,7 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 ### 2. Continuous map and zoom
 - [ ] Build a shared selection and camera transition from whole body to organ, tissue, cell and illustrative molecular binding. Keep selected region, orientation, simulation time and follow target when returning. Provide a reduced-motion path and touch controls.
 - [ ] Add independent layers for arterial and venous flow, lymph, nerves, organs, bones and marrow, muscles, infections, inflammation, oxygen, nutrients, immune populations, damage and temperature. Use legends with accessible patterns and units.
-- [ ] Trace recruitment from origin through circulation into tissue with live arrivals. Ensure the same order can be located at each scale.
+- [x] Trace recruitment from origin through circulation into tissue with live arrivals. Ensure the same order can be located at each scale.
 
 ### 3. Autonomous immune populations
 - [ ] Extend neutrophils and macrophages with persistent cohorts, supply, lifespan, migration, recognition and cleanup. Add natural killer cells, dendritic cells, mast cells, eosinophils, complement and platelets with appropriate roles.
@@ -98,3 +98,10 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - The development workspace still cannot start. Inspect the Game checks run before relying on browser coverage. Physical device testing is separate.
 
 - Runner adjustment. The initial checkout treated this repository's 64-character object ID as a remote ref. Fetch the public main branch by name using a matching Git object format and check out the triggering commit before running tests.
+
+### Group transport and focus
+
+- GitHub Actions run 52307362484 passed all 34 baseline Node tests and Chrome checks on desktop and a phone-sized touch viewport. Native device and visual quality checks remain separate.
+- Milestones 2, 3 and 6. Assign persistent group IDs including legacy orders. The map traces schematic marrow or lymph origins into the heart and out to tissue. Preview duration, follow by ID, check duty or retirement and return to the group from the map. Focus smoothly frames the selected anatomy. Artery and vein overlays isolate the two vessel meshes. This is a symbolic circulation path, not vessel-by-vessel hemodynamics.
+- 36 checks passed in the local V8 harness, including origin, arrival, save compatibility and retirement. The runner also checks the new layers, focus and origin label.
+- Next implement additional autonomous responses, regulation and immune learning. The organ-to-cell camera transition still needs finer intermediate geometry.

@@ -1,0 +1,39 @@
+// Two schematic travel legs share one clock across the atlas and close-up views.
+// Marrow supplies innate cells. Lymph nodes stand in for adaptive activation sites.
+export const sourceOf = type => type < 2 ? 12 : 13
+
+export function assignGroups(s) {
+  if (!Number.isSafeInteger(s.nextGroup)) s.nextGroup = 1
+  for (const o of s.orders) {
+    if (!Number.isSafeInteger(o.id)) o.id = s.nextGroup++
+    else s.nextGroup = Math.max(s.nextGroup, o.id + 1)
+    o.origin = sourceOf(o.type)
+  }
+  return s
+}
+
+export function trip(o, now) {
+  const progress = Math.max(0, Math.min(1, (now - o.depart) / Math.max(1, o.arrive - o.depart)))
+  const split = o.type < 2 ? .36 : .24
+  const inbound = progress < split
+  return {
+    progress, inbound,
+    path: inbound ? sourceOf(o.type) : o.to,
+    position: inbound ? 1 - progress / split : (progress - split) / (1 - split),
+    phase: now >= o.until ? 'Retired' : progress === 1 ? 'On site' :
+      inbound ? 'To heart' : 'To tissue',
+  }
+}
+
+export function journeyMinutes(s, point, type) {
+  return Math.ceil(([21, 39, 15, 29][type] + Math.abs(point[1] - 1.29) * 21) *
+    (s.regions[9].boost > s.time ? .55 : 1))
+}
+
+export function orderWork(o, r, time) {
+  if (time < o.arrive) return trip(o, time).phase
+  if (o.target && o.target !== r.key) return 'Target cleared'
+  if (o.type === 1 && (r.damage > .5 || r.wound > .5)) return 'Clearing debris'
+  if (!r.key) return 'Patrolling'
+  return ['Patrolling', 'Engulfing debris', 'Binding particles', 'Removing infected cells'][o.type]
+}

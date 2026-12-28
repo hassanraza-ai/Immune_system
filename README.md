@@ -57,3 +57,5 @@ Choose an atlas layer from the map menu and open the adjacent book for its legen
 Open **History** from the activity log or the phone's temperature panel. Review up to 168 hourly samples and 300 events or download the history as JSON. The review leaves your live save unchanged. These records begin when you first run the updated game.
 
 Use **Follow** in a region with deployed groups, then choose a group. The camera switches into tissue when the group arrives. Choose **Exit** or another view to release it. Settings also offers an Advanced interface showing reserve costs and repair efficiency.
+
+**Focus** frames a selected region. Switch between arterial and venous layers, or choose Defenses to see arrivals. Each deployed group has a persistent number. The follow list shows its symbolic origin, heart waypoint, destination and time remaining. The number on the map control returns to the group you were following.

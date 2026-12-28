@@ -1,3 +1,4 @@
+import { trip } from './routes.js'
 import { T, V, renderer, mesh, ball, tube, dispose, flat } from './graphics.js'
 import { areas, active } from './simulation.js'
 import { cells } from './data.js'
@@ -329,6 +330,8 @@ export function createAtlas(el, report, prefs = {}) {
       if (layer === 1) alpha = vessel || name === 'heart' ? 1 : opacity * 0.21
       else if (layer === 2) alpha = name === 'lymph' ? 1 : opacity * 0.23
       else if (layer === 7) alpha = name === 'bones' ? 1 : opacity * 0.07
+      else if (layer === 8 || layer === 9)
+        alpha = name === (layer === 8 ? 'arteries' : 'veins') ? 1 : name === 'heart' ? .65 : opacity * .1
       else if (layer >= 3) alpha = opacity * (vessel && layer === 6 ? 0.65 : 0.28)
       o.material.opacity = alpha
     }
@@ -389,7 +392,8 @@ export function createAtlas(el, report, prefs = {}) {
         targetZoom = 1
       }
     },
-    update(t, dt, s, index) {
+    focus() { targetZoom = 3.5 },
+    update(t, dt, s, index, vessel, tracking) {
       const b = el.getBoundingClientRect()
       if (!b.width || !b.height) return
       // UI transitions use wall time so inspection also works while paused.
@@ -428,7 +432,10 @@ export function createAtlas(el, report, prefs = {}) {
       arrived.fill(0)
       traveling.fill(0)
       for (const o of s.orders) {
-        if (o.arrive > s.time) traveling[o.to]++
+        if (o.arrive > s.time) {
+          traveling[o.to]++
+          if (trip(o, s.time + s.fraction).inbound) traveling[o.origin]++
+        }
         else arrived[o.to]++
       }
       for (const [i, path] of paths.entries()) {
@@ -444,12 +451,14 @@ export function createAtlas(el, report, prefs = {}) {
       }
       for (const [k, o] of s.orders.entries()) {
         const at = s.time + s.fraction
-        const p = paths[o.to].getPoint(Math.min(1, (at - o.depart) / (o.arrive - o.depart)), point)
+        const leg = trip(o, at)
+        const p = paths[leg.path].getPointAt(leg.position, point)
         if (at >= o.arrive) {
-          const phase = (reduced ? 0 : t * 1.6) + k * 2.41
+          const phase = (reduced ? 0 : t * 1.6) + (o.id ?? k) * 2.41
           p.x += 0.022 * Math.sin(phase)
           p.y += 0.022 * Math.cos(phase)
         }
+        if (tracking === o) dot(p, .021, 0xffffff)
         dot(p, o.auto ? 0.008 : 0.013, cells[o.type].color)
       }
       dots.count = count
