@@ -1,3 +1,4 @@
+import { lifestyles, restoreLife, lifeReport } from './lifestyle.js'
 import { command, startRecording, progress, decisionHTML, decisionFrame } from './chronicle.js'
 import { localPolicy, immuneReadout, strategies } from './network.js'
 import { weather } from './climate.js'
@@ -34,6 +35,7 @@ const $ = (s) => document.querySelector(s),
   canvas = $('#world'),
   dust = $('#dust')
 let prefs = {
+  profile: 0,
   sound: true,
   alerts: true,
   advanced: false,
@@ -43,6 +45,7 @@ let prefs = {
 try {
   Object.assign(prefs, JSON.parse(localStorage.getItem('immune-v1')))
 } catch {}
+if (!Number.isInteger(prefs.profile) || !lifestyles[prefs.profile]) prefs.profile = 0
 function save() {
   try {
     localStorage.setItem('immune-v1', JSON.stringify(prefs))
@@ -66,17 +69,21 @@ let mode,
   lastSave = 0,
   layer = 0
 const keySave = 'immune-continuous-v3'
-function load() {
+const slot = profile => profile === 0 ? keySave : keySave + '-' + profile
+function load(profile = prefs.profile) {
   try {
-    const data = JSON.parse(localStorage.getItem(keySave))
-    if (data?.version === 3 && data.regions.length === areas.length) return assignGroups(restorePools(restoreSupplies(data)))
+    const data = JSON.parse(localStorage.getItem(slot(profile)))
+    if (data?.version === 3 && data.regions.length === areas.length) {
+      data.profile = profile
+      return assignGroups(restorePools(restoreSupplies(restoreLife(data, profile))))
+    }
   } catch {}
   return null
 }
 function persist() {
   if (sim)
     try {
-      localStorage.setItem(keySave, JSON.stringify(sim))
+      localStorage.setItem(slot(sim.profile), JSON.stringify(sim))
       saveWarning = false
     } catch {
       if (!saveWarning) toast('Storage unavailable. Progress will stay in this tab only.')
@@ -162,7 +169,7 @@ function home() {
  ${btn('life', 'eye', 'Observe Sami')}${btn('guide', 'book', 'Field guide')}
  </nav></section>
  <button class="specimen" data-act="neutro"><i class="target"></i><div class="leader"></div><div class="tag"><b>Neutrophil</b><span>White blood cell</span></div>${icon('right')}</button>
- <footer><div class="status"><i></i> System online</div><privacy-settings></privacy-settings><span>V3.0</span></footer>`
+ <footer><div class="status"><i></i> ${lifestyles[prefs.profile].name}</div><privacy-settings></privacy-settings><span>V3.0</span></footer>`
 }
 function modal(title, content, back = null) {
   modalBack = back
@@ -196,7 +203,8 @@ function options() {
  ${row('alerts', 'Incident banners and chimes', 'On', 'Off')}
  ${row('motion', 'Map motion and particles', 'On', 'Off')}
  ${row('quality', 'Render resolution', 'High', 'Standard')}
-</div><privacy-settings></privacy-settings><p>Your simulation is saved on this browser. Time stops while the page is hidden or a menu is open.</p>
+</div>${btn('profiles','map','Lifestyles · '+lifestyles[prefs.profile].name)}
+ <privacy-settings></privacy-settings><p>Your simulation is saved on this browser. Time stops while the page is hidden or a menu is open.</p>
  ${document.fullscreenEnabled ? btn('full', 'full', 'Toggle fullscreen') : ''}
  ${mode === 'live' ? btn('restart', 'reset', 'Start a new simulation') : ''}`,
   )
@@ -323,7 +331,7 @@ function showGuide() {
 }
 function live(view = 'map', fresh = false) {
   if (!reset('live')) return
-  sim = fresh ? create() : load() || create()
+  sim = (!fresh && load()) || create(undefined, true, prefs.profile)
   recordHistory(sim)
   startRecording(sim)
   index = priorities(sim)[0] ?? 4
@@ -671,10 +679,38 @@ function action(act) {
     case 'close':
       close()
       break
+    case 'profiles':
+      modal('Lifestyles', '<p>Each routine has a separate timeline on this browser. Only the open timeline advances.</p>' +
+        lifestyles.map((p,i) => {
+          const saved = i === sim?.profile ? sim : load(i)
+          const status = saved ? 'Day ' + day(saved) + ' · ' + label(saved.time) : 'New'
+          return '<button class="groupCard" data-act="profile:'+i+'"><b>'+p.name+' · '+status+'</b><span>'+p.detail+'</span></button>'
+        }).join(''))
+      break
+    case 'profile':
+      if (!Number.isInteger(n) || !lifestyles[n]) break
+      if (sim?.profile === n && mode === 'live') {
+        dialog.close()
+        break
+      }
+      if (sim) {
+        persist()
+        if (saveWarning) {
+          modal('Could not switch', '<p>Free some browser storage to save the current timeline before switching.</p>')
+          break
+        }
+      }
+      prefs.profile = n
+      save()
+      live('map')
+      break
+    case 'report':
+      modal('Life summary', lifeReport(sim)+btn('history','back','History'))
+      break
     case 'restart':
       modal(
         'New simulation',
-        `<p>This will replace Sami’s saved history on this device.</p>${btn('fresh', 'reset', 'Replace and start again')}${btn('close', null, 'Cancel')}`,
+        `<p>This will replace the ${lifestyles[prefs.profile].name} timeline on this device. Your other timelines are kept.</p>${btn('fresh', 'reset', 'Replace and start again')}${btn('close', null, 'Cancel')}`,
       )
       break
     case 'fresh':
@@ -728,7 +764,7 @@ function action(act) {
       modal(layers[layer][0],'<p>'+layers[layer][1]+'</p><p>Larger rings mean higher scores. Percentages represent relative game values.</p>')
       break
     case 'history':
-      modal('Host history',btn('compare','pulse','Compare decisions')+btn('replay','play','Browse hourly readings')+btn('export','book','Download history (JSON)')+historyHTML(sim))
+      modal('Host history',btn('report','book','Life summary')+btn('compare','pulse','Compare decisions')+btn('replay','play','Browse hourly readings')+btn('export','book','Download history (JSON)')+historyHTML(sim))
       dialog.scrollTop=0
       break
     case 'export':

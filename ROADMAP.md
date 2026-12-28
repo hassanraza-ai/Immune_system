@@ -118,3 +118,9 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - Compare decisions shows the recorded body vs. a copy that skips new inputs within that interval. Prior commitments remain in both. This is a gameplay comparison, not a causal medical prediction. The game clock remains paused during review.
 - 43 V8 tests passed, including order timing, reconstruction after JSON reload, bounded state and unchanged live data. If simulation rules change, increment the replay rules version and retain historical graphs.
 - Next extend independent daily routines, different user-selected lifestyle profiles and long-run outcomes. Continue camera, anatomy and illness work from the open checklist.
+
+### Independent lifestyles and long-term history
+
+- Replay revision dabd8bb passed all 43 Node tests, both Chrome layouts and the Pages build. Milestones 4 and 10 now have three local timelines with separate routines, decisions and archives. Keep the original version 3 key for Pinewater. The other profiles use their own suffix. Confirm replacement per profile and prevent switching away if saving fails.
+- Track exertion, stress, sleep quality, time receiving care, average health, deployments, and up to 36 previous 30-day summaries. Sami starts at 26. Every 365 simulated days his age advances and the repair modifier changes slightly. These scores and rates are game design choices. Rule version 2 starts a new decision window while preserving graphs.
+- 47 checks passed in V8. The browser test now switches profiles and checks save isolation. Next add faster observation with a way to interrupt it, verify year-scale runs and improve the before-deployment view of scarce resources. Family relationships, vaccine records and accumulated environmental effects remain open.

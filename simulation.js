@@ -1,3 +1,4 @@
+import { lifestyles, restoreLife, dailyRhythm, stride } from './lifestyle.js'
 import { outsideStep } from './climate.js'
 import { policyStep, strategies } from './network.js'
 import { assignGroups, journeyMinutes } from './routes.js'
@@ -88,6 +89,7 @@ export const areas = [
 
 export const activity = {
   walk: 'Walking the trails',
+  train: 'Training on the trail',
   work: 'Working outdoors',
   meet: 'Visiting friends',
   eat: 'Having a meal',
@@ -110,7 +112,7 @@ export function note(s, text, at = -1, kind = 'note') {
   s.log.unshift({ text, at, time: s.time, kind })
   if (s.log.length > 50) s.log.length = 50
 }
-export function create(seed = Math.floor(Math.random() * 4294967296), warm = true) {
+export function create(seed = Math.floor(Math.random() * 4294967296), warm = true, profile = 0) {
   const s = {
     version: 3,
     seed,
@@ -148,6 +150,7 @@ export function create(seed = Math.floor(Math.random() * 4294967296), warm = tru
     gesture: '',
     gestureEnd: 0,
   }
+  restoreLife(s, profile)
   assignGroups(restorePools(restoreSupplies(s)))
   note(s, 'Sami heads out for the morning.')
   recordHistory(s)
@@ -218,7 +221,7 @@ function hazards(s) {
   const a = s.routine
   if (s.inCare || a === 'sleep' || a === 'rest') return
   const chance = (n) => random(s) < n / 60
-  if (chance(a === 'work' ? 0.24 : a === 'walk' ? 0.153 : 0.02)) {
+  if (chance(a === 'work' ? 0.24 : a === 'train' ? .21 : a === 'walk' ? 0.153 : 0.02)) {
     const i = choose(s, [0, 0, 6, 7, 8])
     const desc = {
       0: 'Sami scratches his forearm.',
@@ -247,12 +250,13 @@ function hazards(s) {
 }
 const links = stops.map((_, i) => trails.filter((t) => t.includes(i)).map((t) => t.find((j) => j !== i)))
 export function moving(s) {
-  return ['walk', 'home', 'work'].includes(s.routine) && s.from !== s.to
+  return ['walk', 'home', 'work', 'train'].includes(s.routine) && s.from !== s.to
 }
 function plan(s) {
   const m = s.time % 1440
   const tired = s.recovery < 23 || s.temp > 38.2 || s.body < 60 || s.oxygen < 57
-  if (m >= 1350 || m < 390) {
+  const bedtime = s.profile === 2 ? 1410 : 1350
+  if (m >= bedtime || m < 390) {
     if (s.from !== 6 || s.to !== 6) {
       s.routine = 'home'
       s.next = s.time + 1
@@ -271,8 +275,8 @@ function plan(s) {
     s.routine = 'rest'
     s.next = s.time + 50
   } else {
-    s.routine = choose(s, ['walk', 'walk', 'work', 'work', 'read', 'meet', 'meet'])
-    const meal = [410, 755, 1125, 1350].find((t) => t > m)
+    s.routine = choose(s, lifestyles[s.profile].schedule)
+    const meal = [410, 755, 1125, bedtime].find((t) => t > m)
     s.next = s.time + Math.min(meal - m, 33 + Math.floor(random(s) * 65))
   }
   if (s.routine !== s.previousRoutine) {
@@ -284,7 +288,7 @@ function plan(s) {
 function life(s) {
   if (s.time >= s.next) plan(s)
   if (s.inCare && !['eat', 'sleep'].includes(s.routine)) s.routine = 'rest'
-  if (!['walk', 'home', 'work'].includes(s.routine)) return
+  if (!['walk', 'home', 'work', 'train'].includes(s.routine)) return
   if (s.from === s.to) {
     if (s.routine === 'home') {
       if (s.from === 6) return
@@ -293,7 +297,7 @@ function life(s) {
   }
   const goal = stops[s.to],
     d = distance(s, goal)
-  const step = (s.routine === 'work' ? 0.23 : 0.47) * (0.6 + 0.004 * s.body)
+  const step = stride(s) * (0.6 + 0.004 * s.body)
   s.face = Math.atan2(goal.x - s.x, goal.z - s.z)
   if (d <= step) {
     s.x = goal.x
@@ -323,6 +327,7 @@ export function deploy(s, i, type) {
   const blocked = unavailable(s, i, type)
   if (blocked) return blocked
   const r = s.regions[i]
+  s.period.orders++
   spendPool(s, i, type)
   s.marrow -= recruitment[type]
   s.energy -= costs(s, type)
@@ -370,7 +375,7 @@ function tissue(s, r, i, rest) {
       units[o.type] += o.auto ? 0.11 : 1
   const [n, m, a, t] = units
   const innate = 0.55 + 0.0045 * s.immune
-  const repair = signals.repair * supply(s) * (0.35 + 0.0065 * s.recovery) * (rest ? 1.6 : 1)
+  const repair = Math.max(.76, 1 - Math.floor(s.time / (365*1440)) * .003) * signals.repair * supply(s) * (0.35 + 0.0065 * s.recovery) * (rest ? 1.6 : 1)
   r.wound = bound(r.wound - (0.14 + (boosted ? 0.4 : 0)) * repair)
   if (r.key) {
     const viral = germs[r.key][1] === 'v'
@@ -536,11 +541,13 @@ function tick(s) {
   )
 }
 export function advance(s, minutes) {
+  restoreLife(s)
   assignGroups(restorePools(restoreSupplies(s)))
   s.fraction += minutes
   while (s.fraction >= 1) {
     s.fraction--
     tick(s)
+    dailyRhythm(s)
     recordHistory(s)
   }
 }

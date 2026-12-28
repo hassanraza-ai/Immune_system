@@ -71,3 +71,9 @@ Each season lasts 14 game days. On clear spring and summer days, outdoor activit
 Open **History → Compare decisions** and move the time slider. The game reruns your recorded decisions to that minute. It also calculates what happens when you give no new orders from the same checkpoint. Existing patrols, priorities and automatic defenses remain in place. Load and damage are totals across sites. This comparison never spends your live resources.
 
 Replay covers up to eight intervals of six simulated hours. An interval closes earlier if it reaches 128 commands. A simulation rules update starts a new replay window and keeps the older graph readings.
+
+### Follow different routines
+
+Open **Settings → Lifestyles** to switch between Pinewater, Trail club and Community hub. Sami chooses what to do. Trail club includes training walks, while Community hub has more social time and later nights. Each timeline has its own local save. Switching pauses the other timelines. The original save opens as Pinewater.
+
+Open **History → Life summary** for sleep, stress, training, response time at alert level 2 or higher, care and deployments. Every 30 simulated days a summary joins the archive, up to 36 periods. Sami ages one year every 365 days. Ages, sleep quality, stress and their gameplay effects are illustrative.

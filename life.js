@@ -1,3 +1,4 @@
+import { stride as paceOf } from './lifestyle.js'
 import { weather } from './climate.js'
 import { T, V, renderer, mesh, ball, flat, dispose, software, PI } from './graphics.js'
 import { height, makeTerrain } from './terrain.js'
@@ -226,7 +227,7 @@ export function observe(el, report) {
         rest = s.routine === 'rest'
       const gesture = s.gestureEnd > s.time ? s.gesture : ''
       let h = height(s.x, s.z) + 0.078
-      const pace = s.routine === 'work' ? 0.23 : 0.47
+      const pace = paceOf(s)
       const stride = walking ? s.fraction * pace * (0.6 + 0.004 * s.body) : 0
       const x = asleep ? 0 : s.x + Math.sin(s.face) * stride,
         z = asleep ? 0 : s.z + Math.cos(s.face) * stride
@@ -272,8 +273,8 @@ export function observe(el, report) {
         } else actions[anim].reset().play()
         pose = anim
       }
-      mixer.update(dt * (asleep ? 0.17 : s.routine === 'work' ? 0.66 : 1))
-      if (walking && elapsed - step > (s.routine === 'work' ? 0.77 : 0.52)) {
+      mixer.update(dt * (asleep ? 0.17 : s.routine === 'work' ? 0.66 : s.routine === 'train' ? 1.4 : 1))
+      if (walking && elapsed - step > (s.routine === 'work' ? 0.77 : s.routine === 'train' ? .37 : 0.52)) {
         step = elapsed
         sound('step')
       }

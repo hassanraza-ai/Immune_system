@@ -9,7 +9,7 @@ export function restoreSupplies(s) {
 
 export const recruitment = [16, 22, 0, 0, 0]
 const clamp = (n) => Math.min(100, Math.max(0, n))
-const demand = (s) => ['walk', 'work', 'home'].includes(s.routine)
+const demand = (s) => ['walk', 'work', 'home','train'].includes(s.routine)
 const burden = (r) => (r.latent ? 0 : r.load)
 const uptake = (s) => 1 - 0.006 * burden(s.regions[5])
 const lungStress = (s) => burden(s.regions[4]) * 0.52 + s.regions[4].damage * 0.17

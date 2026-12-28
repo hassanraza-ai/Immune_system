@@ -10,7 +10,7 @@ export function weather(s) {
 }
 
 export function outsideStep(s, note) {
-  if (s.inCare || !['walk','home','work'].includes(s.routine)) return
+  if (s.inCare || !['walk','home','work','train'].includes(s.routine)) return
   const w = weather(s)
   if (w.sky === 'Hot') s.water = Math.max(0, s.water - .018)
   if (!w.pollen || s.time < (s.nextPollen ?? 0)) return
