@@ -96,3 +96,5 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 
 - Added a read-only push check for main. Run Node simulation tests, then exercise desktop Chrome and a phone-sized touch viewport on a local static server. The browser script covers deployment, following a group, arrival, history export, hour review, the exterior model and resume. It uses a fresh browser profile and never touches the live save.
 - The development workspace still cannot start. Inspect the Game checks run before relying on browser coverage. Physical device testing is separate.
+
+- Runner adjustment. The initial checkout treated this repository's 64-character object ID as a remote ref. Fetch the public main branch by name using a matching Git object format and check out the triggering commit before running tests.

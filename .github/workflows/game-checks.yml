@@ -10,10 +10,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
+      - name: Fetch the exact game revision
+        run: |
+          format=sha1
+          if [ "${#GITHUB_SHA}" = 64 ]; then format=sha256; fi
+          git init --object-format="$format" -q
+          git fetch --no-tags --depth=10 "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
+          git checkout --detach "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
       - name: Simulation tests
