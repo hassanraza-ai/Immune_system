@@ -1,3 +1,4 @@
+import { pressureHint } from './pressure.js'
 import { runClock, quiet } from './pace.js'
 import { recruit } from './recruit.js'
 import { highlight, allowFocus } from './director.js'
@@ -722,7 +723,7 @@ function draw() {
       '[data-act="send:' + i + '"] em',
       i === 4 && r.boost > s.time ? duration(r.boost - s.time) : icon('signal') + cost,
     )
-    if (i === 4) set('#support span', blocked === 'No open wound' ? blocked : a.tool)
+    if (i === 4) set('#support span', blocked === 'No open wound' || blocked?.startsWith('Barrier spent') ? blocked : a.tool)
     else
       set(
         '[data-act="send:' + i + '"] small',
@@ -733,7 +734,7 @@ function draw() {
   }
   set(
     '#hint',
-    (r.pollen>0 && !r.key ? 'Pollen is irritating the lining. Clear it with local defenses or choose Regulate in Local signals.' : '') || (!known(r) ? (focus===1?'Surveillance active. Switch back in Local signals to conserve energy.':'Local defenses are investigating. Surveillance diverts energy here.') : courseHint(s,index)) || (a.organ
+    (r.pollen>0 && !r.key ? 'Pollen is irritating the lining. Clear it with local defenses or choose Regulate in Local signals.' : '') || (!known(r) ? (focus===1?'Surveillance active. Switch back in Local signals to conserve energy.':'Local defenses are investigating. Surveillance diverts energy here.') : pressureHint(r) || courseHint(s,index)) || (a.organ
       ? r.boost > s.time
         ? 'Active throughout the body.'
         : index === 13
@@ -1185,6 +1186,7 @@ function action(act) {
       break
     case 'pause':
       paused = !paused
+      if(paused)persist()
       ambience(!paused)
       break
     case 'send': {

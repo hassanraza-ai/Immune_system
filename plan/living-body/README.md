@@ -7,8 +7,8 @@ The host lives independently. Protect him from childhood through later life. The
 - [x] [Fight on actual ground](01-combat.md)
 - [x] [Read the whole body at a glance](02-territory.md)
 - [x] [Delegate routine defense](03-autonomy.md)
-- [ ] [Give threats different behavior](04-threats.md)
-- [ ] [Make resources a strategic choice](05-decisions.md)
+- [x] [Give threats different behavior](04-threats.md)
+- [x] [Make resources a strategic choice](05-decisions.md)
 - [ ] [Bring Sami and his surroundings to life](06-world.md)
 - [ ] [Give ordinary days lasting consequences](07-relationships.md)
 - [ ] [Let the body carry its history](08-lifetime.md)
@@ -31,3 +31,9 @@ Six tactical tests passed together including a center-versus-flank comparison, s
 A contour on each affected tissue shows pressure, breach, defense and repair. Up to 2,688 circulating particles follow the anatomical routes in high quality. Standard and software modes use smaller batches. Zoom beyond 9× to cross into cellular view. The transition connects distinct models across scale. Drag cells from the map tray to a marker or its label, or deploy by keyboard. Patrols respond to large open wounds and approach from the site’s own direction. The optional quiet clock accelerates on the map and yields at the first active minute.
 
 The hosted eye test found that adding a group changed the angle of an unrelated automated responder before arrival. The direction now depends on the site for those patrols. Thirteen course and tactics checks passed after the fix. Fifteen timing, reserve and tactics checks passed together. The Chrome suite now exercises direct mouse and touch recruitment.
+
+### Counterplay and repeatable balance comparisons
+
+Uncovered colonies, concealed cells, anchored patches, large targets and sterile inflammation have different costs. Each contact allows one early barrier action. Pursuit and encirclement spend more energy. Regulate, repair, crew placement, Surveillance and recognition now compete for supplies. Pause now flushes the current save, including automated arrivals since the previous autosave. The desktop drag test had detected a stale count before dispatch.
+
+Twenty paired tests passed. With checks/balance.mjs at this checkpoint, 32 first days gave 12 systemic events by day count hands-off, 3 with repeated basic orders and 0 with class-aware decisions. The two active approaches spent 236 and 261 deployments respectively. Their lowest body scores were 88.62 and 92.14. Seed 81 lung load at minute 126 was 46 with Surround and 62 with the old center move. These are game fixtures, not a broad difficulty or health claim. Rerun on the final revision.

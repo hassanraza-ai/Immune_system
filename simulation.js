@@ -1,3 +1,4 @@
+import { resistance } from './pressure.js'
 import { fieldStep } from './skirmish.js'
 import { readyPlan, tired, postpone, storyStep } from './story.js'
 import { known, observed, investigate } from './scouting.js'
@@ -331,6 +332,7 @@ export const costs = (s, type) =>
   type === 4 ? 12 : cells[type].cost - (type < 2 && s.regions[12].boost > s.time ? 5 : 0)
 export function unavailable(s, i, type) {
   const r = s.regions[i]
+  if (type===4 && r.latent && r.barrierUsed && !areas[i].organ)return 'Barrier spent · awaiting contact'
   if (type === 4 && r.boost > s.time) return 'Already active'
   if (type === 4 && !areas[i].organ && r.site === 0 && r.wound <= 0) return 'No open wound'
   if (type !== 4 && areas[i].organ) return 'Use organ support'
@@ -354,7 +356,10 @@ export function deploy(s, i, type) {
   if (type === 4) {
     r.boost = s.time + (areas[i].organ ? 210 : 100)
     r.wound *= 0.32
-    if (r.latent > 0) r.load *= 0.5
+    if (r.latent > 0){
+      r.barrierUsed=true
+      r.load*=.84
+    }
     note(s, areas[i].tool + ' activated.', i, 'order')
   } else {
     const travel = journeyMinutes(s, areas[i].point, type)
@@ -422,10 +427,7 @@ function tissue(s, r, i, rest) {
     }
     const matchingPower=matching(s,r,viral)
     const memory = s.memory[r.key] > s.time
-    const cells = r.key==='parasite' ? .0019*r.eosinophils+.018*m+.029*a :
-      r.key==='fungus' ? .135*n+.1*m+.012*a : viral
-      ? 0.018 * n + 0.042 * m + 0.16 * a + 0.245 * t
-      : 0.217 * n + 0.128 * m + 0.094 * a
+    const {power:cells,pace}=resistance(r,n,m,a,t,signals.priming===2)
     const baseline =
       innate * (0.023 + 0.00055 * r.inflammation) +
       (boosted ? 0.068 : 0) +
@@ -437,7 +439,7 @@ function tissue(s, r, i, rest) {
           0.002 -
           (r.mild ? 0.019 : 0) -
           cells * 0.8 -
-          (boosted ? 0.064 : 0) -
+          (boosted ? 0.014 : 0) -
           (memory ? 0.025 : 0),
       )
       if (!r.latent && r.load > 0.4)
@@ -448,7 +450,6 @@ function tissue(s, r, i, rest) {
           'incident',
         )
     } else {
-      const pace = r.key==='fungus' ? .64 : r.key==='parasite' ? .83 : 1
       const growth = pace*(r.mild ? 0.025 : 0.105 + 0.001 * r.load) * (1 - r.load / 120)
       const adaptive =
         (!r.prime ? .095 : 0) + matchingPower +
@@ -469,6 +470,8 @@ function tissue(s, r, i, rest) {
       delete r.branches
       delete r.splitAt
       delete r.hiddenCells
+      delete r.anchor
+      delete r.barrierUsed
       delete r.evidence
       r.key = null
       delete r.adaptive
@@ -476,7 +479,8 @@ function tissue(s, r, i, rest) {
     }
   }
   const burden = r.latent ? 0 : r.load
-  const desired = bound(((policy===1?9:0)+signals.irritation + burden * 1.2 + r.wound * 0.68 + Math.max(0, n - 1) * 5) * signals.suppression * (policy===2?.75:1))
+  const misdirected=(!r.key || germs[r.key][1]==='v')?Math.min(3,n)*12:0
+  const desired = bound(misdirected+((policy===1?9:0)+signals.irritation + burden * 1.2 + r.wound * 0.68 + Math.max(0, n - 1) * 5) * signals.suppression * (policy===2?.75:1))
   r.inflammation = bound(r.inflammation + (desired - r.inflammation) * 0.018 - (m ? 0.045 : 0))
   if (r.inflammation < 0.1) r.inflammation = 0
   r.damage = bound(
@@ -557,7 +561,7 @@ function tick(s) {
   s.alert = alert
   if (!s.regions[4].latent && s.regions[4].load >= 26 && random(s) < 0.019) gesture(s, 'cough')
   const effort =
-    s.orders.filter((o) => o.arrive <= s.time).length * 0.008 + inflammation * 0.00028 + fever * 0.015
+    s.orders.reduce((v,o)=>v+(o.arrive>s.time?0:o.auto?.006:o.tactic==='hunt'||o.tactic==='surround'?.042:.018),0) + inflammation * 0.00028 + fever * 0.015
   const fuel = metabolism(s, rest, effort)
   careStep(s, note)
   if (s.drankAt === s.time) note(s, 'Sami drinks some water.')

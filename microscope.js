@@ -439,7 +439,7 @@ export function microscope(el, prefs = {}) {
         let serial=0
         for(const f of region.fronts || [{p:sitePoint(region),mass:region.load}]){
           const [x,z]=f.p
-          const concealed=viral && region.hiddenCells && sim.directive?.site!==index
+          const concealed=viral && region.hiddenCells && !(sim.directive?.site===index && sim.directive.mode===1 && sim.energy>=1)
           if(viral && !region.latent)actor('infected'+serial,'infected',.72,x,.25,z,t*.15)
           const count=region.key==='parasite'||concealed?1:Math.max(1,Math.ceil(f.mass*.2))
           for(let j=0;j<count;j++){
