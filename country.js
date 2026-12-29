@@ -1,7 +1,7 @@
 import { habitats } from './habitats.js'
 import { airways } from './airways.js'
 import { histology } from './histology.js'
-import { T,V,mesh,mat,flat,tube,ball,ring,batch,sphere,membrane,erythrocyte,software } from './graphics.js'
+import { T,V,mesh,mat,flat,tube,ball,ring,batch,sphere,membrane,erythrocyte,software,tier } from './graphics.js'
 import { places,paths,branches,along,curve,margin,floorY,distance,clamp,tileKey,tileSize } from './geography.js'
 
 const palette=[0xaf695f,0x529da7,0xb06485,0x478cca,0x417d87,0xaa6d4d,0xc77c6f,0x996564,0x956a84,0xb7485e,0x98525b,0x804982,0xd2833d,0x229783,0x7761ae]
@@ -232,6 +232,25 @@ export function country(scene){
   local.add(vessel,motes)
   const channels=[]
   const red=mat(0x9f213f,{roughness:.36}),blue=mat(0x226492,{roughness:.34})
+  const pulse={value:0}
+  for(const m of [red,blue]){
+    m.onBeforeCompile=shader=>{
+      shader.uniforms.pulse=pulse
+      shader.vertexShader='uniform float pulse; varying vec3 wall; varying float beat;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        wall=position;
+        beat=pow(max(0.,sin(pulse-length(position.xz-vec2(6.,-94.))*.26)),6.);
+        transformed+=normal*.028*beat;
+      `)
+      shader.fragmentShader='varying vec3 wall; varying float beat;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec3 q=wall*9.;
+        float seam=abs(sin(q.x+.55*q.y)+.7*sin(q.z+cos(q.x*.73))+.4*sin(q.y));
+        float edge=1.-smoothstep(.05,.14+fwidth(seam),seam);
+        diffuseColor.rgb*=.97+.26*beat-.29*edge;
+      `)
+    }
+  }
   const rims=mat(0xff756e,{emissive:0x88212c}),cool=mat(0x63bbed,{emissive:0x183456})
   for(const [i,path] of runs.entries()){
     const strips=[[],[],[],[]]
@@ -277,6 +296,7 @@ export function country(scene){
     if(!local.visible)return
     environment(p,d,t,s,amount,blend,focus)
     floor.clock.value=t
+    pulse.value=t*(7+s.alert*.56)
     floor.blend.value=blend
     highlight(layer)
     vessel.visible=layer!==10 && amount[4]>0 && focus<.98
@@ -310,12 +330,23 @@ export function country(scene){
     let used=0
     for(let j=0;j<n;j++){
       const lane=runs[j%runs.length]
-      const f=(j*.6180339+t*2.7/lane.total)%1
-      const [x,z]=along(lane,f),y=floorY(x,z)
-      buf.setXYZ(j,x+.28*Math.sin(j),y+.93,z+.26*Math.cos(j))
-      if(used>=disc.instanceMatrix.count || d>92 || Math.hypot(x-p[0],z-p[1])>d*1.1)continue
-      matrix.position.set(x+.25*Math.sin(j),y+1.02,z+.26*Math.cos(j))
-      matrix.scale.setScalar(.17+.055*Math.sin(j*31))
+      const returning=j%4===1
+      const travel=(j*.6180339+(t*2.7-.06*Math.sin(t*7))/lane.total+1)%1
+      const f=returning?1-travel:travel
+      let [x,z]=along(lane,f)
+      const wide=j%runs.length<places.length
+      if(returning){
+        const [u,v]=along(lane,Math.min(1,f+.001))
+        const angle=Math.atan2(v-z,u-x)+Math.PI/2
+        x+=Math.cos(angle)*(wide?1.426:.621)
+        z+=Math.sin(angle)*(wide?1.426:.621)
+      }
+      const h=wide?(returning?.68:.93):(returning?.46:.57)
+      const y=floorY(x,z)+h,w=(wide?.25:.11)*(returning?.62:1)
+      buf.setXYZ(j,x+w*Math.sin(j),y,z+w*Math.cos(j))
+      if(used>=disc.instanceMatrix.count*[.38,.65,.89,1][tier] || d>92 || Math.hypot(x-p[0],z-p[1])>d*1.1)continue
+      matrix.position.set(x+w*Math.sin(j),y+.048,z+w*Math.cos(j))
+      matrix.scale.setScalar((.17+.044*Math.sin(j*31))*(wide?1:.58)*(returning?.78:1))
       matrix.rotation.set(.63*Math.sin(j+t),j,.74*Math.cos(t+j*2))
       matrix.updateMatrix()
       disc.setMatrixAt(used++,matrix.matrix)

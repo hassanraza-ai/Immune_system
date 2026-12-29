@@ -94,3 +94,18 @@ test('a sustained wound, mending, scar history, offscreen pressure and save cont
   assert.ok(s.regions[0].scar>0)
   assert.ok(s.defenses.length<=24)
 })
+
+test('legacy in-progress wounds acquire a local record and visits stay bounded',()=>{
+  const s=scene(19,null)
+  const r=s.regions[0]
+  delete r.incident
+  delete s.tape
+  s.defenses=Array.from({length:24},(_,i)=>({site:4,at:200-i,until:280-i}))
+  progress(s,1)
+  assert.ok(r.incident.opening>0)
+  progress(s,180)
+  assert.equal(s.defenses.length,24)
+  assert.equal(s.defenses[0].site,0)
+  assert.ok(s.defenses[0].until>s.defenses[0].at)
+  same(s)
+})

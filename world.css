@@ -133,3 +133,8 @@
 #shell .battleRow [data-act="order:surge"]{color:#ffce65}
 @media(max-width:700px){#battle .battleTitle{font-size:12px}#shell .battleRow button{height:37px}}
 @media(max-height:485px){#ordersWheel{transform:translate(-50%,-50%) scale(.81)}}
+#shell .reinforcement button{color:#ffe390;border-color:#c89c5966}
+#shell .reinforcement button[aria-disabled=true]{color:#90a6b4;border-color:#5a7182}
+#shell .battleRow [data-act="reinforce"]{border-color:#62dec7}
+#shell .battleRow [data-act="fieldGuide"]{min-width:36px}
+@media(max-width:640px){footer .edition{display:none}}

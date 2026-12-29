@@ -318,3 +318,7 @@ Modules 2, 4 and 8 add instanced habitats, refracted light on the tissue floor, 
 ### Animate defending cells and simplify direct field commands
 
 Modules 3 and 7 add directional membrane deformation, visible nuclei and granules, entry compression, contact fragments, helper and plasma signals, memory markers, fungal branches and film. The wheel stays near the selection with an offset for the phone map. More reveals the full toolbar. The field guide explains costs, formations and slow play. Reviewed a paired lung and wound scenario at desktop and phone widths. Added desktop and touch checks for Sweep and graphics settings.
+
+### Finish The Living Battlefield with quick deployment and balance checks
+
+Version 6.0 implements [the ten modules](plan/living-battlefield/README.md). Deploy now calls defenders or the local barrier directly in the field. Details retains the full regional controls. Vessel walls pulse and the return lanes flow toward the heart. Four [controlled comparisons](plan/living-battlefield/10-balance.md) matched their reloaded copies over 3,600 simulated minutes. Added a legacy wound and history limit test. [Run 52537525537](https://github.com/hassanraza-ai/Immune_system/actions/runs/52537525537) passed 104 tests plus desktop and emulated touch on the preceding commit. The release check also exercises the quick deployment bar. Publish the exact tested revision, then verify live assets. Retain existing hosts and begin a fresh replay window for older saves.

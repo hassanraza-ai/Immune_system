@@ -6,6 +6,27 @@ Sami lives his own life. You direct the immune response. Follow him through a da
 
 See the [development roadmap and handoff](ROADMAP.md) for current progress, tests and remaining work.
 
+## The Living Battlefield
+
+Start or resume, tap **Close up**, then **Deploy**. Send a neutrophil or macrophage. A group takes time to arrive. Select an arrived defender directly or press **All → Orders**. The **?** in the field bar explains the tradeoffs and offers quarter speed. **Details** opens the full region controls. The simulation runs continuously while you move around.
+
+| Goal | Field action |
+| --- | --- |
+| Choose a pocket | Select defenders and tap the coral target. Mint indicates contact. |
+| Cover several pockets | Choose Sweep to divide the force. Pursue concentrates on the leading pocket. |
+| Flank a colony | Choose two or more groups and use Flank. Allies must reach opposite sides. Use a macrophage to weaken a persistent film. |
+| Block a lane | Select multiple defenders, choose Rank and drag between endpoints. |
+| Patrol continuously | Choose Loop and draw a path. The last point connects to the first. |
+| Repair a breach | Mend takes the selected groups out of combat and spends recovery. Macrophages contribute the most. |
+| Get a short attack boost | Surge spends 5 energy and 3 recovery per group. Contact during the burst adds local injury and inflammation. Allow 75 game minutes before using it again. |
+| Follow a unit | Select one defender, open Orders and choose Follow. More reveals additional commands including Withdraw. |
+
+Try **Layers → Inspect tissue section** on a fresh cut. Follow the blood, clot, fibres and closing gap. To revisit resolved incidents, open **Sami’s life → diary caption → Life summary → Past defenses**. Recent defenses preserve the location and outcome. Returning shows the site as it is now.
+
+Graphics presets under Settings range from Economy to Ultra. The sound mix responds to location, alert level and injury. All profiles keep their existing saves. Old replay segments restart under the new rules.
+
+[Ten development modules and verification results](plan/living-battlefield/README.md)
+
 ## Explore the layers
 
 Open **Layers** in the upper right. Drag **Peel back** to uncover structures, change each layer’s opacity, or press **Solo** to isolate it. Press Solo again to restore the combination. **Reset** restores the defaults. The separate map legend and overlays still show strategy information.

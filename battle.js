@@ -2,6 +2,7 @@ import { woundPhase } from './encounters.js'
 import { concealed } from './intel.js'
 import { pattern } from './skirmish.js'
 import { cells } from './data.js'
+import { costs,unavailable,areas } from './simulation.js'
 import { tactics, fatigue } from './commanders.js'
 
 // Only presentation and in-progress strokes live here. Accepted paths enter
@@ -43,12 +44,12 @@ export function controls(stage, api) {
     else if(cmd!=='close')api.go(cmd)
   })
   wheel.addEventListener('keydown',e=>{if(e.key==='Escape'){wheel.hidden=true;panel.querySelector('[data-act=wheel]')?.focus()}})
-  let expanded=false,boxing=false,drawing=false, routing=false, stroke=null, panelKey='', home=-1
+  let dispatch=false,expanded=false,boxing=false,drawing=false, routing=false, stroke=null, panelKey='', home=-1
   const ready=()=>api.sim().orders.filter(o=>o.to===api.site() && o.arrive<=api.sim().time)
   function clear(){
     selected.clear()
     wheel.hidden=true
-    expanded=boxing=drawing=routing=false
+    dispatch=expanded=boxing=drawing=routing=false
     stroke=null
     ink.innerHTML=''
     plot.hidden=true
@@ -62,6 +63,12 @@ export function controls(stage, api) {
     wheel.hidden=true
     if(kind==='wheel'&&selected.size){openWheel();wheel.firstElementChild.focus();return}
     const groups=ready()
+    if(kind==='reinforce'){
+      dispatch=!dispatch
+      expanded=false
+      return
+    }
+    dispatch=false
     if(kind==='moreOrders')expanded=!expanded
     if(kind==='trace'){
       clear()
@@ -87,7 +94,7 @@ export function controls(stage, api) {
   function refresh(visible){
     if(home!==api.site()) { if(!routing)clear();home=api.site() }
     panel.hidden=!visible
-    if(!visible)wheel.hidden=true
+    if(!visible){wheel.hidden=true;dispatch=false}
     if(!visible && !routing) {ink.innerHTML='';stroke=null;drawing=false;return}
     if(routing) return
     const groups=ready()
@@ -105,10 +112,16 @@ export function controls(stage, api) {
     const status=boxing?'Drag a box around your cells':drawing?draws[drawing]:group?
       selected.size+' selected · '+(tactics[group.tactic]||'Patrol')+(group.contact>=0 && s.regions[home].key?' · Contact':'')+' · '+Math.round(Math.max(...groups.filter(o=>selected.has(o.id)).map(o=>fatigue(o,s.time))))+'% fatigue'+(group.burst>s.time?' · Surge '+(group.burst-s.time)+'m':group.cool>s.time?' · Cooling '+(group.cool-s.time)+'m':''):
       groups.length?'Select a cell or drag it into position':'Call a patrol or send reinforcements'
+    const reinforcements=dispatch?'<div class="battleRow reinforcement">'+[0,1,2,3,4].map(type=>{
+      const name=type===4?areas[home].tool:['Neu','Mac','Ab','T'][type]
+      const reason=unavailable(s,home,type)
+      return '<button data-act="call:'+type+'" title="'+(reason||(cells[type]?.name||name))+'" '+(reason?'aria-disabled="true"':'')+'>'+name+' · '+costs(s,type)+'</button>'
+    }).join('')+'</div>':''
     const html='<div class="battleTitle"><strong>'+readout+'</strong>'+(hint?' · '+hint:'')+' · '+status+'</div><div class="battleRow">'+
       (group?button('wheel','◎ Orders')+button('moreOrders',expanded?'Less':'More',expanded)+button('clear','Clear'):'')+
+      button('reinforce','Deploy',dispatch)+
       (groups.length?button('box','Select',boxing)+button('all','All'):'')+
-      button('panel','Deploy')+button('fieldGuide','?')+button('order:rally',s.regions[home].rally>s.time?'Signal active':'Rally · 9 ⚡')+chips.join('')+'</div>'+
+      button('fieldGuide','?')+button('order:rally',s.regions[home].rally>s.time?'Signal active':'Rally · 9 ⚡')+button('panel','Details')+chips.join('')+'</div>'+reinforcements+
       (group&&expanded?'<div class="battleRow">'+button('move',drawing==='move'?'Cancel path':'Move',drawing==='move')+
         button('order:hunt','Pursue')+button('order:line','Line')+button('order:hold','Hold')+button('order:surround','Surround')+button('order:guard','Shield')+
         button('order:sweep','Sweep')+button('rank','Rank',drawing==='rank')+button('circuit','Loop',drawing==='circuit')+

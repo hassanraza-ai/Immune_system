@@ -204,7 +204,7 @@ function home() {
  ${btn('life', 'eye', 'Observe Sami')}${btn('guide', 'book', 'Field guide')}
  </nav></section>
  <button class="specimen" data-act="neutro"><i class="target"></i><div class="leader"></div><div class="tag"><b>Neutrophil</b><span>White blood cell</span></div>${icon('right')}</button>
- <footer><div class="status"><i></i> ${lifestyles[prefs.profile].name}</div><privacy-settings></privacy-settings><span>V5.1</span></footer>`
+ <footer><div class="status"><i></i> ${lifestyles[prefs.profile].name}</div><privacy-settings></privacy-settings><span>V6.0<span class="edition"> · The Living Battlefield</span></span></footer>`
 }
 function modal(title, content, back = null) {
   modalBack = back
@@ -905,9 +905,9 @@ function action(act) {
       <h3>Cover the field</h3><p>Tap a coral pocket to intercept it. Mint shows contact. Sweep splits groups among pockets. Pursue concentrates on the leading pocket. Flank needs two allies on opposite sides. Shield protects tissue.</p>
       <h3>Shape a route</h3><p>Draw a Loop for a repeating patrol. With two or more groups, drag Rank across a lane to post a line. More opens the full list, including withdrawal. Follow on the single-cell wheel rides with that group.</p>
       <h3>Choose the cost</h3><p>Field maneuvers use 2 energy per group. Surge costs 5 energy and 3 recovery each. It increases force for 18 minutes, adds fatigue and can injure tissue. It recharges in 75 minutes. Mend spends recovery at the breach and stops attacks. Macrophages repair fastest and weaken biofilm.</p>
-      <p>Use Deploy for reinforcements and local signals. Rally draws natural patrols for 9 energy and 5 recovery.</p>`+btn('slow','play','Play at ¼×'))
+      <p>Deploy sends reinforcements at the displayed energy price. Tap a dim option to see what it needs. Details opens local signals. Rally draws natural patrols for 9 energy and 5 recovery.</p>`+btn('slow','play','Play at ¼×'))
       break
-    case 'moreOrders': case 'wheel': case 'rank': case 'circuit': case 'box': case 'pick': case 'all': case 'move': case 'clear': case 'order': case 'cancelTrace':
+    case 'reinforce': case 'moreOrders': case 'wheel': case 'rank': case 'circuit': case 'box': case 'pick': case 'all': case 'move': case 'clear': case 'order': case 'cancelTrace':
       battle.press(key,key==='pick'?n:arg)
       break
     case 'respond': {
@@ -1243,13 +1243,14 @@ function action(act) {
       if(paused)persist()
       ambience(!paused)
       break
+    case 'call':
     case 'send': {
       const error = command(sim, 'send', index, n)
       if (error) toast(error)
       else {
         persist()
         sound(n === 4 ? 'heal' : 'deploy')
-        toast(n === 4 ? areas[index].tool + ' active' : cells[n].name + ' → ' + areas[index].name)
+        toast(n === 4 ? areas[index].tool + ' active' : cells[n].name + ' → ' + areas[index].name+' · '+(sim.orders.at(-1).arrive-sim.time)+' min')
       }
       break
     }
