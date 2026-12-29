@@ -32,7 +32,15 @@ export function policyStep(s, i, viral) {
   if (repair) s.nutrition = clamp(s.nutrition - .035)
 
   if(r.flare) r.flare=Math.max(0,r.flare-(regulate?.088:.009))
-  if(r.atypical) r.atypical=Math.max(0,r.atypical-.026-(r.nk||0)*.0019)
+  if(r.atypical){
+    // A rare abstract tumour front competes with the standing patrol. Natural
+    // control still works if the player is handling an incident elsewhere.
+    r.cloneAge=(r.cloneAge||0)+1
+    const expanding=r.cloneAge<180 && !watch
+    r.atypical=clamp(r.atypical+(expanding?.088:-.026)-(r.nk||0)*.0019)
+    if(r.atypical>35)r.damage=clamp(r.damage+.041)
+    if(!r.atypical)delete r.cloneAge
+  }
   if(r.inflammation>35 || r.chronic) {
     r.chronic=clamp((r.chronic||0)+(r.inflammation>35?.013:regulate?.07*-1:-.012))
     if(r.chronic<.01) r.chronic=0

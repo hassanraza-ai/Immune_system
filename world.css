@@ -119,3 +119,17 @@
 #shell #depth :is(button,#layerStack) {pointer-events:auto}
 #shell #depth #layerStack {text-align:left}
 #shell #depth #layerStack input {touch-action:pan-y}
+
+/* Radial controls stay in screen space while the camera pans below. */
+#ordersWheel[hidden]{display:none}
+#ordersWheel{position:fixed;transform:translate(-50%,-50%);width:212px;height:190px;border-radius:50%;background:radial-gradient(ellipse,#03162355 28%,#021520cf 55%,#0c303cec 80%);z-index:6;border:1px solid #78f3db66;box-shadow:0 10px 58px #021118a6}
+#shell #ordersWheel button{position:absolute;top:calc(50% + var(--y,0px));left:calc(50% + var(--x,0px));transform:translate(-50%,-50%);border-radius:23px;width:70px;min-height:41px;padding:0;font-size:12px;background:#0a2636;color:#d6fffa;border:1px solid #5ba497}
+#shell #ordersWheel button:last-child{width:50px;min-height:50px;background:#0c3846;color:#92ffe7}
+#shell #ordersWheel button[data-wheel="order:surge"]{color:#ffe28a;border-color:#ffc264}
+#shell #ordersWheel button:is(:hover,:focus-visible){background:#71eed2;color:#031620}
+#ink .burst{stroke:#ffce65;stroke-width:4;stroke-dasharray:2 6}
+#battle .battleTitle strong{color:#93f6da}
+#shell .battleRow [data-act="wheel"]{background:#84efcf;color:#032229;font-weight:700}
+#shell .battleRow [data-act="order:surge"]{color:#ffce65}
+@media(max-width:700px){#battle .battleTitle{font-size:12px}#shell .battleRow button{height:37px}}
+@media(max-height:485px){#ordersWheel{transform:translate(-50%,-50%) scale(.81)}}

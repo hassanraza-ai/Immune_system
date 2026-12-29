@@ -19,7 +19,8 @@ export function resistance(r,n,m,a,t,watch){
     return {power:(exposed?.012:0)*n+(exposed?.036:.012)*m+
       (exposed?.18:.04)*a+.25*t,pace:r.hiddenCells&&!watch?1.18:1}
   }
-  return {power:.217*n+.128*m+.094*a,pace:1+Math.min(2,open)*.13}
+  const film=r.fronts.reduce((sum,f)=>sum+(f.film||0),0)/r.fronts.length
+  return {power:(.217*n+.094*a)*(1-film*.67)+.128*m,pace:1+Math.min(2,open)*.13}
 }
 export function pressureHint(r){
   if(!known(r))return ''

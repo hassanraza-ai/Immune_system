@@ -1,3 +1,5 @@
+import { woundPhase } from './encounters.js'
+import { concealed } from './intel.js'
 import { pattern } from './skirmish.js'
 import { cells } from './data.js'
 import { tactics, fatigue } from './commanders.js'
@@ -9,21 +11,55 @@ export function controls(stage, api) {
   const ink=document.querySelector('#ink')
   const plot=document.querySelector('#plot')
   const selected=new Set()
+  const wheel=document.createElement('div')
+  wheel.id='ordersWheel'
+  wheel.hidden=true
+  wheel.setAttribute('role','group')
+  wheel.setAttribute('aria-label','Field orders')
+  panel.after(wheel)
+  function openWheel(x=innerWidth/2,y=innerHeight*.42){
+    const many=selected.size>1
+    const items=[
+      ['order:hunt','Pursue'],['order:sweep','Sweep'],[many?'rank':'move',many?'Rank':'Move'],
+      ['order:mend','Mend'],['circuit','Loop'],['order:surge','Surge'],
+      [many?'order:surround':'follow',many?'Flank':'Follow'],['order:guard','Shield']
+    ]
+    wheel.innerHTML=items.map(([cmd,label],j)=>{
+      const a=j*Math.PI/4
+      return '<button data-wheel="'+cmd+'" style="--x:'+Math.round(105*Math.sin(a))+'px;--y:'+Math.round(-93*Math.cos(a))+'px">'+label+'</button>'
+    }).join('')+'<button aria-label="Close field orders" data-wheel="close">'+selected.size+' ×</button>'
+    const top=innerHeight>560?innerWidth<700?276:185:125
+    const bottom=panel.getBoundingClientRect().top-122
+    wheel.style.left=Math.max(144,Math.min(innerWidth-144,x))+'px'
+    wheel.style.top=(bottom<top?innerHeight*.48:Math.max(top,Math.min(bottom,y)))+'px'
+    wheel.hidden=false
+  }
+  wheel.addEventListener('click',e=>{
+    const cmd=e.target.closest('button')?.dataset.wheel
+    if(!cmd)return
+    wheel.hidden=true
+    if(cmd==='follow')api.go('join:'+selected.values().next().value)
+    else if(cmd!=='close')api.go(cmd)
+  })
+  wheel.addEventListener('keydown',e=>{if(e.key==='Escape'){wheel.hidden=true;panel.querySelector('[data-act=wheel]')?.focus()}})
   let boxing=false,drawing=false, routing=false, stroke=null, panelKey='', home=-1
   const ready=()=>api.sim().orders.filter(o=>o.to===api.site() && o.arrive<=api.sim().time)
   function clear(){
     selected.clear()
+    wheel.hidden=true
     boxing=drawing=routing=false
     stroke=null
     ink.innerHTML=''
     plot.hidden=true
   }
-  function send(kind,points) {
-    const error=api.order({kind,ids:[...selected],points})
+  function send(kind,points,phase) {
+    const error=api.order({kind,ids:[...selected],points,phase})
     if(!error && kind==='withdraw')selected.clear()
     drawing=false
   }
   function press(kind,value){
+    wheel.hidden=true
+    if(kind==='wheel'&&selected.size){openWheel();wheel.firstElementChild.focus();return}
     const groups=ready()
     if(kind==='trace'){
       clear()
@@ -42,30 +78,38 @@ export function controls(stage, api) {
     }
     if(kind==='clear')clear()
     if(kind==='box'){boxing=!boxing;drawing=false}
-    if(kind==='move'){drawing=!drawing;boxing=false}
+    if(['move','circuit','rank'].includes(kind)){drawing=drawing===kind?false:kind;boxing=false}
     if(kind==='order')send(value)
   }
   const button=(action,label,on=false)=>'<button data-act="'+action+'" aria-pressed="'+on+'">'+label+'</button>'
   function refresh(visible){
-    if(home!==api.site()) { selected.clear();drawing=false;home=api.site() }
+    if(home!==api.site()) { if(!routing)clear();home=api.site() }
     panel.hidden=!visible
+    if(!visible)wheel.hidden=true
     if(!visible && !routing) {ink.innerHTML='';stroke=null;drawing=false;return}
     if(routing) return
     const groups=ready()
     for(const id of selected)if(!groups.some(o=>o.id===id))selected.delete(id)
-    if(!selected.size)drawing=false
+    if(!selected.size){drawing=false;wheel.hidden=true}
     const s=api.sim()
     const chips=groups.map(o=>button('pick:'+o.id,cells[o.type].name+' #'+o.id,selected.has(o.id)))
     const group=groups.find(o=>selected.has(o.id))
-    const status=boxing?'Drag a box around your cells':drawing?'Drag a path on tissue or tap a position':group?
-      selected.size+' selected · '+(tactics[group.tactic]||'Patrol')+(group.contact>=0 && s.regions[home].key?' · Contact':'')+' · '+Math.round(Math.max(...groups.filter(o=>selected.has(o.id)).map(o=>fatigue(o,s.time))))+'% fatigue':
+    const r=s.regions[home]
+    const readout=concealed(s,home)?'Patrol':pattern(r)
+    const hint=r.wound?woundPhase(r)+' · '+Math.ceil(r.wound):r.atypical?'Growth '+Math.ceil(r.atypical):
+      !r.latent&&r.key?(r.fronts||[]).filter(f=>f.pressure<.1).length+' open · '+Math.ceil(r.load)+' load':r.scar?'Scar · '+Math.round(r.scar):''
+    const draws={move:'Drag a path or tap a position',rank:'Drag a line between formation endpoints',circuit:'Draw a repeating patrol route'}
+    const status=boxing?'Drag a box around your cells':drawing?draws[drawing]:group?
+      selected.size+' selected · '+(tactics[group.tactic]||'Patrol')+(group.contact>=0 && s.regions[home].key?' · Contact':'')+' · '+Math.round(Math.max(...groups.filter(o=>selected.has(o.id)).map(o=>fatigue(o,s.time))))+'% fatigue'+(group.burst>s.time?' · Surge '+(group.burst-s.time)+'m':group.cool>s.time?' · Cooling '+(group.cool-s.time)+'m':''):
       groups.length?'Select a cell or drag it into position':'Call a patrol or send reinforcements'
-    const html='<div class="battleTitle">'+pattern(s.regions[home])+' · '+status+'</div><div class="battleRow">'+
-      (groups.length?chips.join('')+button('box','Select',boxing)+button('all','All'):'')+
+    const html='<div class="battleTitle"><strong>'+readout+'</strong>'+(hint?' · '+hint:'')+' · '+status+'</div><div class="battleRow">'+
+      (group?button('wheel','◎ Orders')+button('clear','Clear'):'')+
+      (groups.length?button('box','Select',boxing)+button('all','All')+chips.join(''):'')+
       button('panel','Deploy')+button('order:rally',s.regions[home].rally>s.time?'Signal active':'Rally · 9 ⚡')+'</div>'+
-      (group?'<div class="battleRow">'+button('move',drawing?'Cancel path':'Move',drawing)+
+      (group?'<div class="battleRow">'+button('move',drawing==='move'?'Cancel path':'Move',drawing==='move')+
         button('order:hunt','Pursue')+button('order:line','Line')+button('order:hold','Hold')+button('order:surround','Surround')+button('order:guard','Shield')+
-        button('order:auto','Patrol')+button('order:withdraw','Withdraw')+button('clear','×')+'</div>':'')
+        button('order:sweep','Sweep')+button('rank','Rank',drawing==='rank')+button('circuit','Loop',drawing==='circuit')+
+        button('order:mend','Mend')+button('order:surge','Surge · 5 ⚡ each')+button('order:auto','Patrol')+button('order:withdraw','Withdraw')+'</div>':'')
     if(panelKey!==html){
       panelKey=html
       const focus=panel.contains(document.activeElement)?document.activeElement.dataset.act:null
@@ -91,7 +135,12 @@ export function controls(stage, api) {
       for(const o of ready()) {
         const pos=w.screen(o)
         if(!pos)continue
+        if(o.burst>api.sim().time)html+='<circle class="burst" cx="'+pos[0]+'" cy="'+pos[1]+'" r="34"/>'
         if(selected.has(o.id)) {
+          if(o.tactic==='pin'){
+            const f=r.fronts?.find(f=>f.phase===o.focus)
+            if(f && !r.latent)html+=line([pos,w.project(f.p)])
+          }
           if(o.course)html+=line(o.course.map(p=>w.project(p)))
           html+=circle(pos,26)+circle(pos,31)
           if(o.contact>=0 && o.impact && r.key && !r.latent){
@@ -103,7 +152,7 @@ export function controls(stage, api) {
     }
     if(stroke && stroke.screen.length){
       const [x,y]=stroke.screen[0],[u,v]=stroke.screen.at(-1)
-      html+=boxing?line([[x,y],[u,y],[u,v],[x,v],[x,y]]):line(stroke.screen)
+      html+=boxing?line([[x,y],[u,y],[u,v],[x,v],[x,y]]):line(drawing==='rank'?[[x,y],[u,v]]:stroke.screen)
     }
     if(ink.innerHTML!==html)ink.innerHTML=html
   }
@@ -120,6 +169,7 @@ export function controls(stage, api) {
     return api.world()?.siteAt?.(e.clientX,e.clientY)??-1
   }
   function down(e){
+    wheel.hidden=true
     if(e.target.closest("button") || stroke || !e.isPrimary || e.button!==0)return
     if(!routing && panel.hidden)return
     let group
@@ -130,6 +180,19 @@ export function controls(stage, api) {
         if(!xy)continue
         const d=Math.hypot(e.clientX-xy[0],e.clientY-xy[1])
         if(d<distance){group=o;distance=d}
+      }
+      if(selected.size){
+        const r=api.sim().regions[api.site()]
+        if(!r.latent)for(const f of r.fronts||[]){
+          const [x,y]=api.world().project(f.p)
+          if(Math.hypot(e.clientX-x,e.clientY-y)<Math.min(distance,31)){
+            e.preventDefault();e.stopImmediatePropagation()
+            stage.setPointerCapture(e.pointerId)
+            stroke={screen:[],id:e.pointerId,phase:f.phase}
+            sample(e)
+            return
+          }
+        }
       }
       if(!group)return
     }
@@ -144,7 +207,7 @@ export function controls(stage, api) {
   stage.addEventListener('pointerup',e=>{
     if(!stroke||stroke.id!==e.pointerId)return
     sample(e)
-    const {unit,screen}=stroke
+    const {unit,screen,phase}=stroke
     stroke=null
     if(routing) {
       const to=target(e)
@@ -159,12 +222,18 @@ export function controls(stage, api) {
         if(p && (p[0]-x)*(p[0]-u)<=0 && (p[1]-y)*(p[1]-v)<=0)selected.add(o.id)
       }
       boxing=false
-    }else if(unit && screen.length===1)press('pick',unit)
+    }else if(phase!==undefined){
+      if(screen.length===1)send('pin',undefined,phase)
+    }else if(unit && screen.length===1){
+      if(!selected.has(unit))press('pick',unit)
+      api.refresh()
+      openWheel(...screen[0])
+    }
     else{
       if(unit && !selected.has(unit)){selected.clear();selected.add(unit)}
       const points=screen.map(p=>api.world()?.ground?.(p)).filter(Boolean)
       if(!points.length)api.notify('Choose a point inside the tissue')
-      else send('move',points)
+      else send(drawing||'move',points)
     }
     api.refresh()
   },true)

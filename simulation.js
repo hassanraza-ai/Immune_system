@@ -1,3 +1,4 @@
+import { beginIncident,incidentTick } from './encounters.js'
 import { routineFor, milestone, healHistory, repairRate, yearsOld } from './lifetime.js'
 import { resistance } from './pressure.js'
 import { fieldStep } from './skirmish.js'
@@ -215,6 +216,7 @@ export function gesture(s, key) {
 export function expose(s, i, key, text, wound = 0) {
   const r = s.regions[i]
   if (r.key || r.wound > 2) return false
+  beginIncident(s,r,key,wound)
   if (wound) {
     r.wound = wound
     r.damage = bound(r.damage + wound * 0.45)
@@ -408,7 +410,11 @@ export function maneuver(s,i,payload) {
 function tissue(s, r, i, rest) {
   const signals = policyStep(s, i, germs[r.key]?.[1] === 'v')
   const boosted = r.boost > s.time
-  const {units,guard,wall}=fieldStep(s,r,i)
+  const {units,guard,wall,medics,heat}=fieldStep(s,r,i)
+  if(heat){
+    r.inflammation=bound(r.inflammation+heat*.33)
+    r.damage=bound(r.damage+heat*.037)
+  }
   const policy=standing(s,r.key || r.damage>1 || r.wound>1)
   if(policy===1){
     s.energy=bound(s.energy-.063)
@@ -417,7 +423,7 @@ function tissue(s, r, i, rest) {
   if(policy===2)s.recovery=bound(s.recovery-.018)
   const [n, m, a, t] = units
   const innate = 0.55 + 0.0045 * s.immune
-  const repair = (policy===2?1.45:1)*(1+Math.min(2,wall)*.45)*repairRate(s,r) * signals.repair * supply(s) * (0.35 + 0.0065 * s.recovery) * (rest ? 1.6 : 1)
+  const repair = (policy===2?1.45:1)*(1+Math.min(2,wall)*.45+Math.min(2,medics)*1.25)*repairRate(s,r) * signals.repair * supply(s) * (0.35 + 0.0065 * s.recovery) * (rest ? 1.6 : 1)
   r.wound = bound(r.wound - (0.14 + (boosted ? 0.4 : 0)) * repair)
   if (r.key) {
     const viral = germs[r.key][1] === 'v'
@@ -490,6 +496,7 @@ function tissue(s, r, i, rest) {
       (burden*.00155+Math.max(0,r.inflammation-55)*.00105)*(policy===2?.7:1)/(1+guard*1.3) -
       (0.023 + Math.min(1,m) * 0.042 + guard*.026) * repair,
   )
+  incidentTick(s,r,i,medics,heat)
   healHistory(s,r)
   return burden
 }

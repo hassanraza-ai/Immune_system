@@ -4,6 +4,7 @@ import { recruit } from './recruit.js'
 import { highlight, allowFocus, arrivalShot, spatialCue } from './director.js'
 import { storyReport, caption } from './story.js'
 import { observed, known } from './scouting.js'
+import { defenseHistory } from './encounters.js'
 import { controls } from './battle.js'
 import { gauges, situation, forces, stanceCards, routeCard, crossing } from './field.js'
 import { stances, tactics } from './commanders.js'
@@ -890,7 +891,7 @@ function action(act) {
       selectLayer(1)
       battle.press('trace')
       break
-    case 'box': case 'pick': case 'all': case 'move': case 'clear': case 'order': case 'cancelTrace':
+    case 'wheel': case 'rank': case 'circuit': case 'box': case 'pick': case 'all': case 'move': case 'clear': case 'order': case 'cancelTrace':
       battle.press(key,key==='pick'?n:arg)
       break
     case 'respond': {
@@ -1031,11 +1032,19 @@ function action(act) {
       lapse = { start:sim.time, end:key==='birthday'?(Math.floor(sim.time/525600)+1)*525600:sim.time+n*1440, saved:sim.time,auto:key==='birthday' }
       modal('Time lapse','<p id="passage">Starting…</p><progress id="passed" max="'+(lapse.end-sim.time)+'" value="0"></progress>'+btn('close','pause','Stop here'))
       break
+    case 'revisit':
+      if(!Number.isInteger(n)||n<0||n>8)return
+      dialog.close()
+      manual()
+      index=n
+      ui.classList.remove('open','wide')
+      switchView('tissue')
+      break
     case 'diary':
       modal('By the lake',storyReport(sim)+btn('report','book','Life summary'))
       break
     case 'report':
-      modal('Life summary', btn('lapse','play','Time lapse')+lifeReport(sim)+btn('history','back','History'))
+      modal('Life summary', btn('lapse','play','Time lapse')+lifeReport(sim)+btn('history','back','History')+defenseHistory(sim,areas))
       break
     case 'restart':
       modal(

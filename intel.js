@@ -22,6 +22,7 @@ export function report(s,i){
   if(r.wound>0)return 'breach'
   if(r.key && !known(r))return 'signal'
   if(r.load>0)return r.latent?'signal':'infection'
+  if(r.atypical)return 'signal'
   if(r.damage>1 || r.inflammation>3 || r.pollen>0)return 'repair'
   return ''
 }

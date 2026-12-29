@@ -306,3 +306,7 @@ The lungs now have tapered bronchi, breathing air sacs and a fine capillary patt
 ### Plan The Living Battlefield in ten modules
 
 [The Living Battlefield](plan/living-battlefield/README.md) extends the layered map from direct cell orders through persistent injury history and release checks. Preserve existing saves, independent daily life and the continuous camera.
+
+### Add field orders, local tradeoffs and persistent incident records
+
+Modules 1, 5, 6, 7 and 9 now have a playable first pass. Tap a defender for radial orders, distribute groups with Sweep, tap a pocket to intercept, draw a Rank or Loop, spend recovery to Mend, or trade fatigue and tissue damage for Surge. Unopposed bacterial pockets can develop a film. Local surveillance affects abnormal growth. Life summary links back to recent defenses. New saves preserve incident records, and earlier hosts begin a rules 13 replay window. Seventeen focused tests passed, including a 1,200-minute two-site comparison. Rendering and integration checks follow.
