@@ -286,3 +286,7 @@ Overlay moving groups and remaining travel on circulation and overview. Verified
 ### Finish camera handoff, document controls and enforce WebGL budgets
 
 GitHub run 52494440331 passed 96 tests plus desktop and touch journeys, save and replay checks, group orders, lenses, observer, audio settings and life profiles. Reviewed six captured views including the mobile overview. Added explicit interrupted-flight, wheel and two-finger zoom checks, resize framing, transit follow, automatic return after clearance and fixture budgets of 400 calls and 650,000 triangles. These are test ceilings, not frame-rate guarantees. The release gate remains a green run on the exact Pages revision. Phone coverage uses Chromium touch emulation. Gameplay uses one continuous internal landscape with nine fighting sites and six support regions, with separate outdoor observation.
+
+### Plan layered anatomy and add independent visibility controls
+
+Added the anatomy expansion plan. The layer controls keep visual settings separate from the simulation. The next step connects BodyParts3D, regional cutaways and local sections to these controls.

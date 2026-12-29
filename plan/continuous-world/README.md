@@ -10,6 +10,10 @@ Start with f744f873. The game belongs on one connected internal landscape. The h
 - [x] [Fog of war and living threats](06-intelligence.md)
 - [x] [Continuity and release](07-release.md)
 
+## Anatomy expansion
+
+[Playable anatomy and tissue depth](08-depth.md) extends the shared camera with anatomical structures, cutaways and tissue-scale landmarks.
+
 ## Acceptance journey
 
 Start in a lung, leave the air sacs, follow circulation through the torso and reach the hand. Zoom down to a defending unit, give an order and pull back to see the entire country. The same scene, clock and unit identities must survive the trip. Change direction mid-flight. Check the minimap and the view on a narrow phone. Look outside at Sami and return to the same framing.
@@ -35,3 +39,7 @@ Overlay moving groups and remaining travel on circulation and overview. Verified
 ### Finish camera handoff, document controls and enforce WebGL budgets
 
 GitHub run 52494440331 passed 96 tests plus desktop and touch journeys, save and replay checks, group orders, lenses, observer, audio settings and life profiles. Reviewed six captured views including the mobile overview. Added explicit interrupted-flight, wheel and two-finger zoom checks, resize framing, transit follow, automatic return after clearance and fixture budgets of 400 calls and 650,000 triangles. These are test ceilings, not frame-rate guarantees. The release gate remains a green run on the exact Pages revision. Phone coverage uses Chromium touch emulation. Gameplay uses one continuous internal landscape with nine fighting sites and six support regions, with separate outdoor observation.
+
+### Plan layered anatomy and add independent visibility controls
+
+Added the anatomy expansion plan. The layer controls keep visual settings separate from the simulation. The next step connects BodyParts3D, regional cutaways and local sections to these controls.
