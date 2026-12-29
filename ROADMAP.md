@@ -314,3 +314,7 @@ Modules 1, 5, 6, 7 and 9 now have a playable first pass. Tap a defender for radi
 ### Build living habitats, wound repair, graphics tiers and regional audio
 
 Modules 2, 4 and 8 add instanced habitats, refracted light on the tissue floor, a plug of platelets and fibrin across the breach, escaping red cells and collagen at the closed site. Four graphics tiers adjust resolution and particle density. Location and danger shape the mix of pulse, breathing and flow. Depth tests passed. The initial desktop playthrough also showed that the large alert ring and duplicated actions compete with the fight. Refine those with the animated cell pass.
+
+### Animate defending cells and simplify direct field commands
+
+Modules 3 and 7 add directional membrane deformation, visible nuclei and granules, entry compression, contact fragments, helper and plasma signals, memory markers, fungal branches and film. The wheel stays near the selection with an offset for the phone map. More reveals the full toolbar. The field guide explains costs, formations and slow play. Reviewed a paired lung and wound scenario at desktop and phone widths. Added desktop and touch checks for Sweep and graphics settings.

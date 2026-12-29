@@ -385,6 +385,7 @@ function showGuide() {
  <p><b>Tissue tactics</b> · Coral rings show uncovered pockets. Mint rings show contact. Tap a fighter, drag a box with Select or use All. Pursue follows moving targets. Line intercepts pressure across the tissue. Surround works once allies reach opposite sides. Drag a route or tap Move and a destination. Get close to threats for stronger attacks. Hold limits growth and closes wounds. Shield protects tissue. Surround uses two or more groups and builds fatigue. Orders cost 2 energy per group. Withdraw ends duty. Rally costs 9 energy and 5 recovery for 80 minutes of chemical attraction.</p>
  <p><b>Close up</b> centers on the selected site. <b>Flow</b> flies to a vessel. Follow a group from Redirect to ride with it. <b>Sami’s life</b> shows his routine. Tap his caption to open his diary. Switching views keeps the same clock running.</p>
  <p>On an idle map, an emergency may briefly zoom in and slow time. Touch or press a key to take over. You can turn off emergency focus under Settings. Raise Adaptive music under Sound and alerts to hear the pulse.</p>
+ <p><b>The Living Battlefield</b> · Tap a defender for its wheel, drag it across the tissue or press All and choose Orders. Tap a coral pocket to intercept. The ? in the field bar explains costs. Life summary lists past defenses.</p>
  <p>Use neutrophils against bacteria and macrophages for cleanup. Matching antibodies and killer T cells need time to develop. Select organs such as the marrow or brain to support the whole body.</p>
  <p>1× advances three simulated minutes per second. Press Space to pause. Press 1–4 to dispatch cells or Q for a local defense. Energy returns through rest and meals. Open the resource readings to see what limits recovery. On phones, tap the temperature.</p>
  <p>This is a simplified learning model. Routes, time scales and meters are illustrative.</p>
@@ -899,7 +900,14 @@ function action(act) {
       selectLayer(1)
       battle.press('trace')
       break
-    case 'wheel': case 'rank': case 'circuit': case 'box': case 'pick': case 'all': case 'move': case 'clear': case 'order': case 'cancelTrace':
+    case 'fieldGuide':
+      modal('Field orders',`<p>Tap an arrived defender to open its wheel. Tap more cells to add them, use Select to draw a box, or press All. Drag a defender to move the group.</p>
+      <h3>Cover the field</h3><p>Tap a coral pocket to intercept it. Mint shows contact. Sweep splits groups among pockets. Pursue concentrates on the leading pocket. Flank needs two allies on opposite sides. Shield protects tissue.</p>
+      <h3>Shape a route</h3><p>Draw a Loop for a repeating patrol. With two or more groups, drag Rank across a lane to post a line. More opens the full list, including withdrawal. Follow on the single-cell wheel rides with that group.</p>
+      <h3>Choose the cost</h3><p>Field maneuvers use 2 energy per group. Surge costs 5 energy and 3 recovery each. It increases force for 18 minutes, adds fatigue and can injure tissue. It recharges in 75 minutes. Mend spends recovery at the breach and stops attacks. Macrophages repair fastest and weaken biofilm.</p>
+      <p>Use Deploy for reinforcements and local signals. Rally draws natural patrols for 9 energy and 5 recovery.</p>`+btn('slow','play','Play at ¼×'))
+      break
+    case 'moreOrders': case 'wheel': case 'rank': case 'circuit': case 'box': case 'pick': case 'all': case 'move': case 'clear': case 'order': case 'cancelTrace':
       battle.press(key,key==='pick'?n:arg)
       break
     case 'respond': {

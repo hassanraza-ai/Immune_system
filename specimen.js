@@ -2,6 +2,7 @@ import { T, model, mesh, membrane, ball, roughSphere, tube } from './graphics.js
 
 // Enlarged activity markers use different silhouettes as well as color.
 const sentinels = {
+  memory:[0xe9a0f8,.86,10],bcell:[0x6be6de,.88,12],
   helper:[0x84d6fa,.86,7], regulatory:[0xad8ffa,.83,5], plasma:[0xffcb67,.95,12],
   mystery:[0xcaa7ff,.86,9],
   pollen: [0xffbf45, .52, 12],

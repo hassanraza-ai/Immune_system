@@ -66,7 +66,7 @@ export function createWorld(stage,prefs,api){
     stage.dataset.detail=strata.blend>.5?'regional':'local'
     panel.status(strata.blend<.5,atlas.status,index)
     terrain(p,d,t,s,layer,watch,strata)
-    actors.update(p,d,t,s,index,lens)
+    actors.update(p,d,t,s,index,lens,nav.scale())
     map.update(s,site,index,layer,watch,point,atlas.outline,strata)
     renderer.render(scene,nav.camera)
   }

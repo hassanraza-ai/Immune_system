@@ -162,7 +162,7 @@ export function cartography(stage,nav,api){
     const prev=[low-26,low-26]
     for(const i of order){
       const el=pins[i],[x,y]=nav.project(places[i])
-      const show=!section && x>5 && x<w-5 && y>(far?50:low-36) && y<high+50 && (d>9 || !tracking && d>6)
+      const show=!section && !(i===site && d/nav.scale()<=22 && layer===0) && x>5 && x<w-5 && y>(far?50:low-36) && y<high+50 && (d>9 || !tracking && d>6)
       el.hidden=!show
       if(!show)continue
       const state=report(s,i),text=caption(s,i,layer,intel)

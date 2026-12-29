@@ -28,10 +28,11 @@ export function controls(stage, api) {
       const a=j*Math.PI/4
       return '<button data-wheel="'+cmd+'" style="--x:'+Math.round(105*Math.sin(a))+'px;--y:'+Math.round(-93*Math.cos(a))+'px">'+label+'</button>'
     }).join('')+'<button aria-label="Close field orders" data-wheel="close">'+selected.size+' ×</button>'
-    const top=innerHeight>560?innerWidth<700?276:185:125
+    const top=innerHeight>560?innerWidth<700?Math.min(innerHeight*.18+348,innerHeight*.58):185:125
     const bottom=panel.getBoundingClientRect().top-122
     wheel.style.left=Math.max(144,Math.min(innerWidth-144,x))+'px'
     wheel.style.top=(bottom<top?innerHeight*.48:Math.max(top,Math.min(bottom,y)))+'px'
+    wheel.dataset.count=String(selected.size)
     wheel.hidden=false
   }
   wheel.addEventListener('click',e=>{
@@ -42,12 +43,12 @@ export function controls(stage, api) {
     else if(cmd!=='close')api.go(cmd)
   })
   wheel.addEventListener('keydown',e=>{if(e.key==='Escape'){wheel.hidden=true;panel.querySelector('[data-act=wheel]')?.focus()}})
-  let boxing=false,drawing=false, routing=false, stroke=null, panelKey='', home=-1
+  let expanded=false,boxing=false,drawing=false, routing=false, stroke=null, panelKey='', home=-1
   const ready=()=>api.sim().orders.filter(o=>o.to===api.site() && o.arrive<=api.sim().time)
   function clear(){
     selected.clear()
     wheel.hidden=true
-    boxing=drawing=routing=false
+    expanded=boxing=drawing=routing=false
     stroke=null
     ink.innerHTML=''
     plot.hidden=true
@@ -61,6 +62,7 @@ export function controls(stage, api) {
     wheel.hidden=true
     if(kind==='wheel'&&selected.size){openWheel();wheel.firstElementChild.focus();return}
     const groups=ready()
+    if(kind==='moreOrders')expanded=!expanded
     if(kind==='trace'){
       clear()
       routing=true
@@ -90,7 +92,8 @@ export function controls(stage, api) {
     if(routing) return
     const groups=ready()
     for(const id of selected)if(!groups.some(o=>o.id===id))selected.delete(id)
-    if(!selected.size){drawing=false;wheel.hidden=true}
+    if(!wheel.hidden && wheel.dataset.count!==String(selected.size))wheel.hidden=true
+    if(!selected.size){drawing=expanded=false;wheel.hidden=true}
     const s=api.sim()
     const chips=groups.map(o=>button('pick:'+o.id,cells[o.type].name+' #'+o.id,selected.has(o.id)))
     const group=groups.find(o=>selected.has(o.id))
@@ -103,10 +106,10 @@ export function controls(stage, api) {
       selected.size+' selected · '+(tactics[group.tactic]||'Patrol')+(group.contact>=0 && s.regions[home].key?' · Contact':'')+' · '+Math.round(Math.max(...groups.filter(o=>selected.has(o.id)).map(o=>fatigue(o,s.time))))+'% fatigue'+(group.burst>s.time?' · Surge '+(group.burst-s.time)+'m':group.cool>s.time?' · Cooling '+(group.cool-s.time)+'m':''):
       groups.length?'Select a cell or drag it into position':'Call a patrol or send reinforcements'
     const html='<div class="battleTitle"><strong>'+readout+'</strong>'+(hint?' · '+hint:'')+' · '+status+'</div><div class="battleRow">'+
-      (group?button('wheel','◎ Orders')+button('clear','Clear'):'')+
-      (groups.length?button('box','Select',boxing)+button('all','All')+chips.join(''):'')+
-      button('panel','Deploy')+button('order:rally',s.regions[home].rally>s.time?'Signal active':'Rally · 9 ⚡')+'</div>'+
-      (group?'<div class="battleRow">'+button('move',drawing==='move'?'Cancel path':'Move',drawing==='move')+
+      (group?button('wheel','◎ Orders')+button('moreOrders',expanded?'Less':'More',expanded)+button('clear','Clear'):'')+
+      (groups.length?button('box','Select',boxing)+button('all','All'):'')+
+      button('panel','Deploy')+button('fieldGuide','?')+button('order:rally',s.regions[home].rally>s.time?'Signal active':'Rally · 9 ⚡')+chips.join('')+'</div>'+
+      (group&&expanded?'<div class="battleRow">'+button('move',drawing==='move'?'Cancel path':'Move',drawing==='move')+
         button('order:hunt','Pursue')+button('order:line','Line')+button('order:hold','Hold')+button('order:surround','Surround')+button('order:guard','Shield')+
         button('order:sweep','Sweep')+button('rank','Rank',drawing==='rank')+button('circuit','Loop',drawing==='circuit')+
         button('order:mend','Mend')+button('order:surge','Surge · 5 ⚡ each')+button('order:auto','Patrol')+button('order:withdraw','Withdraw')+'</div>':'')
@@ -226,6 +229,7 @@ export function controls(stage, api) {
       if(screen.length===1)send('pin',undefined,phase)
     }else if(unit && screen.length===1){
       if(!selected.has(unit))press('pick',unit)
+      expanded=false
       api.refresh()
       openWheel(...screen[0])
     }
