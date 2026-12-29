@@ -1,4 +1,5 @@
 // Simplified game signals. Activities are normalized strengths, not clinical counts.
+import { matchingRows } from './adaptive.js'
 const clamp = n => Math.min(100, Math.max(0, n))
 const approach = (v, target, speed) => {
   const next = (v || 0) + (target - (v || 0)) * speed
@@ -70,9 +71,7 @@ export function immuneReadout(s, i) {
   if (r.key) {
     const progress = r.prime ? r.presentation || 0 : 100
     rows.push(['Dendritic presentation', Math.min(100, progress * 4)])
-    rows.push(['Helper T activation', clamp((progress - 25) * 2)])
-    rows.push(['B cell expansion', clamp((progress - 50) * 2)])
-    if (!r.prime) rows.push(['Plasma cell response', 100])
+    rows.push(...matchingRows(s,r))
   }
   return rows.filter(([,v]) => v >= .5).map(([name,n]) => [name, Math.round(n)])
 }

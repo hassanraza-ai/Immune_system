@@ -1,9 +1,10 @@
+import { matching, recall, remember } from './adaptive.js'
 import { lifestyles, restoreLife, dailyRhythm, stride } from './lifestyle.js'
 import { outsideStep } from './climate.js'
 import { policyStep, strategies } from './network.js'
 import { assignGroups, journeyMinutes } from './routes.js'
 import { courseStep } from './courses.js'
-import { restorePools, maintainPools, poolBlock, spendPool } from './reserves.js'
+import { enqueue, restorePools, maintainPools, poolBlock, spendPool } from './reserves.js'
 import { recordHistory } from './history.js'
 import { careStep } from './care.js'
 import { restoreSupplies, supply, recruitment, metabolism } from './physiology.js'
@@ -212,7 +213,8 @@ export function expose(s, i, key, text, wound = 0) {
     r.latent = Math.floor(
       (i === 0 || r.site === 0 || i === 2 ? 22 : 140) + random(s) * (r.site === 0 ? 48 : 480),
     )
-    r.prime = s.memory[key] > s.time ? 45 : Math.round(720 + random(s) * 420)
+    const prior = recall(s,key)
+    r.prime = prior.b ? 45 : prior.t ? 240 : Math.round(720 + random(s) * 420)
     r.mild = random(s) < 0.35
   }
   return true
@@ -353,6 +355,13 @@ export function deploy(s, i, type) {
   recordHistory(s)
   return ''
 }
+export function allocate(s, type) {
+  const error=enqueue(s,type)
+  if (error) return error
+  note(s,type===-1 ? 'Automatic reserve production restored.' : cells[type].name+' reserve added to production queue.',type<2?12:13,'order')
+  recordHistory(s)
+  return ''
+}
 export function prioritize(s, i) {
   if (!areas[i] || areas[i].organ) return
   s.priority = s.priority === i ? -1 : i
@@ -384,6 +393,7 @@ function tissue(s, r, i, rest) {
       r.prime = Math.max(0, r.prime - signals.priming * (s.regions[13].boost > s.time ? 3 : 1))
       if (!r.prime) note(s, 'Matching defenses ready for ' + germs[r.key][0] + '.', i, 'order')
     }
+    const matchingPower=matching(s,r,viral)
     const memory = s.memory[r.key] > s.time
     const cells = viral
       ? 0.018 * n + 0.042 * m + 0.16 * a + 0.245 * t
@@ -412,7 +422,7 @@ function tissue(s, r, i, rest) {
     } else {
       const growth = (r.mild ? 0.025 : 0.105 + 0.001 * r.load) * (1 - r.load / 120)
       const adaptive =
-        (!r.prime ? 0.158 : 0) +
+        (!r.prime ? .095 : 0) + matchingPower +
         (memory ? 0.072 : 0) +
         Math.min(0.25, Math.max(0, r.age - 1660) * 0.0005)
       r.load = bound(
@@ -421,12 +431,13 @@ function tissue(s, r, i, rest) {
     }
     if (r.load <= 0.4) {
       if (!r.prime) {
-        s.memory[r.key] = s.time + 1440 * 30
+        remember(s,r.key)
         note(s, 'Immune memory formed for ' + germs[r.key][0] + '.', 13, 'order')
       }
       note(s, germs[r.key][0] + ' cleared from the ' + areas[i].name.toLowerCase() + '.', i, 'clear')
       r.load = 0
       r.key = null
+      delete r.adaptive
       r.latent = r.prime = 0
     }
   }

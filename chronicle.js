@@ -1,9 +1,9 @@
-import { advance, deploy, direct, prioritize, areas, label, levels } from './simulation.js'
+import { advance, allocate, deploy, direct, prioritize, areas, label, levels } from './simulation.js'
 import { cells } from './data.js'
 
 // Increment this whenever the rules that advance the body change.
 // A segment is a JSON-safe snapshot followed by actions at integer minute boundaries.
-const rules = 2
+const rules = 3
 const clone = value => JSON.parse(JSON.stringify(value))
 function checkpoint(s) {
   const { history, tape, ...state } = s
@@ -31,6 +31,7 @@ export function progress(s, minutes) {
 }
 function perform(s, kind, site, value) {
   switch (kind) {
+    case 'queue': return allocate(s, value)
     case 'send': return deploy(s, site, value)
     case 'priority': return prioritize(s, site)
     case 'directive': return direct(s, site, value)
@@ -73,7 +74,7 @@ export function decisionFrame(s, minute) {
   const { body, from, actions } = reconstruct(s, minute)
   const baseline = actions.length ? reconstruct(s, minute, true).body : body
   const records = actions.slice(-8).reverse().map(([at,kind,i,v]) => {
-    const name = kind === 'send' ? cells[v]?.name || areas[i].tool :
+    const name = kind==='queue' ? (v===-1?'Clear production queue':'Produce '+cells[v].name) : kind === 'send' ? cells[v]?.name || areas[i].tool :
       kind === 'priority' ? 'Toggle priority' : ['Balance','Surveillance','Repair','Regulate'][v]
     return '<li>'+label(at)+' · '+areas[i].name+' · '+name+'</li>'
   })

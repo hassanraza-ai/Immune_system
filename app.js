@@ -6,7 +6,7 @@ import { localPolicy, immuneReadout, strategies } from './network.js'
 import { weather } from './climate.js'
 import { assignGroups, trip, journeyMinutes, orderWork } from './routes.js'
 import { courseHint } from './courses.js'
-import { restorePools, poolCosts } from './reserves.js'
+import { production, restorePools, poolCosts } from './reserves.js'
 import { recordHistory, historyHTML, exportHistory } from './history.js'
 import { replayHTML, updateReplay } from './replay.js'
 import { symptoms } from './care.js'
@@ -486,6 +486,19 @@ function resourceReport() {
 <p>Neutrophils use ${recruitment[0]} marrow points and macrophage reinforcements use ${recruitment[1]}. Natural recruitment uses 2. These scores are game units.</p>${btn('area:12', 'shield', 'Inspect marrow')}</div>`
   )
 }
+function productionPanel() {
+  const rates=production(sim)
+  const onSite = sim.orders.filter(o=>o.arrive<=sim.time).length
+  const jobs=sim.queue.map(({type,goal},i)=>'<li>'+cells[type].name+' to '+goal.toFixed(1)+
+    (i===0?' · '+Math.ceil(Math.max(0,goal-sim.pools[type])/Math.max(.0001,rates[type]))+' min at current rate':' · waiting')+'</li>')
+  const cards=cells.map((c,i)=>'<button class="groupCard" data-act="queue:'+i+'"><b>'+c.name+' · '+
+    sim.pools[i].toFixed(1)+' / 100</b><span>+'+(rates[i]*60).toFixed(2)+' per hour · Queue up to '+poolCosts[i]+'</span></button>')
+  return '<p>'+onSite+' groups on site use '+(onSite*.008*60).toFixed(2)+' energy per hour. Current production uses '+
+    (rates.reduce((sum,x)=>sum+x,0)*.03*60).toFixed(2)+' nutrients per hour.</p>'+
+    (jobs.length?'<ol>'+jobs.join('')+'</ol>'+btn('queue:-1','reset','Clear queue'):'<p>All four reserves refill automatically.</p>')+
+    (prefs.advanced ? '<p>Queue up to four targets. The first borrows up to 45% of each other active line until its target is reached. Deployments can delay completion.</p>'+cards.join('') :
+      '<p>Use the Advanced interface in Settings to prioritize production.</p>')
+}
 function localSignals() {
   const site = sim.regions[index]
   const rows = immuneReadout(sim, index)
@@ -893,8 +906,17 @@ function action(act) {
       dialog.close()
       action('send:'+n)
       break
+    case 'queue': {
+      const error=command(sim,'queue',n>=2?13:12,n)
+      if (!error) persist()
+      modal('Production', (error?'<p role="alert">'+error+'</p>':'')+productionPanel()+btn('reserves','back','Reserves'))
+      break
+    }
+    case 'production':
+      modal('Production',productionPanel()+btn('reserves','back','Reserves'))
+      break
     case 'reserves':
-      modal('Immune reserves', '<p>Each bar shows readiness out of 100. Dispatching a group uses the amount on the right.</p>' +
+      modal('Immune reserves', btn('production','pulse','Production and upkeep')+'<p>Each bar shows readiness out of 100. Dispatching a group uses the amount on the right.</p>' +
         cells.map((c,i)=>'<div class="reserveRow"><b>'+c.name+'</b><span>'+Math.floor(sim.pools[i])+' / 100</span><strong>−'+poolCosts[i]+'</strong></div>').join('') +
         '<p>Natural patrols use 2 marrow and 2 readiness. Production depends on immune health, oxygen, hydration and nutrients. Marrow support accelerates innate replenishment. Lymph support accelerates adaptive replenishment.</p><p>First access · '+(areas[sim.priority]?.name || 'Highest need')+'</p>'+
         btn('area:12','shield','Inspect marrow')+btn('area:13','map','Inspect lymph nodes'))

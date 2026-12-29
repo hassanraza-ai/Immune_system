@@ -30,7 +30,7 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 
 ### 3. Autonomous immune populations
 - [ ] Extend neutrophils and macrophages with persistent cohorts, supply, lifespan, migration, recognition and cleanup. Add natural killer cells, dendritic cells, mast cells, eosinophils, complement and platelets with appropriate roles.
-- [ ] Model helper, cytotoxic and regulatory T cells, B cells, plasma cells, memory B and T cells and antibody classes. Show antigen presentation and delayed matching responses.
+- [x] Model helper, cytotoxic and regulatory T cells, B cells, plasma cells, memory B and T cells and antibody classes. Show antigen presentation and delayed matching responses.
 - [x] Let players prioritize regions, surveillance, repair and inflammation regulation. Give cells local autonomy. Show where a unit came from, what it is doing and why it retires. Verify meaningful effects of redirecting limited resources.
 
 ### 4. Human life and environment
@@ -42,7 +42,7 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 - [x] Include situations where restraint and repair are preferable. Support concurrent processes and distinguish exposure, active illness and lingering damage. Document sources and abstractions. Verify that a universal attack strategy performs poorly.
 
 ### 6. Strategic resource management
-- [ ] Expose production queues, reserves, ongoing upkeep, projected travel time, allocation conflicts, intervention limits and useful reasons for unavailable actions. Standard controls should work without manual balancing. Advanced controls should permit deliberate allocation.
+- [x] Expose production queues, reserves, ongoing upkeep, projected travel time, allocation conflicts, intervention limits and useful reasons for unavailable actions. Standard controls should work without manual balancing. Advanced controls should permit deliberate allocation.
 - [x] Compare consequences of different orders from identical saved states. Give users visible feedback before spending a scarce resource.
 
 ### 7. Realism and cameras
@@ -146,3 +146,9 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - Zoom up to 9×, approach the selected region before changing scale, preserve the return orientation and use instant camera cuts for reduced motion. The tissue scene is a separate model joined by a transition. The map now animates breathing and heartbeat. The vessel wall pulses, red cells deform and arriving groups arc out of the vessel.
 - Settings now offers a cinematic observer that follows the most active region through map, organ focus, recruitment, tissue and outdoor life. Exit restores the previous selection, camera mode, surviving target and speed. Slow observation runs at ¼×. Hosted checks cover observer entry and exit and selection of both new overlays.
 - The real-device visual review and microscopic-to-organ alignment still need checking. Next connect production allocation and the adaptive populations to the same replayable state.
+
+### Production, distinct memory and matching activity
+
+- Milestones 3 and 6. Added adaptive.js. Aggregate helper, cytotoxic, B and plasma activity now drives a delayed response with distinct IgM, IgG and mucosal IgA. Complement contributes to clearance. Matching B and T memory decays separately and repeated encounters can extend recall. These are abstract activity scores. Existing memory saves migrate on the next encounter.
+- Added a four-job queue with replenishment targets. Advanced players can shift up to 45% of other active production. The total produced and nutrient debit are conserved. Standard players see automatic replenishment, upkeep and time estimates. Queue changes are recorded in replay rules version 3.
+- 52 V8 tests passed excluding the four longer planning tests. First hosted observer check on e5a1597 passed Node and reached the observer exit on desktop but its last selector was invalid. Fixed the test to wait for hidden state and added queue coverage. Require a full rerun before deployment.

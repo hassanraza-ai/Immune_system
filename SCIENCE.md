@@ -75,3 +75,7 @@ The local policy buttons model competing priorities. Dendritic presentation, hel
 ### Atlas landmarks
 
 The nerve overlay uses an original branching diagram informed by [OpenStax, The Peripheral Nervous System](https://openstax.org/books/anatomy-and-physiology/pages/13-4-the-peripheral-nervous-system). Motor and sensory fibers are combined in schematic routes. Muscle bundles and their insertions are simplified geometric landmarks. Neither layer models conduction, force production or individual anatomical variation.
+
+### Matching activity
+
+[BSI on IgA](https://www.immunology.org/public-information/bitesized-immunology/receptors-molecules/immunoglobulin-iga) and [BSI on immune memory](https://www.immunology.org/sites/default/files/2022-08/BSI%20infographic%20-%20COVID19%2C%20long-term%20immunity%20and%20vaccines.pdf) informed the mucosal emphasis and delayed recall. Antibody classes overlap. The class curves, contributions to clearance, memory durations and shared production budget are fictional. Orders represent a group response. A queue redistributes readiness without simulating stem cell lineages.

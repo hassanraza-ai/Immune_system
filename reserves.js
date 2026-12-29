@@ -14,6 +14,7 @@ export function restorePools(s) {
     s.pools[type] = Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 100
   }
   if (!Number.isInteger(s.priority) || s.priority < 0 || s.priority >= localSites) s.priority = -1
+  if (!Array.isArray(s.queue)) s.queue = []
   return s
 }
 
@@ -30,16 +31,42 @@ export function spendPool(s, i, type) {
 // Production uses nutrients in addition to the host's normal metabolism.
 // Marrow support boosts innate readiness and lymph support boosts adaptive
 // readiness. A full reserve consumes nothing. Rates are per simulated minute.
-function replenish(s) {
+export function enqueue(s, type) {
+  if (type === -1) { s.queue=[]; return '' }
+  if (!Number.isInteger(type) || !rates[type]) return 'Unknown reserve'
+  if (s.queue.length >= 4) return 'Queue full'
+  const start = Math.max(s.pools[type], ...s.queue.filter(q=>q.type===type).map(q=>q.goal))
+  if (start >= 100) return 'Already replenished or queued'
+  s.queue.push({type,goal:Math.min(100,start+poolCosts[type])})
+  return ''
+}
+export function production(s) {
   const fuel = Math.min(1, s.oxygen / 80, s.water / 55, s.nutrition / 55)
   const capacity = (0.44 + 0.56 * fuel) * (0.55 + 0.0045 * s.immune)
-  let produced = 0
-  for (let type = 0; type < rates.length; type++) {
-    const support = s.regions[type < 2 ? 12 : 13].boost > s.time
-    const made = Math.min(100 - s.pools[type], rates[type] * capacity * (support ? 4 : 1))
-    s.pools[type] += made
-    produced += made
+  const next = rates.map((rate,i)=>Math.min(100-s.pools[i],
+    rate * capacity * (s.regions[i<2?12:13].boost>s.time ? 4 : 1)))
+  // Reassign some capacity from other active lines, without creating supply.
+  const job = s.queue[0]
+  if (job) {
+    let room = job.goal-s.pools[job.type]-next[job.type]
+    for (let i=0;room>0 && i<next.length;i++) {
+      if (i===job.type) continue
+      const moved = Math.min(room, next[i]*.45)
+      next[i] -= moved
+      next[job.type] += moved
+      room -= moved
+    }
   }
+  return next
+}
+function replenish(s) {
+  const next = production(s)
+  let produced=0
+  for(let i=0;i<next.length;i++) {
+    s.pools[i] += next[i]
+    produced += next[i]
+  }
+  while (s.queue.length && s.pools[s.queue[0].type]+1e-8>=s.queue[0].goal) s.queue.shift()
   s.nutrition = Math.max(0, s.nutrition - 0.03 * produced)
 }
 
