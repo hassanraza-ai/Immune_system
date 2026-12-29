@@ -4,6 +4,8 @@ import { navigation } from './navigation.js'
 import { country } from './country.js'
 import { cartography } from './cartography.js'
 import { population, lensPoint } from './population.js'
+import { anatomyWorld } from './anatomical-world.js'
+import { initialDepth,layersPanel } from './depth.js'
 import { coverage } from './intel.js'
 
 export function createWorld(stage,prefs,api){
@@ -24,7 +26,17 @@ export function createWorld(stage,prefs,api){
   }})
   lights(scene)
   const terrain=country(scene),actors=population(scene)
-  let layer=0,current=4,lastFrame=''
+  let layer=0,current=4,lastFrame='',version=0
+  const atlas=anatomyWorld(scene),depth=prefs.bodyDepth??=initialDepth()
+  const panel=layersPanel(stage,depth,()=>{
+    version++
+    const zoom=nav.scale()
+    // Some systems span whole limbs. Ease out far enough to see them.
+    if(depth.amounts.filter(Boolean).length===1 && nav.N.d<115 &&
+      (depth.amounts[1]||depth.amounts[2]||depth.amounts[6])){
+      nav.fly(nav.view(),118*Math.sqrt(zoom))
+    }
+  })
   function update(elapsed,delta,s,index,vessel,following,lens){
     current=index
     const t=prefs.motion?elapsed:0
@@ -35,15 +47,19 @@ export function createWorld(stage,prefs,api){
     if(!point && !nav.moving())api.locate(site,d/nav.scale(),distance(p,places[site]))
     // Paused terrain has no changing textures. Keep DOM commands responsive
     // while avoiding redraws of identical geometry on low-power devices.
-    const frame=[stage.dataset.center,innerWidth,innerHeight,renderer.getPixelRatio(),layer,index,lens,
+    const frame=[atlas.status,version,stage.dataset.center,innerWidth,innerHeight,renderer.getPixelRatio(),layer,index,lens,
       s.time,s.fraction,t,s.energy,s.marrow,s.orders.length,s.directive?.site,s.directive?.mode,
       s.regions.map(r=>r.boost).join('/'),following?.id,document.querySelector('#mini').clientWidth].join('|')
     if(frame===lastFrame && !delta)return
     lastFrame=frame
     const watch=places.map((_,i)=>coverage(s,i))
-    terrain(p,d,t,s,layer,watch)
+    const strata=atlas.update(p,d,nav.scale(),t,layer,depth)
+    stage.dataset.anatomy=atlas.status
+    stage.dataset.detail=strata.blend>.5?'regional':'local'
+    panel.status(strata.blend<.5,atlas.status)
+    terrain(p,d,t,s,layer,watch,strata)
     actors.update(p,d,t,s,index,lens)
-    map.update(s,site,index,layer,watch,point)
+    map.update(s,site,index,layer,watch,point,atlas.outline)
     renderer.render(scene,nav.camera)
   }
   return {
@@ -57,6 +73,8 @@ export function createWorld(stage,prefs,api){
     project:q=>nav.project(worldPoint(current,q)),
     ground:q=>nav.local(current,...q),
     dispose(){
+      atlas.dispose()
+      panel.dispose()
       map.dispose()
       nav.dispose()
       dispose(scene)

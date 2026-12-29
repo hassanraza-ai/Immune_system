@@ -32,13 +32,13 @@ function ground(scene){
   geo.setIndex(indices)
   geo.computeVertexNormals()
   const material=new T.ShaderMaterial({
-    uniforms:{light:{value:1},focus:{value:V()},haze:{value:55},watch:{value:new Array(15).fill(1)},centers:{value:places.map(p=>new T.Vector2(...p))}},
+    uniforms:{blend:{value:0},light:{value:1},focus:{value:V()},haze:{value:55},watch:{value:new Array(15).fill(1)},centers:{value:places.map(p=>new T.Vector2(...p))}},
     vertexShader:`attribute vec3 pigment;attribute float shore;
       varying vec3 base; varying vec3 pos; varying float rim;
       void main(){pos=position;base=pigment*(.82+.54*dot(normal,normalize(vec3(-1.,.65,-1.))));rim=shore;
       gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
     fragmentShader:`varying vec3 base;varying vec3 pos;varying float rim;
-      uniform float light,haze,watch[15];uniform vec2 centers[15];uniform vec3 focus;
+      uniform float blend,light,haze,watch[15];uniform vec2 centers[15];uniform vec3 focus;
       vec2 rnd(vec2 p){vec3 h=fract(vec3(p.xyx)*vec3(.113,.127,.119));h+=dot(h,h.yzx+19.19);return fract((h.xx+h.yz)*h.zy);}
       void main(){
         if(rim<0.)discard;
@@ -62,7 +62,7 @@ function ground(scene){
         color*=.42+.58*cover;
         float mist=smoothstep(haze*.41,haze*1.52,length(pos-focus));
         color=mix(color,vec3(.008,.038,.06),.8*mist);
-        gl_FragColor=vec4(color*light,1.);
+        gl_FragColor=vec4(mix(color*light,vec3(.00121,.008,.0168),blend),1.);
         #include <colorspace_fragment>
       }`
   })
@@ -207,9 +207,11 @@ function landscape(scene){
 }
 
 export function country(scene){
-  const floor=ground(scene),surface=relief(scene),land=landscape(scene),highlight=anatomy(scene)
+  const local=new T.Group()
+  scene.add(local)
+  const floor=ground(local),surface=relief(local),land=landscape(local),highlight=anatomy(local)
   const runs=[...paths,...branches],vessel=new T.Group(),motes=new T.Group()
-  scene.add(vessel,motes)
+  local.add(vessel,motes)
   const channels=[]
   const red=mat(0x9f213f,{roughness:.36}),blue=mat(0x226492,{roughness:.34})
   const rims=mat(0xff756e,{emissive:0x88212c}),cool=mat(0x63bbed,{emissive:0x183456})
@@ -233,7 +235,7 @@ export function country(scene){
     channels.push({g,path})
   }
   const back=paths[13].points.map(([x,z])=>high(x-1.4,z,.43))
-  const lymph=tube(vessel,back,.27,0x50e1ae,50)
+  const lymph=tube(local,back,.27,0x50e1ae,50)
   const disc=new T.InstancedMesh(erythrocyte(),mat(0xee4555),software?106:410)
   disc.frustumCulled=false
   motes.add(disc)
@@ -244,10 +246,17 @@ export function country(scene){
   const dots=new T.Points(dustGeo,new T.PointsMaterial({color:0xffbe9d,size:.11,transparent:true,opacity:.92}))
   dots.frustumCulled=false
   motes.add(dots)
-  return (p,d,t,s,layer,intel)=>{
+  return (p,d,t,s,layer,intel,{amount,blend,peel})=>{
+    local.visible=blend<1
+    if(!local.visible)return
+    floor.blend.value=blend
     highlight(layer)
-    vessel.visible=layer!==10
-    motes.visible=layer!==10
+    vessel.visible=motes.visible=layer!==10 && amount[4]>0
+    lymph.visible=amount[5]>0
+    for(const mat of [red,rims,cool,blue]){
+      mat.transparent=true
+      mat.opacity=amount[4]*(1-blend)
+    }
     floor.focus.value.set(p[0],0,p[1])
     floor.haze.value=d
     floor.light.value=s.alert>=4?.88:1
@@ -256,12 +265,12 @@ export function country(scene){
     for(const {g,path} of channels){
       g.visible=d>130 || path.points.some(q=>distance(p,q)<d*1.35+9)
     }
-    land.forEach((g,i)=>{g.visible=distance(p,places[i])<d*1.5+(i===4?56:22)})
+    land.forEach((g,i)=>{g.visible=amount[i===13?5:i===12?2:3]>0 && blend<.83 && distance(p,places[i])<d*1.5+(i===4?56:22)})
     red.emissive.setHex(layer===1||layer===8?0xaa1832:0x390618)
     blue.emissive.setHex(layer===9?0x1068b3:0x061d37)
     cool.color.setHex(layer===9?0x96ddff:0x63bbed)
     lymph.scale.y=layer===2?2:1
-    if(layer===10)return
+    if(!motes.visible)return
     let used=0
     for(let j=0;j<n;j++){
       const lane=runs[j%runs.length]

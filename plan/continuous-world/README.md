@@ -43,3 +43,7 @@ GitHub run 52494440331 passed 96 tests plus desktop and touch journeys, save and
 ### Plan layered anatomy and add independent visibility controls
 
 Added the anatomy expansion plan. The layer controls keep visual settings separate from the simulation. The next step connects BodyParts3D, regional cutaways and local sections to these controls.
+
+### Register layered BodyParts3D structures on the continuous map
+
+The body mesh, bones, organ and vessel geometry now share the field camera. The minimap uses the projected surface. Added asymmetric lungs, a spleen, independent visibility, opacity, isolation and a peel control. Verified registration and transfer continuity in the geography tests. The next pass adds tissue sections at the playable sites.

@@ -74,7 +74,7 @@ export function cartography(stage,nav,api){
   on('pointermove',seek)
   on('lostpointercapture',()=>{pointer=null})
   on('pointerleave',()=>label.textContent='Body • N ↑')
-  function inset(s,intel){
+  function inset(s,intel,outline){
     if(!mini.clientWidth)return
     ctx.setTransform(2,0,0,2,178,376)
     ctx.clearRect(-89,-188,178,370)
@@ -93,7 +93,8 @@ export function cartography(stage,nav,api){
       ctx.fill()
     }
     ctx.lineCap='round'
-    for(const outer of [true,false])for(const [x,z,u,v,r] of shapes)
+    if(outline)ctx.drawImage(outline,-89,-188,178,370)
+    else for(const outer of [true,false])for(const [x,z,u,v,r] of shapes)
       path([[x,z],[u,v]],outer?'#65aaa9':'#174151',r*2+(outer?3:0))
     for(const p of [...paths,...branches])path(p.points,'#be647a',1.8)
     for(const [i,q] of places.entries()){
@@ -118,8 +119,8 @@ export function cartography(stage,nav,api){
     path([[0,-12],[7,7],[0,4],[-7,7]],'#092935',1.5,'#ffffff')
     ctx.restore()
   }
-  function update(s,site,index,layer,intel,tracking){
-    inset(s,intel)
+  function update(s,site,index,layer,intel,tracking,outline){
+    inset(s,intel,outline)
     const w=innerWidth,h=innerHeight,d=nav.N.d,portrait=w<700
     const far=d>245
     stage.parentNode.classList.toggle('overview',far)

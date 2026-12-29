@@ -77,3 +77,38 @@
   #shell.overview #navigator button {font-size:9px;height:16px}
   #ui.open #shell #mobilePanel {display:flex}
 }
+
+/* Anatomy stack. Leave the space between the HUD and the inset free. */
+#depth {position:absolute;top:calc(var(--bar) + var(--gap));right:var(--edge);z-index:4;text-align:right}
+#ui.open #depth,#ui.wide #depth,#layerStack[hidden]{display:none}
+#shell #layersToggle {background:#071f2fed;color:#c7fff5;font-size:14px;padding:0 14px;gap:8px;height:36px;border-radius:18px}
+#shell #layersToggle[aria-expanded=true] {color:#062126;background:#94f3da}
+#shell #layersToggle svg {width:19px;height:19px}
+#layerStack {width:min(286px,calc(100vw - 22px));text-align:left;margin-top:8px;padding:14px 15px 9px;background:#041823fa;border:1px solid #518489;
+  border-radius:16px;color:#e2ffff;box-shadow:0 14px 40px #01101999;max-height:calc(100dvh - 205px);overflow-y:auto;overscroll-behavior:contain}
+#layerStack :is(label,.depthTitle,.depthEnds) {display:flex;align-items:center;justify-content:space-between}
+#layerStack .depthTitle {font-size:17px;font-weight:bold;margin-bottom:12px}
+#layerStack :is(label,output) {color:#dbeef5;font-size:14px;font-weight:bold}
+#layerStack :is(.depthEnds,p) {color:#b4d2dc;font-size:12px;line-height:1.35}
+#layerStack .depthEnds {margin-bottom:10px}
+#layerStack p {margin:10px 0 4px}
+#layerStack input {accent-color:var(--dye,#6eeecf);display:block;width:100%;height:24px;cursor:pointer;min-width:0;margin:0}
+.depthRow {display:grid;grid-template-columns:116px 1fr 40px;align-items:center;gap:5px;border-top:1px solid #35667755}
+#shell #layerStack button {padding:0 4px;min-height:29px;height:auto;font-size:13px;color:#90eedc;background:none;border-color:transparent}
+#shell #layerStack button[aria-pressed=true].solo,#shell #layerStack button:hover {background:#17454b;border-color:#2f6466}
+#shell #layerStack [data-hide] {display:flex;justify-content:flex-start;height:37px;padding:0;gap:7px;color:#e0edf4}
+.depthRow i {width:11px;height:11px;border-radius:3px;border:1px solid var(--dye);background:var(--dye)}
+.depthRow button[aria-pressed=false] i {background:none}
+#shell #layerStack [data-hide][aria-pressed=false] {color:#8b9ead}
+@media(max-width:950px){
+  #depth {top:calc(var(--bar) + 101px);right:9px}
+  #shell #layersToggle {height:30px;min-height:30px;font-size:12px;padding:0 7px;gap:4px}
+  #shell #layersToggle svg {width:15px}
+  #shell:not(.overview) #navigator,#ui.advanced #shell:not(.overview) #navigator {top:calc(var(--bar) + 138px)}
+  #layerStack {max-height:calc(100dvh - 250px)}
+}
+@media(max-height:600px){
+  #depth {top:calc(var(--bar) + 4px)}
+  #layerStack {max-height:calc(100dvh - 116px)}
+  #shell:not(.overview) #navigator {top:calc(var(--bar) + 84px)}
+}

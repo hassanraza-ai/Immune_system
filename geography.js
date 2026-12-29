@@ -3,8 +3,8 @@ import { trip } from './routes.js'
 // X east, Z south. These are atlas units, not anatomical metres. Tactical
 // coordinates are offsets in this space, not a separately simulated board.
 export const places = [
-  [-56,-28],[-6,-145],[-2,-130],[9,-151],[-17,-86],[0,-18],[67,6],
-  [-17,88],[19,164],[7,-78],[-14,-55],[19,-52],[16,42],[-17,-108],[0,-166],
+  [-54,-28],[-4,-147],[0,-134],[7,-156],[-17,-86],[0,-18],[64,6],
+  [-17,78],[19,164],[6,-94],[-14,-68],[21,-63],[16,42],[-16,-113],[0,-166],
 ]
 export const districts=['Dermal ridge','Nasal passage','Oral mucosa','Corneal dome','Alveolar basin','Villus forest','Palm barrier','Patellar ridge','Sole barrier','Cardiac hub','Hepatic lobules','Blood filter','Marrow foundry','Lymph station','Protected cortex']
 export const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
@@ -57,14 +57,14 @@ export function constrain(p){
 }
 // Shared trunks keep long journeys inside the arms, neck and legs.
 const arm=s=>[[17*s,-91],[32*s,-96],[41*s,-75],[48*s,-53],[54*s,-35]]
-const neck=[[3,-95],[1,-111],[0,-124]]
+const neck=[[2,-105],[1,-116],[0,-124]]
 const lower=[[5,-64],[1,-41],[7,-19],[3,0]]
 const bends=[
   arm(-1),[...neck,[-6,-135]],neck,[...neck,[8,-136]],
-  [[-2,-74],[-10,-78]],[[4,-65],[-3,-51],[-5,-32]],arm(1),
+  [[-2,-85],[-10,-81]],[[4,-65],[-3,-51],[-5,-32]],arm(1),
   [...lower,[-13,14],[-19,48],[-14,72]],
   [...lower,[16,12],[14,55],[18,84],[15,118],[20,142]],
-  [],[[2,-69],[-6,-62]],[[15,-68]], [...lower,[13,12],[19,27]], [[-5,-92]], [...neck,[4,-146]]
+  [],[[2,-77],[-6,-69]],[[15,-74]], [...lower,[13,12],[19,27]], [[-5,-101]], [...neck,[4,-146]]
 ]
 export function curve(knots,n=9){
   const points=[knots[0]],length=[0]
