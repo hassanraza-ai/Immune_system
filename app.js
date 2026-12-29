@@ -201,7 +201,7 @@ function home() {
  ${btn('life', 'eye', 'Observe Sami')}${btn('guide', 'book', 'Field guide')}
  </nav></section>
  <button class="specimen" data-act="neutro"><i class="target"></i><div class="leader"></div><div class="tag"><b>Neutrophil</b><span>White blood cell</span></div>${icon('right')}</button>
- <footer><div class="status"><i></i> ${lifestyles[prefs.profile].name}</div><privacy-settings></privacy-settings><span>V5.0</span></footer>`
+ <footer><div class="status"><i></i> ${lifestyles[prefs.profile].name}</div><privacy-settings></privacy-settings><span>V5.1</span></footer>`
 }
 function modal(title, content, back = null) {
   modalBack = back
@@ -377,7 +377,8 @@ function showGuide() {
     'Running the body',
     `<p>Drag a responder onto a tissue or its name. Its number shows energy cost. Alternatively pick a flashing region or tap Respond. Choose a group to deploy. Open Policy for body-wide standing orders. Redirect moves a group that has already arrived. Tap the three resources for body details and History.</p><p>Sami lives independently. Open Local signals to choose surveillance, repair or regulation. Prioritize a site to give it first access to automatic recruitment. Reserves shows supply costs. Browse History for graphs and saved readings. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
  <p><b>Move across the body</b> · Drag or use WASD. Wheel, pinch or hold R/F to zoom. Turn with right drag or Z/E. Home shows the whole body. Tap or drag on the inset to travel. The white arrow is your heading and the outline is your view. Green dots are groups. Amber means early signals or repair. Red means infection. Dim areas have limited coverage.</p>
-  <p><b>Unknown disturbance</b> · Tap Investigate to direct Surveillance here. It costs energy, gathers evidence three times faster and continues after identification. Switch back to Balance under Local signals when you’re done. Matching defenses have a separate preparation time.</p>
+  <p><b>Layers</b> · Adjust each structure’s visibility, choose Solo to isolate it or drag Peel back to look underneath. Select a tissue and use Inspect tissue section to see its lining. Reset restores the standard layers.</p>
+ <p><b>Unknown disturbance</b> · Tap Investigate to direct Surveillance here. It costs energy, gathers evidence three times faster and continues after identification. Switch back to Balance under Local signals when you’re done. Matching defenses have a separate preparation time.</p>
  <p><b>Tissue tactics</b> · Coral rings show uncovered pockets. Mint rings show contact. Tap a fighter, drag a box with Select or use All. Pursue follows moving targets. Line intercepts pressure across the tissue. Surround works once allies reach opposite sides. Drag a route or tap Move and a destination. Get close to threats for stronger attacks. Hold limits growth and closes wounds. Shield protects tissue. Surround uses two or more groups and builds fatigue. Orders cost 2 energy per group. Withdraw ends duty. Rally costs 9 energy and 5 recovery for 80 minutes of chemical attraction.</p>
  <p><b>Close up</b> centers on the selected site. <b>Flow</b> flies to a vessel. Follow a group from Redirect to ride with it. <b>Sami’s life</b> shows his routine. Tap his caption to open his diary. Switching views keeps the same clock running.</p>
  <p>On an idle map, an emergency may briefly zoom in and slow time. Touch or press a key to take over. You can turn off emergency focus under Settings. Raise Adaptive music under Sound and alerts to hear the pulse.</p>
@@ -511,7 +512,7 @@ function switchView(v,follow=null){
         ${small('lenses','zoom','Track cells')}${small('expand','full','Toggle wide view')}
         <div class="magnify"><button data-act="zoom:0.7" aria-label="Zoom out">−</button>${small('zoom:0', 'focus', 'Whole body')}<button data-act="zoom:1.45" aria-label="Zoom in">+</button></div>`
       world=createWorld(el,prefs,{
-        index:()=>index,manual,
+        index:()=>index,manual,territory:()=>selectLayer(0),
         busy:()=>dialog.open||battle.tracing(),
         choose:i=>action('area:'+i),
         select(i){index=i;ui.classList.remove('open')},
@@ -547,7 +548,7 @@ const layers = [
   ['Inflammation','Percentages show local inflammatory activity. It can persist during recovery.'],
   ['Damage','Percentages show remaining damage. A recovering site may still need repair.'],
   ['Defenses','The first count shows groups on site. The second shows groups in transit.'],
-  ['Skeleton','The skeleton highlights the marrow reserve available for innate recruitment.'],
+  ['Skeleton','The skeleton shows where bones support the body. The marrow marker shows the reserve available for recruitment.'],
   ['Arteries','Outgoing vessels are highlighted. Moving lights are illustrative group paths.'],
   ['Veins','Return vessels are highlighted. Group paths are schematic and share a central heart waypoint.'],
   ['Organs','Hides blood vessels so you can see organ terrain.'],

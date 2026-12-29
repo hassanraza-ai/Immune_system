@@ -5,7 +5,8 @@ import { country } from './country.js'
 import { cartography } from './cartography.js'
 import { population, lensPoint } from './population.js'
 import { anatomyWorld } from './anatomical-world.js'
-import { initialDepth,layersPanel } from './depth.js'
+import { sectionPoint } from './histology.js'
+import { initialDepth,validDepth,layersPanel } from './depth.js'
 import { coverage } from './intel.js'
 
 export function createWorld(stage,prefs,api){
@@ -27,15 +28,22 @@ export function createWorld(stage,prefs,api){
   lights(scene)
   const terrain=country(scene),actors=population(scene)
   let layer=0,current=4,lastFrame='',version=0
-  const atlas=anatomyWorld(scene),depth=prefs.bodyDepth??=initialDepth()
+  const atlas=anatomyWorld(scene)
+  if(!validDepth(prefs.bodyDepth))prefs.bodyDepth=initialDepth()
+  const depth=prefs.bodyDepth
   const panel=layersPanel(stage,depth,()=>{
     version++
+    if(layer!==0)api.territory()
     const zoom=nav.scale()
     // Some systems span whole limbs. Ease out far enough to see them.
     if(depth.amounts.filter(Boolean).length===1 && nav.N.d<115 &&
       (depth.amounts[1]||depth.amounts[2]||depth.amounts[6])){
       nav.fly(nav.view(),118*Math.sqrt(zoom))
     }
+  },()=>{
+    api.manual()
+    api.territory()
+    nav.fly(sectionPoint(api.index()),8.8*nav.scale())
   })
   function update(elapsed,delta,s,index,vessel,following,lens){
     current=index
@@ -56,10 +64,10 @@ export function createWorld(stage,prefs,api){
     const strata=atlas.update(p,d,nav.scale(),t,layer,depth)
     stage.dataset.anatomy=atlas.status
     stage.dataset.detail=strata.blend>.5?'regional':'local'
-    panel.status(strata.blend<.5,atlas.status)
+    panel.status(strata.blend<.5,atlas.status,index)
     terrain(p,d,t,s,layer,watch,strata)
     actors.update(p,d,t,s,index,lens)
-    map.update(s,site,index,layer,watch,point,atlas.outline)
+    map.update(s,site,index,layer,watch,point,atlas.outline,strata)
     renderer.render(scene,nav.camera)
   }
   return {

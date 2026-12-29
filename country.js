@@ -1,3 +1,4 @@
+import { histology } from './histology.js'
 import { T,V,mesh,mat,flat,tube,ball,ring,batch,sphere,membrane,erythrocyte,software } from './graphics.js'
 import { places,paths,branches,along,curve,margin,floorY,distance,clamp,tileKey,tileSize } from './geography.js'
 
@@ -141,14 +142,15 @@ function landscape(scene){
     const g=new T.Group()
     scene.add(g)
     land.push(g)
-    const lumps=[],caps=[],spores=[]
+    const lumps=[],spores=[]
     const mid=floorY(x,z)
     const dot=(a,b,w,h=w)=>lumps.push([...high(a,b,h*.41),w,h,w])
     const root=(pts,r,c)=>tube(g,pts.map(([u,v,h])=>high(x+u,z+v,h)),r,c,20)
     if([0,6,7,8].includes(i)){
-      for(let j=-7;j<=7;j++)for(let n=0;n<3;n++){
-        const u=x+j*1.16+n%2*.55,v=z-5.3-.91*n+.3*Math.sin(j)
-        if(margin(u,v)>.3)caps.push([...high(u,v,.42+n*.35),.61,.38,.56,.05,j*.08,.04])
+      // Lobules and connective fibres below the stratified skin.
+      for(let j=-6;j<=6;j++)for(let n=0;n<3;n++){
+        const u=x+j*.94,v=z-6.5-n*.84+.22*Math.cos(j)
+        if(margin(u,v)>.6)dot(u,v,.43+.24*hash(u,v),.5+.27*hash(v,u))
       }
     }else if(i===4){
       // A bronchial tree forks above the channels into clusters of air sacs.
@@ -190,18 +192,17 @@ function landscape(scene){
       const halo=ring(g,4.9,0x8affe5,.21,.86)
       halo.position.set(x,mid+1,z)
     }else if(i===3){
-      dot(x,z-5,3,1.7)
-      ball(g,0x1a456b,x,mid+2.19,z-5,1.62,.52,1.62)
-      ball(g,0x071f3a,x,mid+2.66,z-5,.72,.26,.72)
+      dot(x,z-7.8,2.45,1.7)
+      ball(g,0x1a456b,x,mid+2.19,z-7.8,1.62,.52,1.62)
+      ball(g,0x071f3a,x,mid+2.66,z-7.8,.72,.26,.72)
     }else{
       for(let j=0;j<70;j++){
         const u=x+Math.cos(j*2.4)*(5+hash(j,i)*4),v=z+Math.sin(j*2.4)*(5+hash(i,j)*4)
-        if(margin(u,v)>1)dot(u,v,i<3?.24:1.24,(i<3?1:1.7)+hash(j,4))
+        if(margin(u,v)>1 && (i>2||v>z-3||v<z-6.5))dot(u,v,i<3?.24:1.24,(i<3?1:1.7)+hash(j,4))
       }
     }
     if(lumps.length)batch(g,sphere(software?7:11),membrane([0xb37a75,0x85c2cc,0xe78284,0xb9e4fc,0xcb7996,0xe09474,0xcf847b,0xc27b78,0x945272,0xd33b52,0xa85752,0xb16293,0xffaf63,0x5ed6ac,0xa4bcfc][i],0),lumps)
     if(spores.length)batch(g,sphere(7),flat(i===12?0xffe6a1:0xc3f4ec),spores)
-    if(caps.length)batch(g,new T.CylinderGeometry(1,1,2,6),0xc88b7d,caps)
   }
   return land
 }
@@ -209,6 +210,7 @@ function landscape(scene){
 export function country(scene){
   const local=new T.Group()
   scene.add(local)
+  const sections=histology(local)
   const floor=ground(local),surface=relief(local),land=landscape(local),highlight=anatomy(local)
   const runs=[...paths,...branches],vessel=new T.Group(),motes=new T.Group()
   local.add(vessel,motes)
@@ -221,7 +223,7 @@ export function country(scene){
     const w=i>=places.length?.27:.62
     for(let j=0;j<=steps;j++){
       const [x,z]=along(path,j/steps),[u,v]=along(path,(j+.2)/steps)
-      const a=Math.atan2(v-z,u-x)+Math.PI/2
+      const a=j===steps?Math.atan2(z-strips[0].at(-1)[2],x-strips[0].at(-1)[0])+Math.PI/2:Math.atan2(v-z,u-x)+Math.PI/2
       for(const [k,r] of [0,-w,w,2.3*w].entries()){
         strips[k].push(high(x+Math.cos(a)*r,z+Math.sin(a)*r,k===3?.21:.26))
       }
@@ -232,10 +234,17 @@ export function country(scene){
     tube(g,strips[1],w*.18,rims,steps)
     tube(g,strips[2],w*.18,rims,steps)
     tube(g,strips[3],w*.62,blue,steps)
+    // Tapered capillary arcade returning from the arterial to venous side.
+    const a=strips[0].at(-1),b=strips[3].at(-1)
+    const mid=a.map((v,j)=>(v+b[j])*.5)
+    const dx=(b[0]-a[0])*.6,dz=(b[2]-a[2])*.6
+    ball(g,red,...a,w*.99)
+    ball(g,blue,...b,w*.62)
+    tube(g,[a,[mid[0]+dz,mid[1]+.12,mid[2]-dx],b],w*.35,red,10)
     channels.push({g,path})
   }
   const back=paths[13].points.map(([x,z])=>high(x-1.4,z,.43))
-  const lymph=tube(local,back,.27,0x50e1ae,50)
+  const lymph=tube(local,back,.27,mat(0x50e1ae,{transparent:true}),50)
   const disc=new T.InstancedMesh(erythrocyte(),mat(0xee4555),software?106:410)
   disc.frustumCulled=false
   motes.add(disc)
@@ -247,15 +256,20 @@ export function country(scene){
   dots.frustumCulled=false
   motes.add(dots)
   return (p,d,t,s,layer,intel,{amount,blend,peel})=>{
+    const focus=sections(p,d,t,s,{amount,blend,peel})
     local.visible=blend<1
     if(!local.visible)return
     floor.blend.value=blend
     highlight(layer)
-    vessel.visible=motes.visible=layer!==10 && amount[4]>0
-    lymph.visible=amount[5]>0
+    vessel.visible=layer!==10 && amount[4]>0 && focus<.98
+    motes.visible=vessel.visible && focus<.55
+    lymph.visible=amount[5]>0 && focus<.9
+    lymph.material.transparent=true
+    lymph.material.opacity=amount[5]*(1-blend)
     for(const mat of [red,rims,cool,blue]){
       mat.transparent=true
-      mat.opacity=amount[4]*(1-blend)
+      mat.opacity=amount[4]*(1-blend)*(1-focus)
+      mat.depthWrite=mat.opacity>.55
     }
     floor.focus.value.set(p[0],0,p[1])
     floor.haze.value=d

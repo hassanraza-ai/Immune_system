@@ -7,6 +7,10 @@ export const strata=[
 ]
 export const defaults=[44,14,36,100,92,86,0]
 export const initialDepth=()=>({amounts:[...defaults],peel:30})
+export function validDepth(p){
+  return Array.isArray(p?.amounts) && p.amounts.length===strata.length &&
+    [...p.amounts,p.peel].every(v=>Number.isFinite(v)&&v>=0&&v<=100)
+}
 export const toWorld=([x,y,z])=>[x*224,5.9+z*39,176-y*208]
 export function emphasis(depth,layer){
   const values=depth.amounts.map(n=>n/100)
@@ -17,7 +21,7 @@ export function emphasis(depth,layer){
   }
   return values
 }
-export function layersPanel(stage,depth,change){
+export function layersPanel(stage,depth,change,inspect){
   const panel=document.createElement('section')
   panel.id='depth'
   panel.setAttribute('aria-label','Anatomical layers')
@@ -32,6 +36,7 @@ export function layersPanel(stage,depth,change){
         <input type="range" aria-label="${name} opacity" data-alpha="${i}" min="0" max="100" step="1">
         <button class="solo" data-solo="${i}" aria-label="Isolate ${name}">Solo</button>
       </div>`).join('')}
+      <button id="inspectSection">Inspect tissue section</button>
       <p id="depthHint"></p>
     </div>`
   stage.parentNode.append(panel)
@@ -63,6 +68,12 @@ export function layersPanel(stage,depth,change){
   panel.addEventListener('click',e=>{
     const b=e.target.closest('button')
     if(!b)return
+    if(b.id==='inspectSection'){
+      if(!depth.amounts[0] || depth.peel>80){
+        Object.assign(depth,initialDepth());restore=null;apply()
+      }
+      show(false);inspect();return
+    }
     if(b===toggle){show(stack.hidden);return}
     if(b.id==='depthReset'){Object.assign(depth,initialDepth());restore=null}
     if(b.hasAttribute('data-hide')){
@@ -81,13 +92,17 @@ export function layersPanel(stage,depth,change){
     apply()
   })
   const ctl=new AbortController()
+  document.addEventListener('pointerdown',e=>{
+    if(!stack.hidden && !panel.contains(e.target))show(false)
+  },{capture:true,signal:ctl.signal})
   document.addEventListener('keydown',e=>{
     if(e.code==='Escape'&&!stack.hidden&&!document.querySelector('dialog[open]')){
       show(false);e.stopImmediatePropagation();toggle.focus()
     }
   },{capture:true,signal:ctl.signal})
   return {
-    status(local,state){
+    status(local,state,region){
+      panel.querySelector('#inspectSection').hidden=region>=9
       const text=state==='fallback'?'Anatomy unavailable. Showing the tissue map.':
         state==='loading'?'Loading anatomical structures…':
         local?'Peel the lining to expose vessels. Zoom out to see the whole organ.':'Peel across the body to expose underlying structures.'

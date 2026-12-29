@@ -1,3 +1,4 @@
+import { sectionPoint,sectionLabels } from './histology.js'
 import { areas } from './simulation.js'
 import { places, districts, shapes, paths, branches, orderPoint, closest, distance, fromMini, clamp } from './geography.js'
 import { resourcePin } from './lenses.js'
@@ -45,6 +46,7 @@ export function cartography(stage,nav,api){
   }
   const pins=areas.map((a,i)=>pin('area:'+i,a.name))
   const features=names.map(([,n])=>pin('',n))
+  const tags=Array.from({length:4},()=>pin('',''))
   const point=(x,y)=>{
     const box=mini.getBoundingClientRect()
     if(!box.width||x<box.x||y<box.y||x>box.right||y>box.bottom)return null
@@ -119,12 +121,13 @@ export function cartography(stage,nav,api){
     path([[0,-12],[7,7],[0,4],[-7,7]],'#092935',1.5,'#ffffff')
     ctx.restore()
   }
-  function update(s,site,index,layer,intel,tracking,outline){
+  function update(s,site,index,layer,intel,tracking,outline,depth){
     inset(s,intel,outline)
     const w=innerWidth,h=innerHeight,d=nav.N.d,portrait=w<700
     const far=d>245
     stage.parentNode.classList.toggle('overview',far)
-    const whereText=d>410?'Whole body':distance(nav.view(),places[site])>14?'Near '+areas[site].name:districts[site]
+    const section=!tracking && site<9 && d<20 && distance(nav.view(),sectionPoint(site))<1.65
+    const whereText=section?areas[site].name+' section':d>410?'Whole body':distance(nav.view(),places[site])>14?'Near '+areas[site].name:districts[site]
     const title=whereText+'  ·  '+Math.max(1,Math.round(545/d))+'×'
     if(where.textContent!==title)where.textContent=title
     if(links.width!==w||links.height!==h){links.width=w;links.height=h}
@@ -159,7 +162,7 @@ export function cartography(stage,nav,api){
     const prev=[low-26,low-26]
     for(const i of order){
       const el=pins[i],[x,y]=nav.project(places[i])
-      const show=x>5 && x<w-5 && y>(far?50:low-36) && y<high+50 && (d>9 || !tracking && d>6)
+      const show=!section && x>5 && x<w-5 && y>(far?50:low-36) && y<high+50 && (d>9 || !tracking && d>6)
       el.hidden=!show
       if(!show)continue
       const state=report(s,i),text=caption(s,i,layer,intel)
@@ -187,9 +190,27 @@ export function cartography(stage,nav,api){
       c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
       c.beginPath();c.arc(x,y,state?5:3,0,Math.PI*2);c.fill()
     }
+    const labels=section?sectionLabels(site,depth):[]
+    tags.forEach((tag,j)=>{
+      const item=labels[j]
+      tag.hidden=!item
+      if(!item)return
+      const [x,y]=nav.project(item.p,item.y)
+      if(x<0||x>w||y<0||y>h){tag.hidden=true;return}
+      const right=x>w/2
+      const u=w/2+(right?1:-1)*Math.min(w*.31,202)
+      let v=clamp(y+(j<2?-90:86),low+35,high-78)
+      for(const [a,b] of occupied)if(Math.abs(a-u)<142&&Math.abs(b-v)<29)v=b+32
+      occupied.push([u,v])
+      if(tag.textContent!==item.text)tag.textContent=item.text
+      tag.style.left=u+'px';tag.style.top=v+'px'
+      c.strokeStyle='#e0fff3';c.lineWidth=1
+      c.beginPath();c.moveTo(u,v);c.lineTo(x,y);c.stroke()
+      c.beginPath();c.arc(x,y,2.6,0,Math.PI*2);c.fillStyle='#a2ffdb';c.fill()
+    })
     for(const [i,[q]] of names.entries()){
       const el=features[i],[x,y]=nav.project(q)
-      el.hidden=d<14 || d>144 || x<68 || x>w-68 || y<low+24 || y>high-18 ||
+      el.hidden=section || d<14 || d>144 || x<68 || x>w-68 || y<low+24 || y>high-18 ||
         occupied.some(([a,b])=>Math.abs(x-a)<120 && Math.abs(y-b)<35)
       if(!el.hidden){
         occupied.push([x,y])

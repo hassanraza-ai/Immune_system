@@ -112,3 +112,10 @@
   #layerStack {max-height:calc(100dvh - 116px)}
   #shell:not(.overview) #navigator {top:calc(var(--bar) + 84px)}
 }
+#shell #layerStack #inspectSection {background:#0d4147;border-color:#338779;width:100%;margin-top:8px;height:34px} #shell #inspectSection[hidden] {display:none}
+#shell #layersToggle {margin-left:auto}
+#shell:has(#layersToggle[aria-expanded=true]) #navigator {visibility:hidden}
+#shell #depth {pointer-events:none}
+#shell #depth :is(button,#layerStack) {pointer-events:auto}
+#shell #depth #layerStack {text-align:left}
+#shell #depth #layerStack input {touch-action:pan-y}

@@ -294,3 +294,7 @@ Added the anatomy expansion plan. The layer controls keep visual settings separa
 ### Register layered BodyParts3D structures on the continuous map
 
 The body mesh, bones, organ and vessel geometry now share the field camera. The minimap uses the projected surface. Added asymmetric lungs, a spleen, independent visibility, opacity, isolation and a peel control. Verified registration and transfer continuity in the geography tests. The next pass adds tissue sections at the playable sites.
+
+### Build nine live tissue sections with cutaways and layer tests
+
+Added inspectable tissue sections for all nine combat regions, tied to the existing wound and inflammation state. Section visibility follows the peel control without changing the save or camera identity. Added tests for all twelve packed structures, lung shape, section placement, rendering without simulation mutation, desktop and touch controls, and a failed anatomy download.
