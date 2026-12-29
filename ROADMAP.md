@@ -24,7 +24,7 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 - Verify that two simultaneous problems compete for resources and routine illness can resolve without orders. Test long runs and bounded values.
 
 ### 2. Continuous map and zoom
-- [ ] Build a shared selection and camera transition from whole body to organ, tissue, cell and illustrative molecular binding. Keep selected region, orientation, simulation time and follow target when returning. Provide a reduced-motion path and touch controls.
+- [x] Build a shared selection and camera transition from whole body to organ, tissue, cell and illustrative molecular binding. Keep selected region, orientation, simulation time and follow target when returning. Provide a reduced-motion path and touch controls.
 - [x] Add independent layers for arterial and venous flow, lymph, nerves, organs, bones and marrow, muscles, infections, inflammation, oxygen, nutrients, immune populations, damage and temperature. Use legends with accessible patterns and units.
 - [x] Trace recruitment from origin through circulation into tissue with live arrivals. Ensure the same order can be located at each scale.
 
@@ -51,8 +51,8 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 - [ ] Offer commander, organ, bloodstream, individual cell, detected pathogen, microscope, external observer and automatic cinematic cameras. Follow a single neutrophil from recruitment through retirement. Provide an exit and stable fallback when a target disappears.
 
 ### 8. Interface and sound
-- [ ] Prioritize the central map with collapsible panels, contextual controls, graphs, interactive routes, timeline, customizable alerts, minimal mode, colorblind-friendly cues and a touch layout. Support pause, slow observation and acceleration.
-- [ ] Provide Standard explanations and suggestions plus Advanced populations, resource flows, activity and history. Both read the same state.
+- [x] Prioritize the central map with collapsible panels, contextual controls, graphs, interactive routes, timeline, customizable alerts, minimal mode, colorblind-friendly cues and a touch layout. Support pause, slow observation and acceleration.
+- [x] Provide Standard explanations and suggestions plus Advanced populations, resource flows, activity and history. Both read the same state.
 - [ ] Apply positional heartbeat, flow, breathing, muffled exterior sound, outdoor ambience, distinct deterioration and recovery cues, optional original dynamic music and separate volume controls. Test muted and low-motion play.
 
 ### 9. Persistent history and replay
@@ -159,3 +159,10 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - Fungal and parasitic events, sterile flares, lingering inflammation and abnormal cells now have distinct responses, condition labels and hints. Field guide models and SCIENCE.md describe the abstractions. The existing one-pathogen-per-site constraint still applies. An independent saved random stream controls community choices. Replay rules version 4.
 - Milestone 7 adds original cutaway environments, animated swimmers, visits and additional bystanders from the existing CC0 rig. Stage changes are discrete. Hiker copies share the same source character. Facial animation only runs if a model exposes suitable morph targets. No claim of anatomical facial realism.
 - All 60 simulation tests passed in the V8 harness including the year regression. Added Chrome coverage for activity poses on an isolated host. Next address audio controls, response cues, interface modes, cinematic continuity and further visual verification.
+
+### Listening, accessible controls and camera return
+
+- 048e27b passed 60 Node tests and both Chrome layouts. The single-year regression took 6.37 seconds in Node on the hosted runner. A new test compares a second year in one pass against a reloaded copy advancing one day at a time, starting from an older tape.
+- Milestones 2 and 8. Returning through the map restores a valid tissue close-up. View changes use shared region state and preserve live tracking when applicable. Reduced motion skips interpolation. The map has a panel toggle plus high-contrast symbols and route patterns. Notifications have a configurable minimum severity, with separate escalation and recovery sounds.
+- The original Web Audio engine now mixes heartbeat, flow, breathing, wind and optional synthesized harmony with independent effects, body, outdoor and music levels. Pulse and breathing reflect the current host. Stereo placement is relative to the selected landmark. Exterior sounds are filtered inside. The optional adaptive pad defaults to silent. Added Chrome checks for the mixer, minimal mode, camera return, contrast and mute.
+- Next verify motion-enabled playback, multiple years and retirement, enrich external gestures and work through the outstanding realism checks.

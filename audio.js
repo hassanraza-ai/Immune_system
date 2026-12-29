@@ -1,5 +1,12 @@
 // All sounds are generated locally. Only a gesture handler needs to wake audio.
-let context, master, bed, loop
+let context, master, bed, loop, effects
+let settings={}
+const volume = (key,fallback=70) => Math.max(0,Math.min(100,Number(settings[key]??fallback)||0))*.01
+export function mix(settingsObject) {
+  settings=settingsObject
+  if(effects) effects.gain.setTargetAtTime(volume('effects'),context.currentTime,.04)
+  if(bed) updateMix()
+}
 let enabled = true
 let active = false
 const last = new Map()
@@ -29,6 +36,9 @@ function wake() {
     }
     master = context.createGain()
     master.gain.value = 0.6
+    effects=context.createGain()
+    effects.gain.value=volume('effects')
+    effects.connect(master)
     const limiter = context.createDynamicsCompressor()
     limiter.threshold.value = -12
     limiter.ratio.value = 8
@@ -81,22 +91,83 @@ function makeLoop() {
   return buffer
 }
 
+const textures=new Map()
+function texture(kind) {
+  if (textures.has(kind)) return textures.get(kind)
+  const sampleRate=22050
+  const buffer=context.createBuffer(1,sampleRate*8,sampleRate)
+  const data=buffer.getChannelData(0)
+  let air=0,low=0
+  for(let i=0;i<data.length;i++) {
+    const t=i/sampleRate, phase=t*tau/8
+    const edge=Math.min(1,t*8,(8-t)*8)
+    air+=.28*(Math.random()*2-1-air)
+    low+=.045*(air-low)
+    if(kind==='breath') data[i]=(air-low)*.115*(.5+.5*Math.sin(phase*2))**2*edge
+    if(kind==='outside') data[i]=edge*(low*.22*(1+.32*Math.sin(phase*3))+
+      .019*Math.sin(t*tau*1630+4*Math.sin(phase*38))*Math.max(0,Math.sin(phase*3))**20)
+    if(kind==='flow') data[i]=low*.48*edge*(.65+.29*Math.sin(phase*9))
+    // Original cyclic synth pad. Whole cycles meet at the loop boundary.
+    if(kind==='pad') data[i]=.039*Math.sin(tau*t*110+Math.sin(phase))+
+      .021*Math.cos(tau*t*165)*(.65+.35*Math.cos(phase))+
+      .015*Math.sin(tau*t*247.5)*(.5-.5*Math.cos(phase*2))
+    if(kind==='tension') data[i]=(.031*Math.sin(tau*t*82.5)+.016*Math.sin(tau*t*117))*
+      (.64+.36*Math.sin(phase*12))
+  }
+  textures.set(kind,buffer)
+  return buffer
+}
+let currentView='map', lateral=0, alert=0, breathing=1, sheltered=false
+export function acoustics(view,x,s) {
+  currentView=view
+  lateral=Math.max(-.82,Math.min(.82,(.033-x)*2.5))
+  alert=s.alert
+  breathing=1+Math.max(0,90-s.oxygen)*.008+alert*.055
+  sheltered=s.inCare||['sleep','clinic','family','swim','work'].includes(s.routine)
+  if(bed)updateMix()
+}
+function updateMix() {
+  const now=context.currentTime
+  const outside=currentView==='life'
+  const levels={
+    beat:volume('bodyVolume')*(outside?.16:1),
+    flow:volume('bodyVolume')*(currentView==='vessel'?1.75:outside?.12:.44),
+    breath:volume('bodyVolume')*(outside?1.25:.5),
+    outside:volume('outdoor')*(outside?(sheltered?.23:1):.11),
+    pad:volume('score',0),tension:volume('score',0)*alert/5
+  }
+  for(const [name,track] of Object.entries(bed)) {
+    track.gain.gain.setTargetAtTime(levels[name],now,.16)
+    if(track.pan)track.pan.pan.setTargetAtTime(name==='beat'?lateral:name==='flow'?-lateral*.46:0,now,.18)
+    if(name==='outside')track.filter.frequency.setTargetAtTime(outside&&!sheltered?4900:470,now,.15)
+    if(name==='beat'||name==='breath')track.source.playbackRate.setTargetAtTime(name==='beat'?1.14+.108*alert:breathing,now,.2)
+  }
+}
 function syncBed() {
   if (enabled && active) {
     if (!wake() || bed) return
-    const source = context.createBufferSource()
-    source.buffer = loop ??= makeLoop()
-    source.loop = true
-    const gain = context.createGain()
-    gain.gain.value = 0
-    gain.gain.setTargetAtTime(1, context.currentTime, 0.25)
-    source.connect(gain).connect(master)
-    source.start()
-    bed = { source, gain }
+    bed={}
+    for(const name of ['beat','flow','breath','outside','pad','tension']) {
+      const source=context.createBufferSource()
+      source.buffer=name==='beat' ? (loop ??= makeLoop()) : texture(name)
+      source.loop=true
+      const gain=context.createGain(),filter=context.createBiquadFilter()
+      filter.frequency.value=10000
+      gain.gain.value=0
+      source.connect(filter).connect(gain)
+      const pan=context.createStereoPanner?.()
+      if(pan)gain.connect(pan).connect(master)
+      else gain.connect(master)
+      source.start()
+      bed[name]={source,gain,filter,pan}
+    }
+    updateMix()
   } else if (bed) {
-    bed.gain.gain.setTargetAtTime(0, context.currentTime, 0.045)
-    bed.source.stop(context.currentTime + 0.3)
-    bed = null
+    for(const {source,gain} of Object.values(bed)) {
+      gain.gain.setTargetAtTime(0,context.currentTime,.045)
+      source.stop(context.currentTime+.3)
+    }
+    bed=null
   }
 }
 
@@ -129,7 +200,7 @@ export function sound(name) {
     env.gain.setValueAtTime(0, start)
     env.gain.linearRampToValueAtTime(level, start + attack)
     env.gain.exponentialRampToValueAtTime(0.0001, end)
-    osc.connect(env).connect(master)
+    osc.connect(env).connect(effects)
     osc.start(start)
     osc.stop(end)
   }
@@ -151,7 +222,7 @@ export function sound(name) {
     env.gain.setValueAtTime(0, start)
     env.gain.linearRampToValueAtTime(level, start + duration * 0.13)
     env.gain.exponentialRampToValueAtTime(0.0001, start + duration)
-    source.connect(filter).connect(env).connect(master)
+    source.connect(filter).connect(env).connect(effects)
     source.start(start, Math.random() * (noiseBuffer.duration - duration), duration)
   }
   function chord(notes, spacing, duration) {

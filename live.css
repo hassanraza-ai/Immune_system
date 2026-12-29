@@ -1016,3 +1016,23 @@ dialog .groupCard[aria-pressed=true] {border-color:var(--cyan);background:#0e423
   ::view-transition-new(anatomy) {animation:focusIn .36s ease-out}
   @keyframes focusIn {from {opacity:0;transform:scale(.87)} to {opacity:1;transform:scale(1)}}
 }
+
+#dialog .mixer {display:block;margin:16px 0;color:#e4eff3;font-size:15px}
+.mixer output {float:right;color:var(--cyan);font-variant-numeric:tabular-nums}
+.mixer :is(input,select) {display:block;width:100%;height:36px;accent-color:var(--cyan);margin-top:4px}
+.mixer select {background:#0c2934;color:white;border:1px solid #57929f;border-radius:7px;padding-left:8px}
+.wide #shell #stage {left:var(--edge);right:var(--edge)}
+.wide #shell #mobilePanel {display:none}
+.contrast #shell .pin {background:#00121c;color:white;border:1px solid #bdeaff}
+.contrast #shell .pin.hot::before {content:'! ';font-weight:900;color:#ffce58}
+.contrast #shell .pin.warn::before {content:'△ ';color:#c3e9ff}
+.contrast #shell .pin.on {text-decoration:underline;text-underline-offset:3px}
+.contrast .pin.focus {outline:2px solid white}
+.contrast #shell .warn {color:#ffd64d}
+.contrast #shell .hot {color:#ffb5ce}
+.contrast #shell .routes g.warn path {stroke-dasharray:4 4}
+.contrast #shell .routes g.hot path {stroke-width:3}
+@media(max-width:450px) {
+  #shell[data-view=map] #mapTools {gap:4px}
+  #shell #overlay {max-width:29vw}
+}

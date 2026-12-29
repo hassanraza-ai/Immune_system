@@ -28,7 +28,7 @@ import {
   costs,
   unavailable,
 } from './simulation.js'
-import { sound, setSound, ambience } from './audio.js'
+import { sound, setSound, ambience, mix, acoustics } from './audio.js'
 import { icon } from './icons.js'
 
 const $ = (s) => document.querySelector(s),
@@ -39,6 +39,12 @@ const $ = (s) => document.querySelector(s),
 let prefs = {
   profile: 0,
   sound: true,
+  effects: 70,
+  bodyVolume: 70,
+  outdoor: 70,
+  score: 0,
+  minimumAlert: 0,
+  contrast: false,
   alerts: true,
   advanced: false,
   quality: true,
@@ -53,6 +59,7 @@ function save() {
     localStorage.setItem('immune-v1', JSON.stringify(prefs))
   } catch {}
 }
+mix(prefs)
 setSound(prefs.sound)
 let saveWarning = false
 let mode,
@@ -74,7 +81,8 @@ let mode,
   lens = 'field',
   lensKey = null,
   tour = null,
-  dive = null
+  dive = null,
+  bookmark = null
 const keySave = 'immune-continuous-v3'
 const slot = profile => profile === 0 ? keySave : keySave + '-' + profile
 function load(profile = prefs.profile) {
@@ -130,7 +138,7 @@ const settings = () =>
   small('settings', 'settings', 'Settings') +
   '</div>'
 function reset(target) {
-  tour = dive = null
+  tour = dive = bookmark = null
   following = null
   dialog.close()
   modalBack = null
@@ -199,6 +207,17 @@ function close() {
   }
   dialog.close()
 }
+function soundPanel() {
+  const sliders=[['effects','Effects and alerts'],['bodyVolume','Heart, flow and breathing'],
+    ['outdoor','Outdoor ambience'],['score','Adaptive music']]
+  modal('Sound and alerts',sliders.map(([key,title])=>
+    '<label class="mixer">'+title+' <output>'+prefs[key]+'%</output><input type="range" min="0" max="100" data-mix="'+key+'" value="'+prefs[key]+'"></label>').join('')+
+    '<p>Incident banners and sounds start at the selected alert level. The activity log always records events.</p>'+
+    '<label class="mixer">Alert threshold<select id="alertFloor">'+
+    levels.map((name,n)=>'<option value="'+n+'" '+(prefs.minimumAlert===n?'selected':'')+'>'+n+' · '+name+'</option>').join('')+
+    '</select></label>'+btn('settings','back','Settings'))
+  dialog.scrollTop=0
+}
 function options() {
   const row = (k, label, yes, no) =>
     '<button class="choice" data-act="pref:' +
@@ -215,8 +234,9 @@ function options() {
  ${row('advanced', 'Interface', 'Advanced', 'Standard')}
  ${row('alerts', 'Incident banners and chimes', 'On', 'Off')}
  ${row('motion', 'Map motion and particles', 'On', 'Off')}
+ ${row('contrast','Pattern and text cues','High contrast','Standard')}
  ${row('quality', 'Render resolution', 'High', 'Standard')}
-</div>${btn('profiles','map','Lifestyles · '+lifestyles[prefs.profile].name)}
+</div>${btn('mixer','sound','Sound and alerts')}${btn('profiles','map','Lifestyles · '+lifestyles[prefs.profile].name)}
  <privacy-settings></privacy-settings><p>Your simulation is saved on this browser. Time stops while the page is hidden or a menu is open.</p>
  ${document.fullscreenEnabled ? btn('full', 'full', 'Toggle fullscreen') : ''}
  ${mode === 'live' ? btn('tour','eye','Cinematic observer')+btn('slow','play','Slow observation · ¼×') : ''}
@@ -377,6 +397,7 @@ function live(view = 'map', fresh = false) {
  <button id="mobilePanel" data-act="panel"></button>
  </div>`
   ambience(true)
+  ui.classList.toggle('contrast',prefs.contrast)
   switchView(view)
 }
 function set(selector, html) {
@@ -414,7 +435,7 @@ function switchView(v, follow = null) {
   if (v === 'map') {
     report('Loading anatomy…')
     el.innerHTML = `<svg class="routes" width="100%" height="100%">${areas.map((a, i) => '<g><path/><g data-act="area:' + i + '"><circle r="4"/><circle r="10"/></g></g>').join('')}</svg>${areas.map((a, i) => `<button data-act="area:${i}" class="pin" style="${a.side === 1 ? 'right' : 'left'}:0;top:${a.y * 100}%">${a.name}</button>`).join('')}`
-    tool.innerHTML = `<div class="selector"><select id="overlay" aria-label="Map layer">${layers.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('')}</select>${small('legend','book','Layer legend')}</div><div class="magnify"><button data-act="zoom:0.7" aria-label="Zoom out">−</button>${small('zoom:0', 'focus', 'Reset map')}<button data-act="zoom:1.45" aria-label="Zoom in">+</button></div>`
+    tool.innerHTML = `<div class="selector"><select id="overlay" aria-label="Map layer">${layers.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('')}</select>${small('legend','book','Layer legend')}</div>${small('expand','full','Toggle minimal map')}<div class="magnify"><button data-act="zoom:0.7" aria-label="Zoom out">−</button>${small('zoom:0', 'focus', 'Reset map')}<button data-act="zoom:1.45" aria-label="Zoom in">+</button></div>`
     world = createAtlas(el, report, prefs)
     selectLayer(layer)
   } else {
@@ -455,6 +476,17 @@ document.addEventListener('change', e => {
   if(e.target.id === 'overlay' && tab === 'map') selectLayer(Number(e.target.value))
 })
 dialog.addEventListener('input', e => {
+  if (e.target.id==='alertFloor') {
+    prefs.minimumAlert=Number(e.target.value)
+    save()
+  }
+  const channel=e.target.dataset.mix
+  if (channel) {
+    prefs[channel]=e.target.valueAsNumber
+    e.target.parentElement.querySelector('output').textContent=prefs[channel]+'%'
+    mix(prefs)
+    save()
+  }
   if(e.target.id === 'decisionTime') {
     const time = e.target.valueAsNumber
     e.target.setAttribute('aria-valuetext','Day '+(Math.floor(time/1440)+1)+' '+label(time))
@@ -526,6 +558,7 @@ function draw() {
     illness = condition(r)
   const mood = s.alert >= 3 ? 'hot' : s.alert ? 'warn' : ''
   const onDuty = s.orders.filter((o) => o.to === index)
+  acoustics(tab,a.point[0],s)
   const sky = weather(s)
   const current = [activity[s.routine], ...symptoms(s)].join(' · ')
   set('#person', `<div><b>Sami</b><strong>${s.temp.toFixed(1)}°C</strong></div><span>${current}</span><small class="weather">${sky.season} · ${sky.sky}${sky.pollen?" · Pollen":""}</small>`)
@@ -662,9 +695,14 @@ function draw() {
   )
 }
 function inspect(view, target) {
+  const session=sim
   const move = () => {
-    if (mode !== 'live') return
+    if (mode !== 'live' || session!==sim) return
     switchView(view, target && sim.orders.includes(target) ? target : null)
+    if(view==='tissue' && !following && bookmark?.index===index && validLens(sim.regions[index],bookmark.lens,bookmark.key)){
+      lens=bookmark.lens
+      lensKey=bookmark.key
+    }
     world?.update(elapsed,0,sim,index,tab==='vessel',following,lens)
   }
   if (prefs.motion && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -752,12 +790,14 @@ function action(act) {
       }
       break
     case 'view':
+      if(tab==='tissue' && !following) bookmark={index,lens,key:lensKey}
       dialog.close()
       ui.classList.remove('open', 'wide')
       if (arg==='tissue' && tab==='map' && !areas[index].organ && prefs.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         world.focus(8)
         dive = performance.now()+380
-      } else inspect(arg, arg==='map' || (arg==='tissue' && following?.arrive<=sim.time) ? following : null)
+      } else inspect(arg, arg==='map' || (arg==='tissue' && following?.arrive<=sim.time) ||
+        (arg==='vessel' && following?.arrive>sim.time) ? following : null)
       break
     case 'help':
       showGuide()
@@ -780,6 +820,9 @@ function action(act) {
       break
     case 'science':
       science()
+      break
+    case 'mixer':
+      soundPanel()
       break
     case 'settings':
       options()
@@ -869,6 +912,7 @@ function action(act) {
       lensKey = sim.regions[index].key
       break
     case 'untrack':
+      bookmark=null
       lens = 'field'
       following = null
       break
@@ -967,9 +1011,11 @@ function action(act) {
       ui.classList.toggle('open')
       break
     case 'expand':
+      ui.classList.remove('open')
       ui.classList.toggle('wide')
       break
     case 'area':
+      bookmark=null
       lens = 'field'
       following = null
       dialog.close()
@@ -1010,6 +1056,7 @@ function action(act) {
       prefs[k] = !prefs[k]
       save()
       setSound(prefs.sound)
+      ui.classList.toggle('contrast',prefs.contrast)
       if ($('[data-act=audio]'))
         $('[data-act=audio]').outerHTML = small(
           'audio',
@@ -1118,15 +1165,24 @@ function loop(ms) {
     }
     const delta = paused || dialog.open || document.hidden ? 0 : dt
     if (delta) {
+      const previousAlert=sim.alert
       const event = sim.log[0],
         lastGesture = sim.gestureEnd
       progress(sim, delta * speed * 3)
       elapsed += delta
-      if (event !== sim.log[0]) {
-        if (prefs.alerts && sim.log[0]?.kind === 'incident') {
-          sound('alarm')
-          toast(sim.log[0].text)
-        } else if (prefs.alerts && sim.log[0]?.kind === 'clear') sound('heal')
+      if (prefs.alerts && Math.max(sim.alert,previousAlert)>=prefs.minimumAlert) {
+        if (sim.alert>previousAlert && sim.alert>=3) {
+          sound('fever')
+          toast('Alert '+sim.alert+' · '+levels[sim.alert])
+        } else if (sim.alert<previousAlert && previousAlert>=3) {
+          sound('heal')
+          toast('Easing · '+levels[sim.alert])
+        } else if (event !== sim.log[0]) {
+          if (sim.log[0]?.kind==='incident') {
+            sound('alarm')
+            toast(sim.log[0].text)
+          } else if (sim.log[0]?.kind==='clear') sound('heal')
+        }
       }
       if (lastGesture !== sim.gestureEnd && ['scratch', 'cough'].includes(sim.gesture))
         sound(sim.gesture)
@@ -1154,6 +1210,7 @@ function loop(ms) {
     }
     if (tab==='tissue' && !validLens(sim.regions[index],lens,lensKey)) {
       lens = 'field'
+      bookmark=null
       toast('Target cleared · returning to tissue')
       draw()
     }

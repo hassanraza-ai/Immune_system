@@ -99,3 +99,7 @@ Select **Nerves** or **Muscles** on the atlas and drag to inspect both sides. Fo
 Sami can visit family, work indoors, swim, practice with teammates and attend routine checkups. The life summary includes a visit record, relationships and recent environmental conditions. A vaccination can give delayed, target-specific memory. Switching to a location never causes an infection.
 
 New events include fungal rashes, intestinal parasites, autoimmune flares and abnormal cells. Check **Local signals** before committing groups. Sterile inflammation can need regulation, while abnormal cells respond to surveillance. A high alert alone does not identify a pathogen.
+
+### Audio and accessibility
+
+**Settings → Sound and alerts** controls effects, body sounds, the outdoor environment, optional adaptive music and the minimum incident level. The score starts at zero. Enable **Pattern and text cues** to add warning symbols and different line patterns. The expand button beside the layer selector collapses the map panels. Select a region to restore the controls.
