@@ -72,7 +72,9 @@ let mode,
   layer = 0,
   lapse = null,
   lens = 'field',
-  lensKey = null
+  lensKey = null,
+  tour = null,
+  dive = null
 const keySave = 'immune-continuous-v3'
 const slot = profile => profile === 0 ? keySave : keySave + '-' + profile
 function load(profile = prefs.profile) {
@@ -128,6 +130,7 @@ const settings = () =>
   small('settings', 'settings', 'Settings') +
   '</div>'
 function reset(target) {
+  tour = dive = null
   following = null
   dialog.close()
   modalBack = null
@@ -216,6 +219,7 @@ function options() {
 </div>${btn('profiles','map','Lifestyles · '+lifestyles[prefs.profile].name)}
  <privacy-settings></privacy-settings><p>Your simulation is saved on this browser. Time stops while the page is hidden or a menu is open.</p>
  ${document.fullscreenEnabled ? btn('full', 'full', 'Toggle fullscreen') : ''}
+ ${mode === 'live' ? btn('tour','eye','Cinematic observer')+btn('slow','play','Slow observation · ¼×') : ''}
  ${mode === 'live' ? btn('restart', 'reset', 'Start a new simulation') : ''}`,
   )
 }
@@ -357,6 +361,7 @@ function live(view = 'map', fresh = false) {
  <div class="actions">${small('help', 'book', 'How to play')}${small('settings', 'settings', 'Settings')}</div></div>
  <div class="timeline"><button id="summary" data-act="summary"></button><div id="clock"></div>
  <div id="times">${small('pause', 'pause', 'Pause simulation')}${[1, 5, 20].map((n) => btn('rate:' + n, null, n + '×')).join('')}</div></div>
+ <button data-act="endTour" id="endTour" hidden>Exit observer</button>
  <div id="stage"></div><div id="mapTools"></div><div id="wait"></div>
  <aside id="monitor"><section><div class="overline">Host monitor ${icon('pulse')}</div>
  <div id="person"></div>
@@ -436,7 +441,9 @@ const layers = [
   ['Oxygen','Whole-body oxygen delivery at the lungs, from 0 to 100. A dashed ring means below 45.'],
   ['Nutrients','Whole-body nutrient reserve at the intestine, from 0 to 100. A dashed ring means below 45.'],
   ['Temperature','Core temperature at the brain in °C. A dashed ring marks fever from 38 °C.'],
-  ['Hydration','Whole-body water reserve at the heart, from 0 to 100. A dashed ring means below 45.']
+  ['Hydration','Whole-body water reserve at the heart, from 0 to 100. A dashed ring means below 45.'],
+  ['Nerves','Gold lines trace selected nerve pathways from the spinal cord into the limbs. Branches are schematic.'],
+  ['Muscles','Red bundles with pale tendons show major muscle groups. Rotate to see the back and calves.']
 ]
 function selectLayer(n) {
   layer = n
@@ -524,7 +531,7 @@ function draw() {
   )
   set('#alert', `<i class="${mood}"></i>${levels[s.alert]} <span>Alert ${s.alert}</span>`)
   set('#summary', `<i class="${mood}"></i><span>${s.temp.toFixed(1)}°C · ${list.length} active</span>`)
-  set('#clock', `<span>Day ${day(s)}</span><b>${label(s.time)}</b>`)
+  set('#clock', `<span>Day ${day(s)}</span><b>${label(s.time)}${speed===.25?' · ¼×':''}</b>`)
   const pb = $('[data-act="pause"]')
   set('[data-act="pause"]', icon(paused ? 'play' : 'pause'))
   pb.setAttribute('aria-label', (pb.title = paused ? 'Resume simulation' : 'Pause simulation'))
@@ -641,10 +648,77 @@ function draw() {
         : 'Bloodstream · ' + a.name,
   )
 }
+function inspect(view, target) {
+  const move = () => {
+    if (mode !== 'live') return
+    switchView(view, target && sim.orders.includes(target) ? target : null)
+    world?.update(elapsed,0,sim,index,tab==='vessel',following,lens)
+  }
+  if (prefs.motion && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    document.startViewTransition(move)
+  else move()
+}
+function nextShot() {
+  const shot = tour.shot++ % 5
+  tour.next = elapsed + (shot===0 ? 6 : 9)
+  if (shot===0) {
+    index = priorities(sim)[0] ?? tour.index
+    if (areas[index].organ) index=4
+    switchView('map')
+    world.zoom(0)
+  } else if (shot===1) {
+    world.focus(6)
+  } else if (shot===2) {
+    const order = sim.orders.find(o=>o.to===index && o.arrive>sim.time) || sim.orders.find(o=>o.to===index)
+    inspect(order && order.arrive>sim.time ? 'vessel' : 'tissue',order)
+  } else if (shot===3) {
+    switchView('tissue')
+    const r = sim.regions[index]
+    lensKey=r.key
+    lens=validLens(r,'pathogen',lensKey)?'pathogen':'resident'
+  } else inspect('life')
+}
+function stopTour(restore) {
+  const old = tour
+  tour=null
+  $('#endTour').hidden=true
+  ui.classList.remove('wide')
+  if (!restore) return
+  index=old.index
+  const target=sim.orders.includes(old.follow)?old.follow:null
+  switchView(target && old.tab==='vessel' && sim.time>=target.arrive ? 'tissue' : old.tab,target)
+  lens=old.lens
+  lensKey=old.key
+  paused=old.paused
+  speed=old.speed
+  ambience(!paused)
+}
 function action(act) {
   const [key, arg] = act.split(':'),
     n = Number(arg)
+  if (dive && !['pause','rate'].includes(key)) dive=null
+  if (tour && !['pause','rate','endTour','audio'].includes(key)) stopTour(false)
   switch (key) {
+    case 'tour':
+      dialog.close()
+      tour = { index, tab, lens, key:lensKey, follow:following, shot:0, paused, speed }
+      paused=false
+      speed=1
+      ambience(true)
+      ui.classList.remove('open')
+      ui.classList.add('wide')
+      $('#endTour').hidden=false
+      nextShot()
+      break
+    case 'endTour':
+      if (tour) stopTour(true)
+      break
+    case 'slow':
+      dialog.close()
+      speed=.25
+      paused=false
+      ambience(true)
+      break
     case 'start':
       live()
       break
@@ -667,7 +741,10 @@ function action(act) {
     case 'view':
       dialog.close()
       ui.classList.remove('open', 'wide')
-      switchView(arg, arg === 'map' ? following : null)
+      if (arg==='tissue' && tab==='map' && !areas[index].organ && prefs.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        world.focus(8)
+        dive = performance.now()+380
+      } else inspect(arg, arg==='map' || (arg==='tissue' && following?.arrive<=sim.time) ? following : null)
       break
     case 'help':
       showGuide()
@@ -948,7 +1025,8 @@ document.addEventListener('keydown', (e) => {
       action('pause')
     }
     if (e.key === 'Escape') {
-      if (ui.classList.contains('open')) action('panel')
+      if (tour) action('endTour')
+      else if (ui.classList.contains('open')) action('panel')
       else options()
     }
     if ('1234'.includes(e.key)) action('send:' + (Number(e.key) - 1))
@@ -1035,6 +1113,11 @@ function loop(ms) {
         persist()
       }
     }
+    if (dive && ms>=dive) {
+      dive=null
+      inspect('tissue',following?.arrive<=sim.time ? following : null)
+    }
+    if (tour && delta && elapsed>=tour.next) nextShot()
     if (t - lastPaint > 0.2) {
       draw()
       lastPaint = t

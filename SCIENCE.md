@@ -71,3 +71,7 @@ Dendritic cells sample material and present antigens to T cells. Natural killer 
 Pollen can provoke an immune reaction without a pathogen. The simulation represents early mast cell activation and a delayed eosinophil response with two simplified scores. See the British Society for Immunology’s [Making Sense of Allergies](https://www.immunology.org/sites/default/files/2022-10/making-sense-of-allergies.pdf).
 
 The local policy buttons model competing priorities. Dendritic presentation, helper T activation and B cell expansion visualize stages of a shared recognition clock. The on-screen values, seasons, costs and recovery times are fictional. The controls are game mechanics and have no treatment meaning.
+
+### Atlas landmarks
+
+The nerve overlay uses an original branching diagram informed by [OpenStax, The Peripheral Nervous System](https://openstax.org/books/anatomy-and-physiology/pages/13-4-the-peripheral-nervous-system). Motor and sensory fibers are combined in schematic routes. Muscle bundles and their insertions are simplified geometric landmarks. Neither layer models conduction, force production or individual anatomical variation.

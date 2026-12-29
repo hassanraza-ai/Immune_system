@@ -25,7 +25,7 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 
 ### 2. Continuous map and zoom
 - [ ] Build a shared selection and camera transition from whole body to organ, tissue, cell and illustrative molecular binding. Keep selected region, orientation, simulation time and follow target when returning. Provide a reduced-motion path and touch controls.
-- [ ] Add independent layers for arterial and venous flow, lymph, nerves, organs, bones and marrow, muscles, infections, inflammation, oxygen, nutrients, immune populations, damage and temperature. Use legends with accessible patterns and units.
+- [x] Add independent layers for arterial and venous flow, lymph, nerves, organs, bones and marrow, muscles, infections, inflammation, oxygen, nutrients, immune populations, damage and temperature. Use legends with accessible patterns and units.
 - [x] Trace recruitment from origin through circulation into tissue with live arrivals. Ensure the same order can be located at each scale.
 
 ### 3. Autonomous immune populations
@@ -139,3 +139,10 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - Tissue cameras include a resident macrophage, a detected particle and a separate illustrative 3D view of matching antibody tips at a surface. Recognition gates the illustration. Clearance or replacement returns to overview. Drag angles survive view changes and the low-motion setting bypasses interpolation. The cell and particle are visual representatives of populations.
 - Two additional V8 checks cover resource readings and camera availability. Hosted tests exercise all new layers, follow a resident and render detection and binding on an isolated body. Verify the latest Game checks and Pages build for release status.
 - Still open for milestones 2 and 7 are a continuous whole-body to organ transition, muscle and nerve assets, richer tissue geometry and a cinematic observer. Check visuals and performance on real mobile devices. Continue the other open items above, including true production queues, vaccine and family history and immune subtypes.
+
+### Regional zoom, anatomical landmarks and observation
+
+- Milestones 2 and 7. Add original mirrored nerve and muscle geometry to the atlas. These are schematic landmarks with a separate legend for each of 17 layers. Resources remain systemic. The new overlay geometry loads on first use. Anatomy reference in SCIENCE.md.
+- Zoom up to 9×, approach the selected region before changing scale, preserve the return orientation and use instant camera cuts for reduced motion. The tissue scene is a separate model joined by a transition. The map now animates breathing and heartbeat. The vessel wall pulses, red cells deform and arriving groups arc out of the vessel.
+- Settings now offers a cinematic observer that follows the most active region through map, organ focus, recruitment, tissue and outdoor life. Exit restores the previous selection, camera mode, surviving target and speed. Slow observation runs at ¼×. Hosted checks cover observer entry and exit and selection of both new overlays.
+- The real-device visual review and microscopic-to-organ alignment still need checking. Next connect production allocation and the adaptive populations to the same replayable state.

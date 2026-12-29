@@ -1007,3 +1007,12 @@ dialog .groupCard[aria-pressed=true] {border-color:var(--cyan);background:#0e423
   #shell[data-view=tissue] #mapTools {gap:4px;max-width:calc(100vw - 12px)}
   #shell[data-view=tissue] #caption {max-width:44vw}
 }
+
+#shell #endTour {position:absolute;top:76px;left:50%;transform:translateX(-50%);color:var(--cyan);background:#02171ef5;z-index:10}
+#shell #endTour[hidden] {display:none}
+@media(max-width:950px) {#shell #endTour {top:126px}}
+@media(prefers-reduced-motion:no-preference) {
+  body.live #world {view-transition-name:anatomy}
+  ::view-transition-new(anatomy) {animation:focusIn .36s ease-out}
+  @keyframes focusIn {from {opacity:0;transform:scale(.87)} to {opacity:1;transform:scale(1)}}
+}

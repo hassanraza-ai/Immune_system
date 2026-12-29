@@ -162,8 +162,10 @@ function environment(scene, index) {
   const lining = new T.ShaderMaterial({
     uniforms: { tick: { value: 0 } },
     side: T.BackSide,
-    vertexShader: `varying vec2 tex;varying vec3 p;void main(){
-   tex=uv;p=(modelViewMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*vec4(p,1.);
+    vertexShader: `varying vec2 tex;varying vec3 p;uniform float tick;void main(){
+   tex=uv;
+   vec3 inflated=position+normal*.048*sin(18.*uv.x-tick*7.3);
+   p=(modelViewMatrix*vec4(inflated,1.)).xyz;gl_Position=projectionMatrix*vec4(p,1.);
   }`,
     fragmentShader: `varying vec2 tex;varying vec3 p;uniform float tick;
   void main(){
@@ -219,7 +221,9 @@ function environment(scene, index) {
       body.rotation.set(0.25 * Math.sin(x + i), i, 0.45 * Math.sin(i + t * 1.2))
       // Fade traffic around the optic so a single red cell cannot cover the lens.
       const near = Math.abs(x - lensX)
-      body.scale.setScalar(inside ? r * clamp((near - 0.72) / 0.86, 0, 1) : r)
+      const radius=inside ? r * clamp((near - .72) / .86,0,1) : r
+      const stretch=1+.18*Math.sin(x*.71-t*2+i)
+      body.scale.set(radius*stretch,radius/Math.sqrt(stretch),radius/Math.sqrt(stretch))
       body.updateMatrix()
       reds.setMatrixAt(i, body.matrix)
     })
@@ -432,7 +436,7 @@ export function microscope(el, prefs = {}) {
           key,
           type === 2 ? 0.41 : 0.59,
           r * Math.cos(a),
-          0.68 + 0.12 * Math.cos(a * 3),
+          .68 + .12 * Math.cos(a*3) + Math.sin(f*PI)*.79,
           3.5 + f * (r * Math.sin(a) - 4.8),
           t + n,
         )

@@ -89,3 +89,5 @@ Open **History → Life summary** for sleep, stress, training, response time at 
 Use the layer selector for Organs, Oxygen, Nutrients, Temperature and Hydration. The resource layers each show one shared reading near a related organ. The legend explains units and dashed warning rings.
 
 Open **Tissue → Tissue cameras** with the magnifier beside the caption. Follow a resident macrophage or inspect a detected pathogen. When recognition is complete, **Antibody binding** shows a magnified illustration of a matching surface. Drag to look around. **Exit** returns to the wider tissue view. A disappearing target returns you automatically. These models are representative, with sizes adjusted for visibility.
+
+Select **Nerves** or **Muscles** on the atlas and drag to inspect both sides. For a hands-free tour, choose **Settings → Cinematic observer**. Select **Exit observer** or press Escape to return. **Slow observation** runs at a quarter of the normal rate.

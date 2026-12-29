@@ -1,3 +1,4 @@
+import { landmarks } from './anatomy.js'
 import { resourcePin } from './lenses.js'
 import { trip } from './routes.js'
 import { T, V, renderer, mesh, ball, tube, dispose, flat } from './graphics.js'
@@ -282,6 +283,7 @@ export function createAtlas(el, report, prefs = {}) {
   scene.add(l)
   cam.position.z = 3
   const lymph = lymphatics(root)
+  let extra
   const traffic = paths.map(
     (path) =>
       path &&
@@ -334,6 +336,7 @@ export function createAtlas(el, report, prefs = {}) {
       else if (layer === 8 || layer === 9)
         alpha = name === (layer === 8 ? 'arteries' : 'veins') ? 1 : name === 'heart' ? .65 : opacity * .1
       else if (layer === 10) alpha = vessel || name === 'bones' ? opacity*.08 : .95
+      else if (layer === 15 || layer === 16) alpha = name === 'bones' ? .14 : .035
       else if (layer >= 11) {
         const highlight = [
           ['lung','airway','heart'], ['gut','liver'], ['brain'], ['kidneys','heart']
@@ -344,6 +347,11 @@ export function createAtlas(el, report, prefs = {}) {
       o.material.opacity = alpha
     }
     lymph.visible = layer === 2
+    if (!extra && layer >= 15) extra = landmarks(root)
+    if (extra) {
+      extra.nerves.visible = layer === 15
+      extra.muscles.visible = layer === 16
+    }
   }
   read()
     .then((data) => {
@@ -367,7 +375,7 @@ export function createAtlas(el, report, prefs = {}) {
     return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
   }
   function magnify(factor) {
-    targetZoom = T.MathUtils.clamp(targetZoom * factor, 1, 4)
+    targetZoom = T.MathUtils.clamp(targetZoom * factor, 1, 9)
   }
   listen('pointerdown', (e) => {
     if (pointers.size === 2 || (!pointers.size && e.target !== el)) return
@@ -400,7 +408,7 @@ export function createAtlas(el, report, prefs = {}) {
         targetZoom = 1
       }
     },
-    focus() { targetZoom = 3.5 },
+    focus(level = 4.5) { targetZoom = level },
     update(t, dt, s, index, vessel, tracking) {
       const b = el.getBoundingClientRect()
       if (!b.width || !b.height) return
@@ -428,6 +436,19 @@ export function createAtlas(el, report, prefs = {}) {
       })
       cam.updateProjectionMatrix()
       root.rotation.y = angle
+      if (!reduced) {
+        const pulse = Math.sin(t*(7.3+s.alert*.8))
+        const breath = Math.sin(t*(1.45+s.alert*.24))
+        for (const {name,o} of parts) {
+          if (name==='heart') {
+            const k=1+.025*pulse
+            o.scale.setScalar(k)
+            o.position.fromArray(heart).multiplyScalar(1-k)
+          } else if (name==='lung') {
+            o.scale.set(.06+.003*breath,.117+.004*breath,.077+.003*breath)
+          }
+        }
+      }
       const point = V()
       let count = 0
       function dot(p, r, color) {
