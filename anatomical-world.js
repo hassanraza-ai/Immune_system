@@ -182,6 +182,9 @@ export function anatomyWorld(scene){
   function add(name,g){
     const o=mesh(root,g,glaze(name))
     o.renderOrder=parts[name][2]
+    // Hide posterior vessels behind a solid organ. Keep the bronchial tree
+    // visible as a cutaway within the lung envelopes.
+    if(name==='airway')o.material.depthTest=false
     o.visible=false
     objects.push({o,name,id:parts[name][0]})
   }
@@ -217,6 +220,7 @@ export function anatomyWorld(scene){
       if(!o.visible)continue
       u.origin.value.set(...p)
       u.alpha.value=a
+      o.material.depthWrite=a>.88 && (id===3 || id===2 || id===1)
       u.cut.value=depth.peel/100
       u.span.value=width
       u.pulse.value=name==='arteries'?.29*beat:0

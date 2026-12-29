@@ -14,12 +14,13 @@ export const opening=w=>clamp((w||0)/48,0,1)*1.45
 const seed=k=>.5+.5*Math.sin(k*72.74+Math.cos(k*8.4)*5)
 const front=x=>.24*Math.cos(x*.96)+.16*Math.cos(x*2.3)
 const bed=x=>.15*Math.sin(x*1.2)+.052*Math.cos(x*3.68)
-export function sectionLabels(i,depth){
+export function sectionLabels(i,depth,span=1){
   const [x,z]=sectionPoint(i)
   const y=floorY(x,z)+.28
   const h=i===4?.46:i===5?1.95:1.1
   const labels=[]
   const pos=(k,u,rise,v)=>{
+    u*=span
     labels.push({text:sections[i][k],p:[x+u,z+front(u)+v],y:y+bed(u)+rise})
   }
   if(depth.amount[0]&&depth.peel<.6)pos(0,1.24,1+h,-.4)

@@ -43,7 +43,7 @@ export function createWorld(stage,prefs,api){
   },()=>{
     api.manual()
     api.territory()
-    nav.fly(sectionPoint(api.index()),8.8*nav.scale())
+    nav.fly(sectionPoint(api.index()),Math.min(18,8.8*nav.scale()))
   })
   function update(elapsed,delta,s,index,vessel,following,lens){
     current=index

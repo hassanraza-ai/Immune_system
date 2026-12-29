@@ -51,3 +51,7 @@ The body mesh, bones, organ and vessel geometry now share the field camera. The 
 ### Build nine live tissue sections with cutaways and layer tests
 
 Added inspectable tissue sections for all nine combat regions, tied to the existing wound and inflammation state. Section visibility follows the peel control without changing the save or camera identity. Added tests for all twelve packed structures, lung shape, section placement, rendering without simulation mutation, desktop and touch controls, and a failed anatomy download.
+
+### Refine branching airways, layer transitions and section labels
+
+The lungs now have tapered bronchi, breathing air sacs and a fine capillary pattern controlled by the blood vessel layer. Terrain landmarks fade with the layers. Section labels adapt to phone framing. The guide covers the controls, model credits and compressed scale. Run [52527726241](https://github.com/hassanraza-ai/Immune_system/actions/runs/52527726241) passed 99 tests plus desktop, touch and missing-asset checks on the preceding revision. Added a further test of two-sided airway geometry and capillary fading. Publish only after the complete run passes on this revision.

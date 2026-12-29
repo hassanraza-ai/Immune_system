@@ -14,6 +14,8 @@ The title artwork was generated for this project using OpenAI image generation. 
 
 Human Atlas converted the source meshes to meters with Y up, translated and simplified them, quantized normals, grouped structures by system and packed the geometry into binary chunks. For this game we selected and merged structures by system, centered the geometry in meters, further simplified it to about 200,000 triangles with `fast_simplification`, and quantized XYZ coordinates to 16 bits per axis.
 
+The playable world reprojects the same packed meshes onto the campaign map and uses their body outline for the minimap. The front-to-back dimension is compressed. The paired lung surfaces, small-airway branches, tissue sections and capillary patterns are original procedural illustrations. Their visual references include OpenStax *Anatomy and Physiology 2e*, [lung lobes and fissures](https://openstax.org/books/anatomy-and-physiology-2e/pages/22-2-the-lungs), [airways and alveoli](https://openstax.org/books/anatomy-and-physiology-2e/pages/22-1-organs-and-structures-of-the-respiratory-system) and [layers of the skin](https://openstax.org/books/anatomy-and-physiology-2e/pages/5-1-layers-of-the-skin). No textbook images are bundled.
+
 ## Decoders and texture support
 
 The following files come from [Three.js r175’s libraries](https://github.com/mrdoob/three.js/tree/r175/examples/jsm/libs). Their license texts follow.

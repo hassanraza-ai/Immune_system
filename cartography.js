@@ -190,7 +190,7 @@ export function cartography(stage,nav,api){
       c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
       c.beginPath();c.arc(x,y,state?5:3,0,Math.PI*2);c.fill()
     }
-    const labels=section?sectionLabels(site,depth):[]
+    const labels=section?sectionLabels(site,depth,clamp(.14*d*w/h,.32,1)):[]
     tags.forEach((tag,j)=>{
       const item=labels[j]
       tag.hidden=!item
@@ -198,8 +198,9 @@ export function cartography(stage,nav,api){
       const [x,y]=nav.project(item.p,item.y)
       if(x<0||x>w||y<0||y>h){tag.hidden=true;return}
       const right=x>w/2
-      const u=w/2+(right?1:-1)*Math.min(w*.31,202)
+      let u=w/2+(right?1:-1)*Math.min(w*.31,202)
       let v=clamp(y+(j<2?-90:86),low+35,high-78)
+      if(w<700 && u>w-150 && v<innerHeight*.18+229)u=Math.max(67,w-164)
       for(const [a,b] of occupied)if(Math.abs(a-u)<142&&Math.abs(b-v)<29)v=b+32
       occupied.push([u,v])
       if(tag.textContent!==item.text)tag.textContent=item.text

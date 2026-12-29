@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { initialDepth,emphasis,toWorld,strata } from '../depth.js'
+import { airways } from '../airways.js'
 import { unpack,lung } from '../anatomical-world.js'
 import { sections,sectionPoint,opening,histology } from '../histology.js'
 import { T,dispose } from '../graphics.js'
@@ -37,6 +38,34 @@ test('the two lung surfaces have different outlines and face outwards',()=>{
   const edge=33*48+24
   assert.ok(left.attributes.position.getX(edge)>Math.abs(right.attributes.position.getX(edge))+4)
 })
+test('terminal airways reach both lungs and capillary visibility is independent',()=>{
+  const root=new T.Group(),animate=airways(root)
+  const tree=root.children.find(o=>!o.isInstancedMesh)
+  const sacs=root.children.find(o=>o.isInstancedMesh)
+  const g=tree.geometry
+  assert.ok(g.index.array.every(j=>j<g.attributes.position.count))
+  assert.ok(g.attributes.normal.array.every(Number.isFinite))
+  const matrix=new T.Matrix4(),sides=new Set()
+  for(let i=0;i<sacs.count;i++){
+    sacs.getMatrixAt(i,matrix)
+    assert.ok(matrix.elements.every(Number.isFinite))
+    sides.add(Math.sign(matrix.elements[12]))
+  }
+  assert.deepEqual(sides,new Set([-1,1]))
+  const amount=emphasis(initialDepth(),0)
+  amount[4]=0
+  animate(3,amount,.25)
+  assert.equal(sacs.material.uniforms.flow.value,0)
+  assert.equal(tree.material.opacity,.75)
+  assert.equal(sacs.material.uniforms.opacity.value,.75)
+  amount[4]=1
+  animate(4,amount,1)
+  assert.equal(sacs.material.uniforms.flow.value,1)
+  assert.equal(sacs.material.uniforms.opacity.value,0)
+  assert.equal(tree.material.opacity,0)
+  dispose(root)
+})
+
 test('all nine sections can be peeled, hidden, repaired and released without changing biology',()=>{
   const s=create(24,false),before=structuredClone(s)
   const root=new T.Group(),update=histology(root)

@@ -5,7 +5,7 @@ export const strata=[
   ['blood','Blood vessels','#ff645b'],['lymph','Lymphatics','#6ce7bb'],
   ['nerves','Nerves','#ffd366']
 ]
-export const defaults=[44,14,36,100,92,86,0]
+export const defaults=[30,9,35,100,70,53,0]
 export const initialDepth=()=>({amounts:[...defaults],peel:30})
 export function validDepth(p){
   return Array.isArray(p?.amounts) && p.amounts.length===strata.length &&

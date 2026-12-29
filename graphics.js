@@ -341,18 +341,17 @@ function grain() {
   tex.needsUpdate = true
   return tex
 }
-export function membrane(c, style = 0) {
+export function membrane(c, style = 0, fade) {
   const color = new T.Color(c)
-  return shared(
-    'mem' + color.getHex() + ':' + style,
-    () =>
+  const create = () =>
       new T.ShaderMaterial({
-        transparent:style===2,
+        transparent:style===2 || !!fade,
         depthWrite:style!==2,
         uniforms: {
           pigment: { value: color },
           grain: { value: shared('grain', grain) },
           style: { value: style },
+          fade: fade || { value: 1 },
         },
         vertexShader: `
   varying vec3 n;varying vec3 v; varying vec3 w;varying vec2 st;varying float ao;
@@ -370,7 +369,7 @@ export function membrane(c, style = 0) {
   }`,
         fragmentShader: `
   varying vec3 n;varying vec3 v;varying vec3 w;varying vec2 st;varying float ao;
-  uniform vec3 pigment;uniform sampler2D grain;uniform float style;
+  uniform vec3 pigment;uniform sampler2D grain;uniform float style,fade;
   void main(){
    vec3 N=normalize(n);vec3 V=normalize(v);
    float grain1=texture2D(grain,st*vec2(3.,1.6)).r-.49;
@@ -391,9 +390,9 @@ export function membrane(c, style = 0) {
     color+=vec3(1.,.16,.083)*edge*(.38+.6*bounce)+gloss*vec3(.34,.17,.15);
    }
    color=mix(color,vec3(.007,.009,.025),smoothstep(27.,46.,length(v))*.68);
-   gl_FragColor=vec4(max(color,vec3(0.)),style>1.5 ? .62+.34*edge : 1.);
+   gl_FragColor=vec4(max(color,vec3(0.)),fade*(style>1.5 ? .62+.34*edge : 1.));
    #include <colorspace_fragment>
   }`,
-      }),
-  )
+      })
+  return fade ? create() : shared('mem' + color.getHex() + ':' + style, create)
 }

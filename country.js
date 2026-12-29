@@ -1,3 +1,4 @@
+import { airways } from './airways.js'
 import { histology } from './histology.js'
 import { T,V,mesh,mat,flat,tube,ball,ring,batch,sphere,membrane,erythrocyte,software } from './graphics.js'
 import { places,paths,branches,along,curve,margin,floorY,distance,clamp,tileKey,tileSize } from './geography.js'
@@ -142,7 +143,7 @@ function landscape(scene){
     const g=new T.Group()
     scene.add(g)
     land.push(g)
-    const lumps=[],spores=[]
+    const lumps=[],spores=[],fade={value:1}
     const mid=floorY(x,z)
     const dot=(a,b,w,h=w)=>lumps.push([...high(a,b,h*.41),w,h,w])
     const root=(pts,r,c)=>tube(g,pts.map(([u,v,h])=>high(x+u,z+v,h)),r,c,20)
@@ -153,23 +154,7 @@ function landscape(scene){
         if(margin(u,v)>.6)dot(u,v,.43+.24*hash(u,v),.5+.27*hash(v,u))
       }
     }else if(i===4){
-      // A bronchial tree forks above the channels into clusters of air sacs.
-      for(const s of [-1,1]){
-        const trunk=[[0,-107,.75],[1,-97,1.2],[s*8,-94,1.1],[s*17,-94,.8],[s*25,-88,.65]]
-        tube(g,trunk.map(([u,v,h])=>high(u,v,h)),.57,0xe49f80,32)
-        for(let j=0;j<14;j++){
-          const a=j*tau/14,u=s*(17+Math.cos(a)*10),v=-86+Math.sin(a)*9.3
-          if(margin(u,v)<1||distance([u,v],places[9])<5)continue
-          tube(g,[[s*17,-94],[s*17+(u-s*17)*.55,(v-94)*.5],[u,v]].map(([l,k])=>high(l,k,.37)),.135,0xe28d83,12)
-          const size=.79+hash(j,s)*.7
-          for(let k=0;k<9;k++){
-            const r=k<6?size*1.16:.63*size
-            const l=u+Math.cos(k*2.4)*r,w=v+Math.sin(k*2.4)*r
-            lumps.push([...high(l,w,(k<6?.49:1.39)*size),size*.78,size*.88,size*.78])
-            spores.push([...high(l-.2,w-.15,(k<6?1.27:2.17)*size),.14,.095,.15])
-          }
-        }
-      }
+      g.userData.animate=airways(g)
     }else if(i===5){
       for(let k=0;k<240;k++){
         const a=k*2.399,r=6+hash(k,1)*13,u=x+r*Math.cos(a),v=z+r*Math.sin(a)*.78
@@ -201,8 +186,29 @@ function landscape(scene){
         if(margin(u,v)>1 && (i>2||v>z-3||v<z-6.5))dot(u,v,i<3?.24:1.24,(i<3?1:1.7)+hash(j,4))
       }
     }
-    if(lumps.length)batch(g,sphere(software?7:11),membrane([0xb37a75,0x85c2cc,0xe78284,0xb9e4fc,0xcb7996,0xe09474,0xcf847b,0xc27b78,0x945272,0xd33b52,0xa85752,0xb16293,0xffaf63,0x5ed6ac,0xa4bcfc][i],0),lumps)
+    if(lumps.length)batch(g,sphere(software?7:11),membrane([0xb37a75,0x85c2cc,0xe78284,0xb9e4fc,0xcb7996,0xe09474,0xcf847b,0xc27b78,0x945272,0xd33b52,0xa85752,0xb16293,0xffaf63,0x5ed6ac,0xa4bcfc][i],0,fade),lumps)
     if(spores.length)batch(g,sphere(7),flat(i===12?0xffe6a1:0xc3f4ec),spores)
+    if(i===4)continue
+    // Shared materials are also used by units. Only terrain fades on zoom.
+    const materials=new Map()
+    g.traverse(o=>{
+      if(!o.material?.shared)return
+      const src=o.material
+      if(!materials.has(src)){
+        const m=src.clone()
+        m.transparent=true
+        materials.set(src,m)
+      }
+      o.material=materials.get(src)
+    })
+    const layer=i===13?5:i===12?2:3
+    g.userData.animate=(t,amount,blend)=>{
+      fade.value=amount[layer]*(1-blend)
+      for(const [src,m] of materials){
+        m.opacity=src.opacity*fade.value
+        m.depthWrite=src.depthWrite&&m.opacity>.6
+      }
+    }
   }
   return land
 }
@@ -279,7 +285,11 @@ export function country(scene){
     for(const {g,path} of channels){
       g.visible=d>130 || path.points.some(q=>distance(p,q)<d*1.35+9)
     }
-    land.forEach((g,i)=>{g.visible=amount[i===13?5:i===12?2:3]>0 && blend<.83 && distance(p,places[i])<d*1.5+(i===4?56:22)})
+    land.forEach((g,i)=>{
+      const strength=amount[i===13?5:i===12?2:3]
+      g.visible=strength>0 && blend<.99 && distance(p,places[i])<d*1.5+(i===4?56:22)
+      if(g.visible)g.userData.animate?.(t,amount,blend)
+    })
     red.emissive.setHex(layer===1||layer===8?0xaa1832:0x390618)
     blue.emissive.setHex(layer===9?0x1068b3:0x061d37)
     cool.color.setHex(layer===9?0x96ddff:0x63bbed)

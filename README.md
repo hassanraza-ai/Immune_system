@@ -6,6 +6,14 @@ Sami lives his own life. You direct the immune response. Follow him through a da
 
 See the [development roadmap and handoff](ROADMAP.md) for current progress, tests and remaining work.
 
+## Explore the layers
+
+Open **Layers** in the upper right. Drag **Peel back** to uncover structures, change each layer’s opacity, or press **Solo** to isolate it. Press Solo again to restore the combination. **Reset** restores the defaults. The separate map legend and overlays still show strategy information.
+
+Try **Overview → Layers → Organs → Solo** and zoom toward the lungs. Return to the full stack with **Reset**. Choose a combat location and use **Layers → Inspect tissue section** to fly to its lining. Zoom back, pan, or follow a group to leave the section. In a skin injury, the gap narrows as the wound heals. On a phone, close Layers to get the full map back.
+
+The seven controls cover barrier, muscle, skeleton, organs, blood vessels, lymphatics and nerves. The camera blends between the full anatomical meshes, regional terrain and enlarged tissues. The minimap uses the outer surface even with the barrier hidden. The [anatomy expansion plan](plan/continuous-world/08-depth.md) lists the changes and checks.
+
 ## Continuous body world
 
 [Seven development modules and release checks](plan/continuous-world/README.md)
@@ -56,9 +64,9 @@ Recruiting neutrophils or macrophages draws on a shared marrow reserve. Check th
 
 ## Models and simulation
 
-The external scene uses animated [tevy models](https://tevy.dev/models). The archived anatomy viewer uses geometry from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html), © The Database Center for Life Science, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [credits and adaptations](THIRD_PARTY.md) for all sources and licenses.
+The external scene uses animated [tevy models](https://tevy.dev/models). The continuous map and anatomical reference viewer use geometry from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html), © The Database Center for Life Science, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [credits and adaptations](THIRD_PARTY.md) for all sources and licenses.
 
-This is a learning game. The internal world uses original procedural geometry, compressed distances, schematic transport paths and enlarged cells. The old anatomical viewer is separate from gameplay. The body model has nine local sites and six support regions. Each local site tracks one pathogen type at a time. Cellular views visualize these regional values at enlarged scales. Event rates, travel times, resource costs, immune memory duration and severity are game parameters. Real immune signaling is distributed. The game cannot predict individual health or guide treatment.
+This is a learning game. The internal world combines selected anatomical meshes with procedural tissue, compressed depth, schematic transport paths and enlarged cells. The lung envelopes, spleen, muscle bundles, nerve paths, air sacs and sections are illustrative. The peel control changes visibility without changing injury, coverage or treatment. The actual clock continues unless paused. The body model has nine local sites and six support regions. Each local site tracks one pathogen type at a time. Cellular views visualize these regional values at enlarged scales. Event rates, travel times, resource costs, immune memory duration and severity are game parameters. Real immune signaling is distributed. The game cannot predict individual health or guide treatment.
 
 Read the [immune response notes](SCIENCE.md) and [guide to fever, fatigue and recovery](WORLD-SCIENCE.md) for the biology behind the simulation.
 
