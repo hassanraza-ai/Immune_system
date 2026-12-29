@@ -122,19 +122,43 @@ export function cartography(stage,nav,api){
     inset(s,intel)
     const w=innerWidth,h=innerHeight,d=nav.N.d,portrait=w<700
     const far=d>245
+    stage.parentNode.classList.toggle('overview',far)
     const whereText=d>410?'Whole body':distance(nav.view(),places[site])>14?'Near '+areas[site].name:districts[site]
     const title=whereText+'  ·  '+Math.max(1,Math.round(545/d))+'×'
     if(where.textContent!==title)where.textContent=title
     if(links.width!==w||links.height!==h){links.width=w;links.height=h}
     const c=links.getContext('2d')
     c.clearRect(0,0,w,h)
-    const low=portrait?145:68,high=h-(portrait?126:72)
+    const low=portrait?158:68,high=h-(portrait?126:72)
     const occupied=[]
+    // The moving symbol and remaining route use the same clock as combat.
+    for(const o of s.orders){
+      const now=s.time+s.fraction
+      if(now<o.depart || now>=o.until)continue
+      const point=nav.project(orderPoint(o,now))
+      if(o.arrive>now && (layer===1 || far)){
+        c.setLineDash([5,6]);c.strokeStyle='#adffbe';c.lineWidth=2
+        c.beginPath()
+        let pen=false
+        for(let j=0;j<=60;j++){
+          const [x,y]=nav.project(orderPoint(o,now+(o.arrive-now)*j/60))
+          if(x===-10000){pen=false;continue}
+          if(!pen)c.moveTo(x,y)
+          else c.lineTo(x,y)
+          pen=true
+        }
+        c.stroke();c.setLineDash([])
+      }
+      if(d>60){
+        c.fillStyle='#b6ff9a';c.strokeStyle='#00463d';c.lineWidth=2
+        c.beginPath();c.arc(...point,5,0,Math.PI*2);c.fill();c.stroke()
+      }
+    }
     const order=places.map((q,i)=>i).sort((a,b)=>nav.project(places[a])[1]-nav.project(places[b])[1])
     const prev=[low-26,low-26]
     for(const i of order){
       const el=pins[i],[x,y]=nav.project(places[i])
-      const show=x>5 && x<w-5 && y>low-36 && y<high+50 && (d>9 || !tracking && d>6)
+      const show=x>5 && x<w-5 && y>(far?50:low-36) && y<high+50 && (d>9 || !tracking && d>6)
       el.hidden=!show
       if(!show)continue
       const state=report(s,i),text=caption(s,i,layer,intel)

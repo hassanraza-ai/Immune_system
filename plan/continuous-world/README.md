@@ -6,8 +6,8 @@ Start with f744f873. The game belongs on one connected internal landscape. The h
 - [x] [Living terrain and infrastructure](02-terrain.md)
 - [x] [One camera across scales](03-camera.md)
 - [x] [Minimap and labels](04-navigation.md)
-- [ ] [Command in the field](05-command.md)
-- [ ] [Fog of war and living threats](06-intelligence.md)
+- [x] [Command in the field](05-command.md)
+- [x] [Fog of war and living threats](06-intelligence.md)
 - [ ] [Continuity and release](07-release.md)
 
 ## Acceptance journey
@@ -27,3 +27,7 @@ Rendered the lung basin and a close-up of an active flu front with software WebG
 ### Unify camera, minimap and field commands across the body
 
 The live game now opens in the lung basin. Wheel, pinch, drag, keys, follow and zoom shortcuts all address the same scene. The minimap projects the camera footprint and heading, moving forces and local alerts. Drop targets use the same coordinates as combat. Added browser checks for camera identity, touch travel and returning from Sami’s life. Full desktop and touch validation continues in the release module.
+
+### Show active transfers and test patrol coverage and hidden contacts
+
+Overlay moving groups and remaining travel on circulation and overview. Verified the lung-to-hand transfer and replay, partial detection, memory, surveillance and patrol coverage. Two identical timelines stayed equal over 1,800 simulated minutes with and without repeated observation. The first integrated playtest caught a toolbar hit area and overlap between labels and the inset on narrow screens. Adjusted both layouts and the outside-life return check.

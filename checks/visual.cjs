@@ -99,7 +99,7 @@ module.exports=async function visuals(browser) {
   await click('expand')
   await frame('life')
   await click('view:map')
-  await page.waitForSelector('#shell[data-view=map]')
+  await page.waitForSelector('#stage[data-scene]')
   await wait()
   await page.waitForFunction(()=>+document.querySelector('#stage').dataset.center.split(',')[2]<4)
   await click('view:map')

@@ -69,3 +69,11 @@
   #ui:not(.open) #shell[data-view=tissue] #battle:not([hidden]) {bottom:55px}
   #where {display:none}
 }
+#shell .topbar {position:relative;z-index:5}
+@media(max-width:699px){
+  #ui #shell.overview #navigator {left:8px;right:auto;top:auto;bottom:114px}
+  #shell.overview #mini {height:min(13vh,110px)}
+  #shell.overview #where {display:none}
+  #shell.overview #navigator button {font-size:9px;height:16px}
+  #ui.open #shell #mobilePanel {display:flex}
+}

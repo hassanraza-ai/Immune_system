@@ -278,3 +278,7 @@ Rendered the lung basin and a close-up of an active flu front with software WebG
 ### Unify camera, minimap and field commands across the body
 
 The live game now opens in the lung basin. Wheel, pinch, drag, keys, follow and zoom shortcuts all address the same scene. The minimap projects the camera footprint and heading, moving forces and local alerts. Drop targets use the same coordinates as combat. Added browser checks for camera identity, touch travel and returning from Sami’s life. Full desktop and touch validation continues in the release module.
+
+### Show active transfers and test patrol coverage and hidden contacts
+
+Overlay moving groups and remaining travel on circulation and overview. Verified the lung-to-hand transfer and replay, partial detection, memory, surveillance and patrol coverage. Two identical timelines stayed equal over 1,800 simulated minutes with and without repeated observation. The first integrated playtest caught a toolbar hit area and overlap between labels and the inset on narrow screens. Adjusted both layouts and the outside-life return check.
