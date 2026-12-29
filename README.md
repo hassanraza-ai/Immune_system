@@ -10,6 +10,14 @@ See the [development roadmap and handoff](ROADMAP.md) for current progress, test
 
 Select an active region to deploy cells. **Policy** changes the default tradeoff between clearance and repair. **Redirect** moves an arrived innate group to another tissue through the heart. Check the travel time and home front before committing. Click the energy, marrow and recovery gauges for reports. Advanced mode keeps detailed readings available. See [the strategy plan](plan/README.md).
 
+### Read the situation
+
+A **?** can mark an unresolved contact. Leave resident cells on watch or select **Investigate** to spend energy on faster evidence. Surveillance stays active until you change Local signals. Identifying a threat and preparing a matching defense have separate clocks.
+
+In **Tissue**, select an arrived cell or **All**. Draw a route or tap **Move** and a destination. Hold a breach, shield fragile tissue, bring two groups together to surround a threat, rally local patrols or withdraw a tired group. Each fighter represents a cohort. A transfer on the large map follows circulation through the heart.
+
+Tap the short caption in **Sami’s life** to see what he has been building and which plans he has returned to. Escalations can briefly focus an idle map. Any input takes over. Toggle the feature under Settings, or enable the optional pulse-synced music under Sound and alerts. Existing saves keep the host and history. Changes to simulation rules start a new replay window.
+
 ## Start watching
 
 Choose **Start simulation** to open the whole-body map. **Observe Sami** shows his daily routine. He walks, works, meets a friend, eats, rests and sleeps on his own. Time, health and activity influence what happens next. Exposure risk is independent of map coordinates. A scratch may heal without infection, microbes may be cleared during incubation, and several sites may need support at the same time.

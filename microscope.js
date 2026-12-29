@@ -361,6 +361,7 @@ export function microscope(el, prefs = {}) {
     unit.scale.setScalar(size)
   }
 
+  let rim
   function update(t, dt, sim, index, vessel, follow = null, lens = 'field') {
     const now = performance.now()
     const blend = !prefs.motion || !previousFrame ? 1 : 1 - Math.exp(-.009*(now-previousFrame))
@@ -372,8 +373,12 @@ export function microscope(el, prefs = {}) {
       current = index
       scene = new T.Scene()
       lights(scene)
+      rim=new T.DirectionalLight(0xff6652,0)
+      rim.position.set(-5,1,-3)
+      scene.add(rim)
       animate = environment(scene, region.site)
     }
+    rim.intensity=Math.min(2.6,(sim.alert>=3?1:0)+region.damage*.02+region.inflammation*.015)
     const transitX = o => -3.1 + 9 * (sim.time + sim.fraction - o.depart) / (o.arrive - o.depart)
     const lensX = follow && vessel ? transitX(follow) - 2.1 : -5 + .28 * Math.sin(t*.27)
     animate(t, vessel, region, lensX)

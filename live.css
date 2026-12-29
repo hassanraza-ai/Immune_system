@@ -1141,3 +1141,15 @@ dialog .cohort {display:flex;align-items:center;justify-content:space-between;ma
 #humanStory b {color:#97f4dc;font-size:12px}
 @media(max-width:950px){#ui:not(.open):not(.wide) #shell[data-view=life] #humanStory {bottom:130px}}
 @media(max-height:580px){#ui:not(.open):not(.wide) #shell[data-view=life] #humanStory {bottom:60px;font-size:12px;padding:6px}}
+
+#moment {position:absolute;z-index:4;top:calc(var(--bar) + 74px);left:50%;transform:translateX(-50%);pointer-events:none;
+  width:max-content;max-width:min(44%,440px);background:#061721ee;color:#acecfd;
+  text-align:center;font-weight:650;font-size:14px;line-height:1.35;padding:10px 16px;border-radius:6px;border-bottom:2px solid currentColor}
+#moment[data-kind=critical],#moment[data-kind=incident]{color:#ffb398}
+#moment[data-kind=recovery]{color:#76f0c1}
+#moment[data-kind=discovery]{color:#ddc0ff}
+#shell:is([data-alert="4"],[data-alert="5"])::after {
+  content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #df232139
+}
+@media(max-width:950px){#moment{top:calc(var(--bar) + 98px);max-width:92%;font-size:12px;padding:6px 10px}}
+@media(max-height:580px){#moment{top:95px;max-width:54%}}

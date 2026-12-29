@@ -306,7 +306,7 @@ export function createAtlas(el, report, prefs = {}) {
   const dots = new T.InstancedMesh(
     new T.SphereGeometry(1, 8, 6),
     new T.MeshBasicMaterial({ depthTest: false, depthWrite: false, transparent: true }),
-    256,
+    512,
   )
   dots.frustumCulled = false
   dots.renderOrder = 8
@@ -422,6 +422,7 @@ export function createAtlas(el, report, prefs = {}) {
       if (!b.width || !b.height) return
       // UI transitions use wall time so inspection also works while paused.
       const now = performance.now()
+      l.color.setHex(s.alert>=4 ? 0xff9986 : s.alert>=3 ? 0xffd3ba : 0xfffffb)
       const reduced = reducedMotion?.matches || prefs.motion === false
       const blend = reduced ? 1 : 1 - Math.exp(-0.016 * (now - lastFrame))
       lastFrame = now
@@ -494,6 +495,14 @@ export function createAtlas(el, report, prefs = {}) {
           const phase = (reduced ? 0 : t * 1.6) + (o.id ?? k) * 2.41
           p.x += 0.022 * Math.sin(phase)
           p.y += 0.022 * Math.cos(phase)
+        }
+        if(!reduced && at<o.arrive) {
+          for(let j=3;j>0;j--) {
+            const earlier=at-j*1.3
+            if(earlier<=o.depart)continue
+            const tail=trip(o,earlier)
+            dot(paths[tail.path].getPointAt(tail.position),.008-j*.0016,cells[o.type].color)
+          }
         }
         if (tracking === o) dot(p, .021, 0xffffff)
         dot(p, o.auto ? 0.008 : 0.013, cells[o.type].color)

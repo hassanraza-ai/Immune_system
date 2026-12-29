@@ -112,7 +112,7 @@ function texture(kind) {
       .021*Math.cos(tau*t*165)*(.65+.35*Math.cos(phase))+
       .015*Math.sin(tau*t*247.5)*(.5-.5*Math.cos(phase*2))
     if(kind==='tension') data[i]=(.031*Math.sin(tau*t*82.5)+.016*Math.sin(tau*t*117))*
-      (.64+.36*Math.sin(phase*12))
+      (.4+.6*Math.max(0,Math.cos(tau*(t-.08)))**4)
   }
   textures.set(kind,buffer)
   return buffer
@@ -140,13 +140,15 @@ function updateMix() {
     track.gain.gain.setTargetAtTime(levels[name],now,.16)
     if(track.pan)track.pan.pan.setTargetAtTime(name==='beat'?lateral:name==='flow'?-lateral*.46:0,now,.18)
     if(name==='outside')track.filter.frequency.setTargetAtTime(outside&&!sheltered?4900:470,now,.15)
-    if(name==='beat'||name==='breath')track.source.playbackRate.setTargetAtTime(name==='beat'?1.14+.108*alert:breathing,now,.2)
+    if(name==='beat'||name==='tension'||name==='breath')
+      track.source.playbackRate.setTargetAtTime(name==='breath'?breathing:1.14+.108*alert,now,.2)
   }
 }
 function syncBed() {
   if (enabled && active) {
     if (!wake() || bed) return
     bed={}
+    const start=context.currentTime+.04
     for(const name of ['beat','flow','breath','outside','pad','tension']) {
       const source=context.createBufferSource()
       source.buffer=name==='beat' ? (loop ??= makeLoop()) : texture(name)
@@ -158,7 +160,7 @@ function syncBed() {
       const pan=context.createStereoPanner?.()
       if(pan)gain.connect(pan).connect(master)
       else gain.connect(master)
-      source.start()
+      source.start(start)
       bed[name]={source,gain,filter,pan}
     }
     updateMix()

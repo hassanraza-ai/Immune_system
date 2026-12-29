@@ -1,3 +1,4 @@
+import { highlight, allowFocus } from './director.js'
 import { storyReport, caption } from './story.js'
 import { observed, known } from './scouting.js'
 import { controls } from './battle.js'
@@ -48,6 +49,7 @@ let prefs = {
   bodyVolume: 70,
   outdoor: 70,
   score: 0,
+  cinematic: true,
   minimumAlert: 0,
   contrast: false,
   alerts: true,
@@ -145,6 +147,8 @@ const settings = () =>
   small('settings', 'settings', 'Settings') +
   '</div>'
 function reset(target) {
+  stopFocus()
+  bannerUntil=0
   tour = dive = bookmark = null
   battle=null
   following = null
@@ -241,6 +245,7 @@ function options() {
  ${row('sound', 'Sound & ambience', 'On', 'Off')}
  ${row('advanced', 'Interface', 'Advanced', 'Standard')}
  ${row('alerts', 'Incident banners and chimes', 'On', 'Off')}
+ ${row('cinematic','Emergency focus and slow motion','On','Off')}
  ${row('motion', 'Map motion and particles', 'On', 'Off')}
  ${row('contrast','Pattern and text cues','High contrast','Standard')}
  ${row('quality', 'Render resolution', 'High', 'Standard')}
@@ -364,8 +369,10 @@ function showGuide() {
     'Running the body',
     `<p>Pick a flashing region or tap Respond. Choose a group to deploy. Open Policy for body-wide standing orders. Redirect moves a group that has already arrived. Tap the three resources for body details and History.</p><p>Sami lives independently. Open Local signals to choose surveillance, repair or regulation. Prioritize a site to give it first access to automatic recruitment. Reserves shows supply costs. Browse History for graphs and saved readings. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
  <p><b>Body map</b> shows the whole system. Drag to turn it, then zoom toward the selected region. Yellow marks exposure or repair. Red marks active infection. Moving lights trace the routes of your orders.</p>
+ <p><b>Unknown disturbance</b> · Tap Investigate to direct Surveillance here. It costs energy, gathers evidence three times faster and continues after identification. Switch back to Balance under Local signals when you’re done. Matching defenses have a separate preparation time.</p>
  <p><b>Tissue tactics</b> · Select an arrived cell or use All. Drag a route or tap Move and a destination. Get close to threats for stronger attacks. Hold limits growth and closes wounds. Shield protects tissue. Surround uses two or more groups and builds fatigue. Orders cost 2 energy per group. Withdraw ends duty. Rally costs 9 energy and 5 recovery for 80 minutes of chemical attraction.</p>
- <p><b>Tissue</b> shows local activity. <b>Vessel</b> follows circulation. <b>Sami’s life</b> shows his routine. Switching views keeps the same clock running.</p>
+ <p><b>Tissue</b> shows local activity. <b>Vessel</b> follows circulation. <b>Sami’s life</b> shows his routine. Tap his caption to open his diary. Switching views keeps the same clock running.</p>
+ <p>On an idle map, an emergency may briefly zoom in and slow time. Touch or press a key to take over. You can turn off emergency focus under Settings. Raise Adaptive music under Sound and alerts to hear the pulse.</p>
  <p>Use neutrophils against bacteria and macrophages for cleanup. Matching antibodies and killer T cells need time to develop. Select organs such as the marrow or brain to support the whole body.</p>
  <p>1× advances three simulated minutes per second. Press Space to pause. Press 1–4 to dispatch cells or Q for a local defense. Energy returns through rest and meals. Open the resource readings to see what limits recovery. On phones, tap the temperature.</p>
  <p>This is a simplified learning model. Routes, time scales and meters are illustrative.</p>
@@ -380,7 +387,7 @@ function live(view = 'map', fresh = false) {
   index = priorities(sim)[0] ?? 4
   speed = 1
   paused = false
-  elapsed = 0
+  elapsed = lastInput = 0
   lastPaint = -1
   layer = 0
   persist()
@@ -391,6 +398,7 @@ function live(view = 'map', fresh = false) {
  <div class="timeline"><button id="summary" data-act="summary"></button><div id="clock"></div>
  <div id="times">${small('pause', 'pause', 'Pause simulation')}${[1, 5, 20].map((n) => btn('rate:' + n, null, n + '×')).join('')}</div></div>
  <button data-act="endTour" id="endTour" hidden>Exit observer</button>
+ <aside id="moment" role="status" hidden></aside>
  <button id="humanStory" data-act="diary"></button>
  <section id="fieldHud" aria-label="Command">
   <button id="gauges" data-act="summary" aria-label="Body status and history"></button>
@@ -443,6 +451,7 @@ function markView(v) {
   for (const [id] of tabs) $('[data-act="view:' + id + '"]').classList.toggle('chosen', v === id)
 }
 function switchView(v, follow = null) {
+  stopFocus()
   battle?.clear()
   lens = 'field'
   following = follow
@@ -588,14 +597,14 @@ function draw() {
   set('#gauges',gauges(s))
   set('#situation',situation(s,list))
   set('#posture',icon('shield')+stances[s.stance||0][0]+' · Policy')
-  set('#troops',icon('pulse')+s.orders.length+' groups · Redirect')
+  set('#troops',icon('pulse')+s.orders.length+(s.orders.length===1?' group':' groups')+' · Redirect')
   $('#shell').dataset.alert=s.alert
   battle?.refresh(tab==='tissue'&&!following&&lens==='field'&&!tour&&!ui.classList.contains('open')&&!ui.classList.contains('wide'))
   const hot = r.load && !r.latent,
     illness = condition(r)
   const mood = s.alert >= 3 ? 'hot' : s.alert ? 'warn' : ''
   const onDuty = s.orders.filter((o) => o.to === index)
-  acoustics(tab,a.point[0],s)
+  acoustics(tab,areas[shot?.at ?? index].point[0],s)
   const sky = weather(s)
   if(tab==='life')set('#humanStory','<b>Sami · '+activity[s.routine]+' ↗</b><span>'+safe(caption(s))+'</span>')
   const current = [activity[s.routine], ...symptoms(s)].join(' · ')
@@ -1253,6 +1262,45 @@ function motes(t) {
     ctx.fill()
   }
 }
+let shot=null, lastInput=0, bannerUntil=0
+const held=new Set()
+function stopFocus() {
+  if(!shot)return
+  world?.restore?.(shot.pose)
+  shot=null
+  if($('#moment')) $('#moment').hidden=true
+}
+function interrupt() {
+  lastInput=elapsed
+  stopFocus()
+}
+document.addEventListener('pointerdown',e=>{held.add(e.pointerId);interrupt()},true)
+for(const name of ['pointerup','pointercancel'])document.addEventListener(name,e=>{held.delete(e.pointerId);interrupt()},true)
+for(const name of ['keydown','wheel'])document.addEventListener(name,interrupt,true)
+window.addEventListener('blur',()=>{held.clear();interrupt()})
+function present(event) {
+  const banner=$('#moment')
+  const pose=world?.pose?.()
+  if(!shot && allowFocus(event,prefs,{
+    view:tab, idle:elapsed-lastInput, zoom:pose?.zoom,
+    reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+    busy:tour||dive||following||held.size||battle?.tracing()||ui.matches('.open,.wide')||
+      dialog.open||paused||!$('#wait').hidden||layer!==0
+  })){
+    shot={pose,at:event.at,end:elapsed+3.2}
+    world.focus(3.2)
+  }
+  if(shot && event.type!=='critical' && event.type!=='recovery') return
+  if(shot && event.type==='recovery')stopFocus()
+  const place=areas[event.at]?.name
+  const title=event.type==='critical' ? event.text+' · '+levels[sim.alert] : event.text
+  banner.textContent=(place && !['incident','recovery'].includes(event.type)?place+' · ':'')+title+
+    (shot?' · Slow motion':'')
+  banner.dataset.kind=event.type
+  banner.hidden=false
+  bannerUntil=elapsed+(shot?3.2:2.5)
+  sound(event.cue)
+}
 let previous
 function loop(ms) {
   const t = ms * 0.001,
@@ -1283,26 +1331,16 @@ function loop(ms) {
     }
     const delta = paused || dialog.open || document.hidden ? 0 : dt
     if (delta) {
-      const lastDiscovery=sim.discovery
+      const before=sim.time
       const previousAlert=sim.alert
-      const event = sim.log[0],
-        lastGesture = sim.gestureEnd
-      progress(sim, delta * speed * 3)
-      if (lastDiscovery!==sim.discovery) toast(areas[sim.discovery.at].name+' · '+sim.discovery.text)
+      const lastGesture=sim.gestureEnd
+      progress(sim,delta * speed * 3 * (shot ? .22 : 1))
       elapsed += delta
-      if (prefs.alerts && Math.max(sim.alert,previousAlert)>=prefs.minimumAlert) {
-        if (sim.alert>previousAlert && sim.alert>=3) {
-          sound('fever')
-          toast('Alert '+sim.alert+' · '+levels[sim.alert])
-        } else if (sim.alert<previousAlert && previousAlert>=3) {
-          sound('heal')
-          toast('Easing · '+levels[sim.alert])
-        } else if (event !== sim.log[0]) {
-          if (sim.log[0]?.kind==='incident') {
-            sound('alarm')
-            toast(sim.log[0].text)
-          } else if (sim.log[0]?.kind==='clear') sound('heal')
-        }
+      if(shot && elapsed>=shot.end)stopFocus()
+      if(elapsed>=bannerUntil && !$('#moment').hidden)$('#moment').hidden=true
+      if(prefs.alerts && Math.max(sim.alert,previousAlert)>=prefs.minimumAlert) {
+        const event=highlight(sim,before,previousAlert)
+        if(event)present(event)
       }
       if (lastGesture !== sim.gestureEnd && ['scratch', 'cough'].includes(sim.gesture))
         sound(sim.gesture)
@@ -1337,7 +1375,7 @@ function loop(ms) {
       toast('Target cleared · returning to tissue')
       draw()
     }
-    if (!dialog.open) world?.update(elapsed, delta, sim, index, tab === 'vessel', following, lens)
+    if (!dialog.open) world?.update(elapsed, delta, sim, shot?.at ?? index, tab === 'vessel', following, lens)
     battle?.paint()
   } else world?.update(t, dt)
   requestAnimationFrame(loop)

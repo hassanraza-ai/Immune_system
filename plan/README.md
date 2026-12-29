@@ -9,7 +9,7 @@ Start from revision 63436f8. Replace repetitive monitoring with a cycle of notic
 - [x] [Take command at cell scale](03-tactics.md)
 - [x] [Make recognition a discovery](04-discovery.md)
 - [x] [Give Sami a life worth protecting](05-life.md)
-- [ ] [Let the player see and hear the consequences](06-cinema.md)
+- [x] [Let the player see and hear the consequences](06-cinema.md)
 
 ## Release discipline
 
@@ -38,3 +38,9 @@ All 21 discovery, observation and simulation checks passed together. The tests n
 Sami builds boats, trains with Noor and hopes to launch Juniper with his sister Lina. Workshop time, family visits and club practice drive the story. Fatigue and acute illness can interrupt an activity. His own schedule resumes the plan after recovery, around meals and sleep. The human camera opens a diary of up to 16 recent moments. No objectives or rewards gate the timeline.
 
 Ten story, lifestyle and replay tests passed, including a delayed shift after a save, a career change, the launch, and migration without losing age or contact history.
+
+### Cinematic response and integrated play
+
+The clock drives discovery, arrival, escalation and recovery cues. The idle map can focus an emergency for 3.2 seconds and temporarily run at 22% of the chosen rate. Interaction cancels the shot. Motion preferences, zoom, route drawing, following, other cameras and menus prevent takeover. The map traces each traveling group with a moving trail. Simulated tissue damage and inflammation tint the local lighting. The optional synthesized tension layer shares its start and playback rate with the heartbeat. Existing sound settings and the silent default for music are preserved.
+
+Nine new checks covering the last three modules passed in V8. Hosted Chrome rendered the four test scenes for review and passed the desktop and touch flows on the discovery revision. Software WebGL samples ranged from 2 to 8 fps. These are runner timings, with no measured hardware GPU or physical phone speed. All modules are implemented. The release gate is the complete simulation and browser suite on the integrated revision followed by a successful Pages build.
