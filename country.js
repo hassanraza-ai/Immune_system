@@ -1,3 +1,4 @@
+import { habitats } from './habitats.js'
 import { airways } from './airways.js'
 import { histology } from './histology.js'
 import { T,V,mesh,mat,flat,tube,ball,ring,batch,sphere,membrane,erythrocyte,software } from './graphics.js'
@@ -34,13 +35,13 @@ function ground(scene){
   geo.setIndex(indices)
   geo.computeVertexNormals()
   const material=new T.ShaderMaterial({
-    uniforms:{blend:{value:0},light:{value:1},focus:{value:V()},haze:{value:55},watch:{value:new Array(15).fill(1)},centers:{value:places.map(p=>new T.Vector2(...p))}},
+    uniforms:{clock:{value:0},blend:{value:0},light:{value:1},focus:{value:V()},haze:{value:55},watch:{value:new Array(15).fill(1)},centers:{value:places.map(p=>new T.Vector2(...p))}},
     vertexShader:`attribute vec3 pigment;attribute float shore;
       varying vec3 base; varying vec3 pos; varying float rim;
       void main(){pos=position;base=pigment*(.82+.54*dot(normal,normalize(vec3(-1.,.65,-1.))));rim=shore;
       gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);}`,
     fragmentShader:`varying vec3 base;varying vec3 pos;varying float rim;
-      uniform float blend,light,haze,watch[15];uniform vec2 centers[15];uniform vec3 focus;
+      uniform float clock,blend,light,haze,watch[15];uniform vec2 centers[15];uniform vec3 focus;
       vec2 rnd(vec2 p){vec3 h=fract(vec3(p.xyx)*vec3(.113,.127,.119));h+=dot(h,h.yzx+19.19);return fract((h.xx+h.yz)*h.zy);}
       void main(){
         if(rim<0.)discard;
@@ -58,6 +59,15 @@ function ground(scene){
         float cell=.56+.48*gap-.22*exp(-32.*d)+.33*offset.y;
         float veins=abs(sin(pos.x*1.2+.53*pos.z+sin(pos.z*.73)*2.2));
         vec3 color=base*mix(.93,cell,detail)+.028*vec3(.1,.85,1.)*pow(veins,20.);
+        // Surface relief, refracted light and soft contact shading.
+        vec2 xy=pos.xz;
+        float relief=gap*.13-.02*exp(-12.*d);
+        vec3 normal=normalize(vec3(dFdx(relief),dFdy(relief),.04+fwidth(xy.x)+fwidth(xy.y)));
+        float glint=pow(max(0.,dot(normal,normalize(vec3(.34,.52,.78)))),12.);
+        float wave=.5+.5*sin(1.3*xy.x+sin(xy.y*.92+clock*.42)+.82*xy.y+clock*.21);
+        float fibres=sin(19.*xy.y+11.*xy.x+4.*sin(xy.x+xy.y*.94));
+        color*=1.+detail*(.13*wave+.17*normal.y-.075*fibres*(1.-smoothstep(17.,48.,haze)));
+        color+=detail*(vec3(.074,.095,.115)*glint+.09*base*pow(wave,10.));
         color+=vec3(.048,.16,.17)*exp(-rim*.75);
         float cover=.28;
         for(int i=0;i<15;i++)cover=max(cover,watch[i]*(1.-smoothstep(5.,27.,distance(pos.xz,centers[i]))));
@@ -216,7 +226,7 @@ function landscape(scene){
 export function country(scene){
   const local=new T.Group()
   scene.add(local)
-  const sections=histology(local)
+  const sections=histology(local),environment=habitats(local)
   const floor=ground(local),surface=relief(local),land=landscape(local),highlight=anatomy(local)
   const runs=[...paths,...branches],vessel=new T.Group(),motes=new T.Group()
   local.add(vessel,motes)
@@ -265,6 +275,8 @@ export function country(scene){
     const focus=sections(p,d,t,s,{amount,blend,peel})
     local.visible=blend<1
     if(!local.visible)return
+    environment(p,d,t,s,amount,blend,focus)
+    floor.clock.value=t
     floor.blend.value=blend
     highlight(layer)
     vessel.visible=layer!==10 && amount[4]>0 && focus<.98

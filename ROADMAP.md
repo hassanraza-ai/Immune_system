@@ -310,3 +310,7 @@ The lungs now have tapered bronchi, breathing air sacs and a fine capillary patt
 ### Add field orders, local tradeoffs and persistent incident records
 
 Modules 1, 5, 6, 7 and 9 now have a playable first pass. Tap a defender for radial orders, distribute groups with Sweep, tap a pocket to intercept, draw a Rank or Loop, spend recovery to Mend, or trade fatigue and tissue damage for Surge. Unopposed bacterial pockets can develop a film. Local surveillance affects abnormal growth. Life summary links back to recent defenses. New saves preserve incident records, and earlier hosts begin a rules 13 replay window. Seventeen focused tests passed, including a 1,200-minute two-site comparison. Rendering and integration checks follow.
+
+### Build living habitats, wound repair, graphics tiers and regional audio
+
+Modules 2, 4 and 8 add instanced habitats, refracted light on the tissue floor, a plug of platelets and fibrin across the breach, escaping red cells and collagen at the closed site. Four graphics tiers adjust resolution and particle density. Location and danger shape the mix of pulse, breathing and flow. Depth tests passed. The initial desktop playthrough also showed that the large alert ring and duplicated actions compete with the fight. Refine those with the animated cell pass.

@@ -20,10 +20,12 @@ export function init() {
   software =
     !!ext && /llvmpipe|SwiftShader|software/i.test(ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL))
 }
+export let tier=2
 export function resize(quality) {
-  const budget = software ? (quality ? 345000 : 190000) : quality ? 2400000 : 980000
+  tier=Number.isInteger(quality) && quality>=0 && quality<=3 ? quality : quality?2:1
+  const budget = (software?[132000,195000,345000,550000]:[500000,980000,2400000,4200000])[tier]
   renderer.setPixelRatio(
-    Math.min(devicePixelRatio, quality ? 1.7 : 1, Math.sqrt(budget / (innerWidth * innerHeight))),
+    Math.min(devicePixelRatio, [.8,1,1.7,2.25][tier], Math.sqrt(budget / (innerWidth * innerHeight))),
   )
   renderer.setSize(innerWidth, innerHeight, false)
 }

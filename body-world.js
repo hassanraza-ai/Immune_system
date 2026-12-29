@@ -55,7 +55,7 @@ export function createWorld(stage,prefs,api){
     if(!point && !nav.moving())api.locate(site,d/nav.scale(),distance(p,places[site]))
     // Paused terrain has no changing textures. Keep DOM commands responsive
     // while avoiding redraws of identical geometry on low-power devices.
-    const frame=[atlas.status,version,stage.dataset.center,innerWidth,innerHeight,renderer.getPixelRatio(),layer,index,lens,
+    const frame=[atlas.status,version,stage.dataset.center,prefs.tier,innerWidth,innerHeight,renderer.getPixelRatio(),layer,index,lens,
       s.time,s.fraction,t,s.energy,s.marrow,s.orders.length,s.directive?.site,s.directive?.mode,
       s.regions.map(r=>r.boost).join('/'),following?.id,document.querySelector('#mini').clientWidth].join('|')
     if(frame===lastFrame && !delta)return

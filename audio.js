@@ -119,7 +119,12 @@ function texture(kind) {
   return buffer
 }
 let currentView='map', lateral=0, alert=0, breathing=1, sheltered=false
-export function acoustics(view,x,s) {
+let heart=0,lung=0,breach=0
+export function acoustics(view,x,s,i,d=60) {
+  const near=view==='life'?0:Math.min(1,90/Math.max(1,d))
+  heart=i===9?near:0
+  lung=(i===4?1:i===1||i===2?.55:0)*near
+  breach=near*Math.min(1,(s.regions?.[i]?.wound||0)/24)
   currentView=view
   lateral=Math.max(-.82,Math.min(.82,(.033-x)*2.5))
   alert=s.alert
@@ -131,15 +136,17 @@ function updateMix() {
   const now=context.currentTime
   const outside=currentView==='life'
   const levels={
-    beat:volume('bodyVolume')*(outside?.16:1),
-    flow:volume('bodyVolume')*(currentView==='vessel'?1.75+alert*.14:outside?.12:.44),
-    breath:volume('bodyVolume')*(outside?1.25:.5),
+    beat:volume('bodyVolume')*(outside?.16:.74+heart*.88+alert*.065),
+    flow:volume('bodyVolume')*(currentView==='vessel'?1.75+alert*.14:outside?.12:.36+breach*.83+heart*.44),
+    breath:volume('bodyVolume')*(outside?1.25:.37+lung*1.28),
     outside:volume('outdoor')*(outside?(sheltered?.23:1):.11),
     pad:volume('score',0),tension:volume('score',0)*alert/5
   }
   for(const [name,track] of Object.entries(bed)) {
     track.gain.gain.setTargetAtTime(levels[name],now,.16)
     if(track.pan)track.pan.pan.setTargetAtTime(name==='beat'?lateral:name==='flow'?-lateral*.46:0,now,.18)
+    if(name==='flow')track.filter.frequency.setTargetAtTime(currentView==='vessel'?4800:750+breach*2300+heart*1200,now,.28)
+    if(name==='breath')track.filter.frequency.setTargetAtTime(outside?4600:960+lung*5100,now,.28)
     if(name==='outside')track.filter.frequency.setTargetAtTime(outside&&!sheltered?4900:470,now,.15)
     if(name==='beat'||name==='tension'||name==='breath')
       track.source.playbackRate.setTargetAtTime(name==='breath'?breathing:1.14+.108*alert,now,.2)
@@ -242,6 +249,15 @@ export function sound(name,pan=0) {
   }
 
   switch (name) {
+    case 'surge':
+      rustle(160,2200,.29,.21)
+      tone(84,290,.24,.16)
+      tone(163,49,.16,.14,.19)
+      break
+    case 'suture':
+      rustle(1950,290,.32,.15)
+      tone(470,135,.09,.055,.12)
+      break
     case 'crossing':
       rustle(240,1340,.42,.23)
       rustle(1450,370,.38,.13,.17)

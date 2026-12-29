@@ -65,6 +65,8 @@ let prefs = {
 try {
   Object.assign(prefs, JSON.parse(localStorage.getItem('immune-v1')))
 } catch {}
+const tiers=['Economy','Balanced','High','Ultra']
+if(!Number.isInteger(prefs.tier)||!tiers[prefs.tier])prefs.tier=prefs.quality?2:1
 if (!Number.isInteger(prefs.profile) || !lifestyles[prefs.profile]) prefs.profile = 0
 function save() {
   try {
@@ -173,7 +175,7 @@ function reset(target) {
   if (target !== 'home') {
     try {
       init()
-      resize(prefs.quality)
+      resize(prefs.tier)
     } catch (err) {
       console.error(err)
       home()
@@ -257,7 +259,7 @@ function options() {
  ${row('cinematic','Emergency and arrival slow motion','On','Off')}
  ${row('motion', 'Map motion and particles', 'On', 'Off')}
  ${row('contrast','Pattern and text cues','High contrast','Standard')}
- ${row('quality', 'Render resolution', 'High', 'Standard')}
+ <label class="mixer">Graphics<select id="graphicsTier">${tiers.map((name,i)=>'<option value="'+i+'" '+(prefs.tier===i?'selected':'')+'>'+name+'</option>').join('')}</select></label>
 </div>${btn('mixer','sound','Sound and alerts')}${btn('profiles','map','Lifestyles · '+lifestyles[prefs.profile].name)}
  <privacy-settings></privacy-settings><p>Your simulation is saved on this browser. Time stops while the page is hidden or a menu is open.</p>
  ${document.fullscreenEnabled ? btn('full', 'full', 'Toggle fullscreen') : ''}
@@ -458,7 +460,7 @@ function live(view = 'map', fresh = false) {
     sim:()=>sim, site:()=>index, world:()=>world, go:action, notify:toast, refresh:draw,
     order(p){
       const error=command(sim,'tactic',index,p)
-      if(!error){persist();sound('deploy')}
+      if(!error){persist();sound(p.kind==='surge'?'surge':p.kind==='mend'?'suture':'deploy')}
       toast(error || tactics[p.kind]+' · '+areas[index].name)
       return error
     }
@@ -567,6 +569,12 @@ function selectLayer(n) {
   $('#overlay').title = layers[n][1]
 }
 document.addEventListener('change', e => {
+  if(e.target.id==='graphicsTier'){
+    prefs.tier=Number(e.target.value)
+    prefs.quality=prefs.tier>=2
+    if(renderer)resize(prefs.tier)
+    save()
+  }
   if(e.target.id === 'overlay' && world?.country) selectLayer(Number(e.target.value))
 })
 dialog.addEventListener('input', e => {
@@ -663,7 +671,7 @@ function draw() {
     illness = condition(r)
   const mood = s.alert >= 3 ? 'hot' : s.alert ? 'warn' : ''
   const onDuty = s.orders.filter((o) => o.to === index)
-  acoustics(tab,areas[shot?.at ?? index].point[0],s)
+  acoustics(tab,areas[shot?.at ?? index].point[0],s,shot?.at??index,world?.pose?.().d)
   const sky = weather(s)
   if(tab==='life')set('#humanStory','<b>Sami, '+age(s)+' · '+activity[s.routine]+' ↗</b><span>'+safe(caption(s))+'</span>')
   const current = [activity[s.routine], ...symptoms(s)].join(' · ')
@@ -1251,7 +1259,7 @@ function action(act) {
           prefs.sound ? 'sound' : 'mute',
           prefs.sound ? 'Mute sound' : 'Enable sound',
         )
-      if (renderer) resize(prefs.quality)
+      if (renderer) resize(prefs.tier)
       if (key === 'pref') options()
       break
     }
@@ -1308,7 +1316,7 @@ function size() {
   dust.width = innerWidth
   dust.height = innerHeight
   if (renderer) {
-    resize(prefs.quality)
+    resize(prefs.tier)
   }
 }
 function motes(t) {

@@ -1,3 +1,4 @@
+import { woundBed } from './repair.js'
 import {T, V, batch, sphere, roughSphere, erythrocyte, dispose, software} from './graphics.js'
 import {worldPoint,distance,clamp,floorY} from './geography.js'
 
@@ -57,6 +58,7 @@ function section(i){
   const wave=u=>gut?Math.pow(.5+.5*Math.cos(u*3.4),1.8)*1.35:air?.24*Math.cos(u*2.6):0
   const base=u=>1.05+bed(u)+wave(u)
   const surface=u=>base(u)+(air?.2:nasal?.86:gut?.48:rowCount*.235)
+  const wound=skinSite||i===2?woundBed(g,surface(0)):null
   const cellColor=eye?0x84cbe9:air?0xef9d9a:gut?0xe69060:nasal?0x5cb5ae:0xda7774
   const n=Math.ceil(half/.17)
   for(let j=-n;j<=n;j++){
@@ -154,6 +156,7 @@ function section(i){
     damage.value=clamp((r.inflammation+r.damage)/80,0,1)
     const fade=1-clamp(blend*2,0,1)
     const alpha={outer:Math.sqrt(amount[0]),lining:Math.sqrt(amount[0]),bed:amount[3],blood:amount[4],lymph:amount[5]}
+    wound?.(r,t,fade*alpha.outer,fade*alpha.blood,cut.value,gap.value)
     for(const {kind,m,obj} of materials){
       m.opacity=fade*alpha[kind]
       obj.visible=m.opacity>.01
