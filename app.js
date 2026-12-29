@@ -370,7 +370,7 @@ function showGuide() {
     `<p>Pick a flashing region or tap Respond. Choose a group to deploy. Open Policy for body-wide standing orders. Redirect moves a group that has already arrived. Tap the three resources for body details and History.</p><p>Sami lives independently. Open Local signals to choose surveillance, repair or regulation. Prioritize a site to give it first access to automatic recruitment. Reserves shows supply costs. Browse History for graphs and saved readings. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
  <p><b>Body map</b> shows the whole system. Drag to turn it, then zoom toward the selected region. Yellow marks exposure or repair. Red marks active infection. Moving lights trace the routes of your orders.</p>
  <p><b>Unknown disturbance</b> · Tap Investigate to direct Surveillance here. It costs energy, gathers evidence three times faster and continues after identification. Switch back to Balance under Local signals when you’re done. Matching defenses have a separate preparation time.</p>
- <p><b>Tissue tactics</b> · Select an arrived cell or use All. Drag a route or tap Move and a destination. Get close to threats for stronger attacks. Hold limits growth and closes wounds. Shield protects tissue. Surround uses two or more groups and builds fatigue. Orders cost 2 energy per group. Withdraw ends duty. Rally costs 9 energy and 5 recovery for 80 minutes of chemical attraction.</p>
+ <p><b>Tissue tactics</b> · Tap a fighter, drag a box with Select or use All. Pursue follows moving targets. Line intercepts pressure across the tissue. Surround works once allies reach opposite sides. Drag a route or tap Move and a destination. Get close to threats for stronger attacks. Hold limits growth and closes wounds. Shield protects tissue. Surround uses two or more groups and builds fatigue. Orders cost 2 energy per group. Withdraw ends duty. Rally costs 9 energy and 5 recovery for 80 minutes of chemical attraction.</p>
  <p><b>Tissue</b> shows local activity. <b>Vessel</b> follows circulation. <b>Sami’s life</b> shows his routine. Tap his caption to open his diary. Switching views keeps the same clock running.</p>
  <p>On an idle map, an emergency may briefly zoom in and slow time. Touch or press a key to take over. You can turn off emergency focus under Settings. Raise Adaptive music under Sound and alerts to hear the pulse.</p>
  <p>Use neutrophils against bacteria and macrophages for cleanup. Matching antibodies and killer T cells need time to develop. Select organs such as the marrow or brain to support the whole body.</p>
@@ -839,7 +839,7 @@ function action(act) {
       selectLayer(1)
       battle.press('trace')
       break
-    case 'pick': case 'all': case 'move': case 'clear': case 'order': case 'cancelTrace':
+    case 'box': case 'pick': case 'all': case 'move': case 'clear': case 'order': case 'cancelTrace':
       battle.press(key,key==='pick'?n:arg)
       break
     case 'respond': {

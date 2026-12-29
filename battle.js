@@ -1,3 +1,4 @@
+import { pattern } from './skirmish.js'
 import { cells } from './data.js'
 import { tactics, fatigue } from './commanders.js'
 
@@ -8,11 +9,11 @@ export function controls(stage, api) {
   const ink=document.querySelector('#ink')
   const plot=document.querySelector('#plot')
   const selected=new Set()
-  let drawing=false, routing=false, stroke=null, panelKey='', home=-1
+  let boxing=false,drawing=false, routing=false, stroke=null, panelKey='', home=-1
   const ready=()=>api.sim().orders.filter(o=>o.to===api.site() && o.arrive<=api.sim().time)
   function clear(){
     selected.clear()
-    drawing=routing=false
+    boxing=drawing=routing=false
     stroke=null
     ink.innerHTML=''
     plot.hidden=true
@@ -40,7 +41,8 @@ export function controls(stage, api) {
       groups.forEach(o=>selected.add(o.id))
     }
     if(kind==='clear')clear()
-    if(kind==='move')drawing=!drawing
+    if(kind==='box'){boxing=!boxing;drawing=false}
+    if(kind==='move'){drawing=!drawing;boxing=false}
     if(kind==='order')send(value)
   }
   const button=(action,label,on=false)=>'<button data-act="'+action+'" aria-pressed="'+on+'">'+label+'</button>'
@@ -55,14 +57,14 @@ export function controls(stage, api) {
     const s=api.sim()
     const chips=groups.map(o=>button('pick:'+o.id,cells[o.type].name+' #'+o.id,selected.has(o.id)))
     const group=groups.find(o=>selected.has(o.id))
-    const status=drawing?'Drag a path on tissue or tap a position':group?
+    const status=boxing?'Drag a box around your cells':drawing?'Drag a path on tissue or tap a position':group?
       selected.size+' selected · '+(tactics[group.tactic]||'Patrol')+' · '+Math.round(Math.max(...groups.filter(o=>selected.has(o.id)).map(o=>fatigue(o,s.time))))+'% fatigue':
       groups.length?'Select a cell or drag it into position':'Call a patrol or send reinforcements'
-    const html='<div class="battleTitle">'+status+'</div><div class="battleRow">'+
-      (groups.length?chips.join('')+button('all','All'):'')+
+    const html='<div class="battleTitle">'+pattern(s.regions[home])+' · '+status+'</div><div class="battleRow">'+
+      (groups.length?chips.join('')+button('box','Select',boxing)+button('all','All'):'')+
       button('panel','Deploy')+button('order:rally',s.regions[home].rally>s.time?'Signal active':'Rally · 9 ⚡')+'</div>'+
       (group?'<div class="battleRow">'+button('move',drawing?'Cancel path':'Move',drawing)+
-        button('order:hold','Hold')+button('order:surround','Surround')+button('order:guard','Shield')+
+        button('order:hunt','Pursue')+button('order:line','Line')+button('order:hold','Hold')+button('order:surround','Surround')+button('order:guard','Shield')+
         button('order:auto','Patrol')+button('order:withdraw','Withdraw')+button('clear','×')+'</div>':'')
     if(panelKey!==html){
       panelKey=html
@@ -88,7 +90,10 @@ export function controls(stage, api) {
         }else html+=circle([pos[0],pos[1]-23],4)
       }
     }
-    if(stroke && stroke.screen.length)html+=line(stroke.screen)
+    if(stroke && stroke.screen.length){
+      const [x,y]=stroke.screen[0],[u,v]=stroke.screen.at(-1)
+      html+=boxing?line([[x,y],[u,y],[u,v],[x,v],[x,y]]):line(stroke.screen)
+    }
     if(ink.innerHTML!==html)ink.innerHTML=html
   }
   function point(e){return [Math.round(e.clientX),Math.round(e.clientY)]}
@@ -114,7 +119,7 @@ export function controls(stage, api) {
     if(stroke || !e.isPrimary || e.button!==0)return
     if(!routing && panel.hidden)return
     let group
-    if(!routing && !drawing) {
+    if(!routing && !drawing && !boxing) {
       let distance=35
       for(const o of ready()){
         const xy=api.world()?.screen?.(o)
@@ -142,6 +147,14 @@ export function controls(stage, api) {
       if(to<0||to>=9){api.notify('End on a tissue marker');return}
       clear()
       api.go('route:'+to)
+    }else if(boxing){
+      selected.clear()
+      const [x,y]=screen[0],[u,v]=screen.at(-1)
+      for(const o of ready()){
+        const p=api.world().screen(o)
+        if(p && (p[0]-x)*(p[0]-u)<=0 && (p[1]-y)*(p[1]-v)<=0)selected.add(o.id)
+      }
+      boxing=false
     }else if(unit && screen.length===1)press('pick',unit)
     else{
       if(unit && !selected.has(unit)){selected.clear();selected.add(unit)}

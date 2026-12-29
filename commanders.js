@@ -6,7 +6,7 @@ export const stances = [
   ['Preserve','Reduce collateral damage and spend recovery on repair. Clearance is slower.']
 ]
 export const tactics = {
-  auto:'Patrol', move:'Move', hold:'Hold', surround:'Surround', guard:'Shield', withdraw:'Withdraw',
+  auto:'Patrol', hunt:'Pursue', line:'Line', move:'Move', hold:'Hold', surround:'Surround', guard:'Shield', withdraw:'Withdraw',
   route:'Redirect', rally:'Rally'
 }
 export function standing(s,active) {
@@ -77,7 +77,8 @@ export function issue(s,site,p,areas,note){
     s.regions[site].standDown=s.time+45
   }else for(let k=0;k<groups.length;k++){
     const o=groups[k], angle=2*Math.PI*k/groups.length
-    const start=position(o,s.time)||[0,1]
+    const start=o.xy||position(o,s.time)||[0,1]
+    delete o.arc
     delete o.course
     o.tactic=kind
     o.issued=s.time
@@ -85,6 +86,8 @@ export function issue(s,site,p,areas,note){
     s.energy-=kind==='route'?4:2
     if(kind==='route'){
       o.strain=fatigue(o,s.time)+12
+      delete o.xy
+      delete o.contact
       o.from=site
       o.origin=site
       o.arrive=s.time+travel(s,areas,site,to)
@@ -94,21 +97,13 @@ export function issue(s,site,p,areas,note){
     }else{
       o.strain=(o.strain||0)+(kind==='surround'?15:6)
       const spread=(k-(groups.length-1)/2)*.8
+      if(kind==='surround')o.arc=angle
+      if(kind==='surround'||kind==='hunt')continue
       o.course=[start,...(kind==='move'?p.points.map(([x,z])=>[x+spread*.55,z]):
-        [kind==='surround'?[1.55*Math.cos(angle),-1.85+1.55*Math.sin(angle)]:
-        [spread,kind==='hold'?-3.95:.92]])]
+        [[spread,kind==='hold'?-3.95:kind==='line'?-1.1:.92]])]
     }
   }
-  note(s,tactics[kind]+' · '+where+(kind==='route'?' → '+areas[to].name:'')+' · '+groups.length+' groups',kind==='route'?to:site,'order')
+  note(s,tactics[kind]+' · '+where+(kind==='route'?' → '+areas[to].name:'')+' · '+groups.length+(groups.length===1?' group':' groups'),kind==='route'?to:site,'order')
   return ''
 }
 
-export function effectiveness(o,time){
-  if(!o.tactic||o.tactic==='auto')return 1
-  if(fatigue(o,time)>=85)return .62
-  if(o.tactic==='guard')return .55
-  if(o.tactic==='hold')return .85
-  if(o.tactic==='surround')return 1.56
-  const p=position(o,time)
-  return p ? Math.max(.4,1.68-.23*Math.hypot(p[0],p[1]+1.85)):1
-}

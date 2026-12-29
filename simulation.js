@@ -1,6 +1,7 @@
+import { fieldStep } from './skirmish.js'
 import { readyPlan, tired, postpone, storyStep } from './story.js'
 import { known, observed, investigate } from './scouting.js'
-import { effectiveness, fatigue, standing, issue } from './commanders.js'
+import { standing, issue } from './commanders.js'
 import { chooseActivity, communityStep } from './community.js'
 import { matching, recall, remember } from './adaptive.js'
 import { lifestyles, restoreLife, dailyRhythm, stride } from './lifestyle.js'
@@ -400,17 +401,8 @@ export function maneuver(s,i,payload) {
 function tissue(s, r, i, rest) {
   const signals = policyStep(s, i, germs[r.key]?.[1] === 'v')
   const boosted = r.boost > s.time
-  const units = [0, 0, 0, 0]
+  const {units,guard,wall}=fieldStep(s,r,i)
   const policy=standing(s,r.key || r.damage>1 || r.wound>1)
-  let guard=0, wall=0
-  for (const o of s.orders)
-    if (o.to === i && o.arrive <= s.time && (!o.target || o.target === r.key)) {
-      units[o.type] += (o.auto ? .11 : 1)*effectiveness(o,s.time)
-      if(o.tactic && fatigue(o,s.time)<85) {
-        if(o.tactic==='guard') guard++
-        if(o.tactic==='hold') wall++
-      }
-    }
   if(policy===1){
     s.energy=bound(s.energy-.063)
     s.recovery=bound(s.recovery-.032)
@@ -473,6 +465,10 @@ function tissue(s, r, i, rest) {
       }
       note(s, observed(r) + ' cleared from the ' + areas[i].name.toLowerCase() + '.', i, 'clear')
       r.load = 0
+      delete r.fronts
+      delete r.branches
+      delete r.splitAt
+      delete r.hiddenCells
       delete r.evidence
       r.key = null
       delete r.adaptive
@@ -486,7 +482,7 @@ function tissue(s, r, i, rest) {
   r.damage = bound(
     r.damage +
       (burden*.00155+Math.max(0,r.inflammation-55)*.00105)*(policy===2?.7:1)/(1+guard*1.3) -
-      (0.023 + m * 0.042) * repair,
+      (0.023 + Math.min(1,m) * 0.042 + guard*.026) * repair,
   )
   return burden
 }

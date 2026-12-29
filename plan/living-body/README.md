@@ -4,7 +4,7 @@ The host lives independently. Protect him from childhood through later life. The
 
 ## Modules in priority order
 
-- [ ] [Fight on actual ground](01-combat.md)
+- [x] [Fight on actual ground](01-combat.md)
 - [ ] [Read the whole body at a glance](02-territory.md)
 - [ ] [Delegate routine defense](03-autonomy.md)
 - [ ] [Give threats different behavior](04-threats.md)
@@ -19,3 +19,9 @@ The host lives independently. Protect him from childhood through later life. The
 In revision 47d90dfd, repeatedly using barrier support and dispatching neutrophils kept minimum health above 96 in 32 first-day runs. One move to a fixed location beat a surround in the two-front test. Recheck both before release. This is a stylized strategy game. Treat values and time scales as gameplay abstractions.
 
 Use one author, hassanraza-ai. Record implementation and verification in this index and [ROADMAP.md](../../ROADMAP.md). Publish the integrated revision only after the hosted tests pass. Keep the original [strategy plan](../README.md) as history.
+
+### Positions drive combat
+
+The same moving fronts now supply the microscope and hit tests. Responders approach targets, guard, pursue or form lines. Surround bonuses require real contact on opposing sides. Select groups by rectangle or individual tap. Three new cell models represent helper, plasma and regulatory activity. The camera follows the shared coordinates through vessel exit, strike and engulfment. Each actor still represents a population.
+
+Six tactical tests passed together including a center-versus-flank comparison, shield tradeoff, pursuit and deterministic replay. Rules version 8 replaces prior decision windows and retains the saved host.

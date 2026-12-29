@@ -1,5 +1,6 @@
 import { known } from './scouting.js'
 import { position } from './commanders.js'
+import { sitePoint } from './skirmish.js'
 import {
   T,
   renderer,
@@ -255,6 +256,7 @@ function environment(scene, index) {
 // All motion is sampled from the simulation clock, including paused frames.
 // Enlarged activity markers use different silhouettes as well as color.
 const sentinels = {
+  helper:[0x84d6fa,.86,7], regulatory:[0xad8ffa,.83,5], plasma:[0xffcb67,.95,12],
   mystery:[0xcaa7ff,.86,9],
   pollen: [0xffbf45, .52, 12],
   mast: [0xe290ff, .95, 19],
@@ -417,6 +419,9 @@ export function microscope(el, prefs = {}) {
       )
       if (region.key && region.prime>0 && region.presentation<25)
         actor('sentinel','dendritic',.55,2.45,.84,-2+region.presentation*.16,t*.32)
+      if(region.adaptive?.helper>18)actor('helper','helper',.54,1.2,.71,1.4,t*.36)
+      if(region.adaptive?.plasma>10)actor('plasma','plasma',.68,-1.8,.76,1.2,t*.25)
+      if(region.regulatory>13)actor('regulatory','regulatory',.53,.2,.68,1.55,t*.37)
       if (region.eosinophils>4)
         actor('eos','eosinophil',.61,1.42*Math.sin(t*.38),.66,-1.45+Math.cos(t*.36),t*.39)
       if (region.atypical>0)
@@ -429,28 +434,21 @@ export function microscope(el, prefs = {}) {
         actor('pollen'+j,'pollen',.53,-2.4+j*.84,.9+.2*Math.sin(j+t),-3+.5*Math.cos(j+t*.4),j+t*.45)
       for (let j=0;j<Math.ceil(region.wound/5);j++)
         actor('platelet'+j,'platelet',.29,Math.cos(j*2.4)*.65,.38+.07*Math.sin(t+j),-4.3+.57*Math.sin(j*2.4),j+t*.24)
-      for (let i = 0; region.key && i < region.load * 0.19; i++) {
-        const a = i * 2.4 + t * 0.08,
-          r = Math.sqrt(i) * 0.84
-        actor(
-          region.key + i,
-          region.key,
-          0.32 + 0.07 * Math.sin(i),
-          r * Math.cos(a) + 0.24 * Math.sin(t + i),
-          0.49 + 0.15 * Math.sin(t * 0.8 + i),
-          -1.85 + r * 0.8 * Math.sin(a),
-          i + t * 0.68,
-        )
-      }
-    }
-    if (
-      !vessel &&
-      region.key &&
-      !region.latent &&
-      ['rhino', 'adeno', 'noro', 'flu'].includes(region.key)
-    ) {
-      for (let j = 0; j < Math.ceil(region.load / 24); j++) {
-        actor('infected' + j, 'infected', 0.72, -2.4 + 1.35 * j, 0.24, -2.7 + Math.sin(j), t * 0.13 + j)
+      if(region.key){
+        const viral=['rhino','adeno','noro','flu'].includes(region.key)
+        let serial=0
+        for(const f of region.fronts || [{p:sitePoint(region),mass:region.load}]){
+          const [x,z]=f.p
+          const concealed=viral && region.hiddenCells && sim.directive?.site!==index
+          if(viral && !region.latent)actor('infected'+serial,'infected',.72,x,.25,z,t*.15)
+          const count=region.key==='parasite'||concealed?1:Math.max(1,Math.ceil(f.mass*.2))
+          for(let j=0;j<count;j++){
+            const angle=j*2.4+t*.06,rad=Math.sqrt(j)*.48
+            const scale=region.key==='parasite'?.82:concealed?.13:.34
+            actor(region.key+serial++,region.key,scale,x+rad*Math.cos(angle),
+              concealed?.39:.54+.1*Math.sin(j+t),z+rad*Math.sin(angle),angle)
+          }
+        }
       }
     }
     let n = 0
@@ -476,8 +474,15 @@ export function microscope(el, prefs = {}) {
           t + order.id,
         )
         const cell=actors.get(order)
-        const dest=position(order,sim.time+sim.fraction)
-        if(dest)cell.position.set(dest[0],.66,dest[1])
+        const dest=order.xy||position(order,sim.time+sim.fraction)
+        if(dest)cell.position.set(dest[0]*f,.66+Math.sin(f*PI)*.85,3.5+f*(dest[1]-3.5))
+        if(order.contact>=0 && order.impact && region.key && f===1){
+          const strike=prefs.motion?Math.pow(Math.max(0,Math.sin(t*4+order.id)),4):0
+          cell.position.x+=(order.impact[0]-cell.position.x)*strike*.58
+          cell.position.z+=(order.impact[1]-cell.position.z)*strike*.58
+          cell.scale.multiplyScalar(1+.18*strike)
+          if(strike>.25)actor('hit'+order.id,'platelet',strike*.23,order.impact[0],.96,order.impact[1],t)
+        }
         const squeeze=Math.sin(f*PI)
         cell.scale.x*=1-.35*squeeze
         cell.scale.z*=1+.46*squeeze
@@ -488,10 +493,10 @@ export function microscope(el, prefs = {}) {
     // the target. The shared simulation, never the renderer, clears the load.
     if(!vessel && region.key && !region.latent && region.load>0){
       const victim=actors.get(region.key+'0')
-      const hunter=sim.orders.find(o=>o.type===1 && o.arrive<=sim.time && o.to===index && !o.course)
+      const hunter=sim.orders.find(o=>o.type===1 && o.arrive<=sim.time && o.to===index && o.contact===0)
       const cell=actors.get(hunter||'resident')
       if(cell?.visible && victim?.visible){
-        const phase=(t*.23)%1
+        const phase=prefs.motion?(t*.23)%1:0
         const pull=clamp((phase-.08)*2.8,0,1)*(1-clamp((phase-.68)*3.5,0,1))
         cell.position.lerp(victim.position,pull*.85)
         cell.scale.multiplyScalar(1+.16*pull)

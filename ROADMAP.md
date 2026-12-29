@@ -226,3 +226,9 @@ Nine new checks covering the last three modules passed in V8. Hosted Chrome rend
 ## Living body overhaul
 
 [Second strategy playtest and nine development modules](plan/living-body/README.md) · baseline 47d90dfd. First address positional combat, then the map, autonomous defense, enemy behavior, balance, the world, relationships, lifetime and cinematics.
+
+### Positions drive combat
+
+The same moving fronts now supply the microscope and hit tests. Responders approach targets, guard, pursue or form lines. Surround bonuses require real contact on opposing sides. Select groups by rectangle or individual tap. Three new cell models represent helper, plasma and regulatory activity. The camera follows the shared coordinates through vessel exit, strike and engulfment. Each actor still represents a population.
+
+Six tactical tests passed together including a center-versus-flank comparison, shield tradeoff, pursuit and deterministic replay. Rules version 8 replaces prior decision windows and retains the saved host.
