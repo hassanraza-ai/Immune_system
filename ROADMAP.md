@@ -1,5 +1,9 @@
 # Immune System · development roadmap
 
+## Current work
+
+Continue the [strategy redesign](plan/README.md). Its six modules supersede the completed first-generation feature checklist below. Start with the first unfinished module and preserve the continuous simulation.
+
 ## Handoff
 
 The player directs immune priorities while Sami lives independently. Keep a single continuous simulation across every camera. A healthy body should be interesting to watch and usually able to manage itself. A player should understand what changed, what the body is trying to do, what intervention costs and what happened afterward.
@@ -184,3 +188,7 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - Revision a0a0809 passed all 63 Node tests and the motion, reduced-motion and touch Chrome checks. Pages run 52476982248 succeeded. Inspected winter clothing and verified that all 15 pins fit on the returned 390 × 844 map. Software WebGL on the hosted runner sampled 6, 3, 1 and 7 frames per second on the body, tissue, outdoor and phone scenes respectively. Short paused-camera samples are diagnostic, not consumer GPU benchmarks.
 - Restrict detailed tree meshes to the camera frustum and nearby areas. Distant canopies and trunks use two instanced batches per species. Hide outdoor geometry inside venues. Apply a lower pixel and background mesh budget on software WebGL. These edits leave host state, coordinates, event generation and time unchanged.
 - Save the four fixture renders as a seven-day Game checks artifact instead of embedding images in logs. Record actual WebGL calls and triangles, check non-blank renders, keyboard pause/resume and clock consistency across camera changes. Future releases should repeat the same checks and verify gh-pages against main. Physical-device profiling remains unverified.
+
+### Strategy redesign kickoff
+
+The previous release felt like administrative work. Committed a modular design covering the battlefield, scarce resources, direct tactics, discovery, Sami’s long-term life and cinematic feedback before implementation. Keep version 3 timelines and migrate new fields when loading.
