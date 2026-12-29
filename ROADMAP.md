@@ -222,3 +222,7 @@ Ten story, lifestyle and replay tests passed, including a delayed shift after a 
 The clock drives discovery, arrival, escalation and recovery cues. The idle map can focus an emergency for 3.2 seconds and temporarily run at 22% of the chosen rate. Interaction cancels the shot. Motion preferences, zoom, route drawing, following, other cameras and menus prevent takeover. The map traces each traveling group with a moving trail. Simulated tissue damage and inflammation tint the local lighting. The optional synthesized tension layer shares its start and playback rate with the heartbeat. Existing sound settings and the silent default for music are preserved.
 
 Nine new checks covering the last three modules passed in V8. Hosted Chrome rendered the four test scenes for review and passed the desktop and touch flows on the discovery revision. Software WebGL samples ranged from 2 to 8 fps. These are runner timings, with no measured hardware GPU or physical phone speed. All modules are implemented. The release gate is the complete simulation and browser suite on the integrated revision followed by a successful Pages build.
+
+## Living body overhaul
+
+[Second strategy playtest and nine development modules](plan/living-body/README.md) · baseline 47d90dfd. First address positional combat, then the map, autonomous defense, enemy behavior, balance, the world, relationships, lifetime and cinematics.
