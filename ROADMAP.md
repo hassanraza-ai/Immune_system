@@ -344,3 +344,7 @@ Version 7 implements the [five-part plan](plan/endless-watch.md). A ninth object
 Nine mission tests passed. A Chromium phone playthrough completed a patrol with Rapid response and a reserve pledge, earned 45 XP, then resumed with the same win. Desktop and emulated touch checks covered a contested lung, target navigation and Relief. Added automated browser coverage for the briefing and compact mode.
 
 In a controlled 120-minute comparison using seed 5127, a resting host began with a 30-point forearm opening and 42 load. Natural defenses ended with 47.6 load and 100 energy. Immediate barrier use closed the opening by minute 40 and ended with 42.0 load and 93.5 energy. An accelerated macrophage patrol ended with 36.0 load and 83.2 energy. These game outcomes illustrate the choice between closure, clearance and reserve. Publish the tested revision after the full browser suite passes.
+
+### Check route eligibility before confirmation and verify the deployed cohort
+
+All 118 local tests and the desktop run passed. The first hosted phone run timed out waiting for the follow camera after a transfer. The test selected the last matching cell from a random population and gave no transfer diagnostics. Both layouts now use a repeatable resting host and track the deployed cohort ID through arrival and transfer, asserting its destination and unchanged duty deadline. The route picker also explains ineligible transfers before confirmation. This leaves the actual transfer cost, capacity and travel rules intact.

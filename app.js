@@ -9,7 +9,7 @@ import { observed, known } from './scouting.js'
 import { defenseHistory } from './encounters.js'
 import { controls } from './battle.js'
 import { gauges, situation, forces, stanceCards, routeCard, crossing } from './field.js'
-import { stances, tactics } from './commanders.js'
+import { stances, tactics, detail } from './commanders.js'
 import { validLens, lensOptions } from './lenses.js'
 import { previewHTML, observeUntil } from './planning.js'
 import { age, lifestyles, restoreLife, lifeReport } from './lifestyle.js'
@@ -962,6 +962,11 @@ function action(act) {
     case 'route': {
       const o=sim.orders.find(x=>x.id===transferId)
       if(!o || n<0 || n>=9||n===o.to){toast('Choose another tissue');break}
+      const reason=detail(sim,o.to,{kind:'route',ids:[o.id],to:n},areas)
+      if(reason){
+        modal('Cannot redirect', '<p>'+areas[o.to].name+' → '+areas[n].name+' · '+reason+'</p>'+btn('forces','back','Choose another group')+btn('close','back','Cancel'))
+        break
+      }
       modal('Move this group?',crossing(sim,o,n)+btn('transfer:'+n,'play','Commit transfer')+btn('close','back','Cancel'))
       dialog.scrollTop=0
       break
