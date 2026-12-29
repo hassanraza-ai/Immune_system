@@ -21,7 +21,7 @@ export function highlight(s, before, previousAlert) {
   if(arrivals.length){
     const at=arrivals[0].to
     const count=arrivals.filter(o=>o.to===at).length
-    return {type:'arrival',at,text:count===1?'Group #'+arrivals[0].id+' arrived':count+' groups arrived',cue:'pulse'}
+    return {type:'arrival',at,count,text:count===1?'Group #'+arrivals[0].id+' arrived':count+' groups arrived',cue:'crossing'}
   }
   const incident=s.log.find(o=>o.time>before && o.kind==='incident')
   return incident ? {type:'incident',at:incident.at,text:incident.text,cue:'alarm'} : null
@@ -29,4 +29,18 @@ export function highlight(s, before, previousAlert) {
 export function allowFocus(event,settings,state) {
   return event?.type==='critical' && settings.cinematic && settings.motion &&
     !state.reduced && state.idle>8 && !state.busy && state.view==='map' && state.zoom===1
+}
+
+export function arrivalShot(event,settings,state) {
+  if(event?.type!=='arrival'||state.busy||state.reduced||!settings.motion||!settings.cinematic)return false
+  const watching=state.follow && state.follow.to===event.at && state.follow.arrive>state.before
+  return !!watching || (event.count>1 && state.idle>8 && state.view==='map' && state.zoom===1)
+}
+export function spatialCue(s,site,before){
+  const r=s.regions[site]
+  if(r.lastBreachClosed>before)return {name:'clearPocket',pan:0}
+  if(!r.key || r.latent || Math.floor(before/9)===Math.floor(s.time/9))return null
+  const group=s.orders.find(o=>o.to===site && o.contact>=0 && o.arrive<=s.time)
+  if(!group)return null
+  return {name:group.type===1?'engulf':'impact',pan:Math.max(-.92,Math.min(.92,(group.xy?.[0]||0)/4))}
 }

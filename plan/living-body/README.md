@@ -12,7 +12,7 @@ The host lives independently. Protect him from childhood through later life. The
 - [x] [Bring Sami and his surroundings to life](06-world.md)
 - [x] [Give ordinary days lasting consequences](07-relationships.md)
 - [x] [Let the body carry its history](08-lifetime.md)
-- [ ] [Let consequences be felt](09-cinema.md)
+- [x] [Let consequences be felt](09-cinema.md)
 
 ## Baseline and release
 
@@ -49,3 +49,9 @@ Fourteen lifestyle, community, diary and care relationship tests passed. A forme
 Growing up uses a fourth browser slot beginning at age ten. School, social time, stature, bedtime and reserve renewal change with age. The adult schedule begins at 18. In later life repair and reserve turnover slow. A deep injury records one scar on recovery and can affect later repair. The tissue view and region panel show this history. An optional birthday observation can continue through urgent care. Ordinary time lapse still stops for a severe event. Each year retains 365 simulated days. Old slots still begin at 26.
 
 Thirteen life, relationship, production and age checks passed together. The new Chrome flow opens the childhood save, starts and cancels birthday observation and returns to the original save. Life stages are stylized with scaled rig proportions and postural changes.
+
+### Arrival, impact and relief
+
+An idle map can briefly focus a wave of reinforcements. A followed group eases through vessel exit even at high speed. Input, reduced motion and the optional setting gate the effect. Tissue rings show whether each pocket is covered and a selected fighter’s line marks contact. Synchronized rush, engulfment and impact sounds use spatial panning. A soft light follows recovery and heart and flow levels follow alert state. The existing zero music default remains. Menus quiet the sound bed.
+
+All 13 targeted tactical, age, pressure and cue checks passed. The 96-day comparison across three strategies reproduced the same balance results after lifetime changes. Hosted Chrome passed both recruitment drags on the workshop revision. Reviewed desktop anatomy, tissue, workshop and phone shots, then moved the lumber away from the hand plane. The scenes are representative cutaways. The route follows actual game splines with decorative traffic and a camera transition between scales. Software WebGL timing is not a physical device benchmark. The release gate remains full hosted tests and Pages deployment.

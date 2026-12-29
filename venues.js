@@ -34,7 +34,7 @@ export function venues(scene) {
   for(const side of [-1,1]) for(const z of [.8,1.28])
     block(work,0x283944,side*1.05,.38,z,.09,.76,.09)
   for(let j=0;j<4;j++) {
-    block(work,0x643a26,.35,.91+j*.067,1.16,.9,.055,.16)
+    block(work,0x643a26,.84,.91+j*.047,1.19,.58,.042,.14)
     block(work,0x5f392c,0,.66+j*.69,-3.22,2.56,.08,.62)
     for(let k=-3;k<=3;k++)block(work,[0x2e5257,0xa14b2e,0xf0bf6a][(k+j+3)%3],k*.31,.89+j*.69,-3.23,.23,.37,.31)
   }

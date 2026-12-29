@@ -6,6 +6,14 @@ Sami lives his own life. You direct the immune response. Follow him through a da
 
 See the [development roadmap and handoff](ROADMAP.md) for current progress, tests and remaining work.
 
+## Living body update
+
+Drag **Neu** (neutrophil), **Mac** (macrophage), **Ab** (antibody) or **T** (killer T cell) onto a tissue or its name. Prices are in energy. The brighter outline on the body shows the contested area. Mint arcs show defenders. Zoom past 9× to move into a tissue scene.
+
+In **Tissue**, tap **Select** and draw a box. Coral rings show uncovered pockets and mint rings show contact. **Pursue** tracks a moving target. **Line** holds an interception line. **Surround** needs allies within range on opposite sides. The same positions govern the fight when you leave the view. An early barrier action can be spent once per contact. Save energy for later decisions.
+
+**Settings → Speed through quiet hours** accelerates an idle 1× body map to 20× until activity returns. Follow a traveling group for a brief arrival shot. Emergency and arrival slow motion can be disabled. Details and the repeatable balance comparison are in the [nine-module plan](plan/living-body/README.md).
+
 ## Take command
 
 Select an active region to deploy cells. **Policy** changes the default tradeoff between clearance and repair. **Redirect** moves an arrived innate group to another tissue through the heart. Check the travel time and home front before committing. Click the energy, marrow and recovery gauges for reports. Advanced mode keeps detailed readings available. See [the strategy plan](plan/README.md).
@@ -86,7 +94,7 @@ Replay covers up to eight intervals of six simulated hours. An interval closes e
 
 ### Follow different routines
 
-Open **Settings → Lifestyles** to switch between Pinewater, Trail club and Community hub. Sami chooses what to do. Trail club includes training walks, while Community hub has more social time and later nights. Each timeline has its own local save. Switching pauses the other timelines. The original save opens as Pinewater.
+Open **Settings → Lifestyles** to switch between Pinewater, Trail club, Community hub and Growing up. Growing up starts Sami at ten in his own save. School gives way to the boatyard at 18. Age affects recovery and reserve production. Deep injuries can leave scars. **Sami’s life → caption → Life summary → Time lapse → Observe to birthday** lets automatic defenses handle the year, including emergencies. Stop the observation at any time. Sami chooses what to do. Trail club includes training walks, while Community hub has more social time and later nights. Each timeline has its own local save. Switching pauses the other timelines. The original save opens as Pinewater.
 
 Open **History → Life summary** for sleep, stress, training, response time at alert level 2 or higher, care and deployments. Every 30 simulated days a summary joins the archive, up to 36 periods. Sami ages one year every 365 days. Ages, sleep quality, stress and their gameplay effects are illustrative.
 
@@ -119,6 +127,8 @@ New events include fungal rashes, intestinal parasites, autoimmune flares and ab
 The outdoor observer reflects exertion, discomfort, conversation, seasonal clothing and precipitation. Select Tissue, then return to the map to resume your previous framing. The 3D models are illustrative. A followed cell represents its cohort, and the cutaway scenes change scale without changing the timeline.
 
 ### Release checks
+
+Run `node checks/run-balance.mjs` for 32 seeded first days under each strategy and five responses to the same two-front case. These numbers are game comparisons. The 32 starts are a sample, and adaptive play spends a different number of orders.
 
 [Game checks](https://github.com/hassanraza-ai/Immune_system/actions/workflows/game-checks.yml) runs the simulation suite and local Chrome fixtures for each push to main. The scene-checks artifact keeps four synthetic test screenshots for seven days. No production save is read. Software WebGL uses a reduced detail budget. For smoother movement, enable browser hardware acceleration and try Standard render resolution.
 

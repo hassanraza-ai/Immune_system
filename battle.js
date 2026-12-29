@@ -58,7 +58,7 @@ export function controls(stage, api) {
     const chips=groups.map(o=>button('pick:'+o.id,cells[o.type].name+' #'+o.id,selected.has(o.id)))
     const group=groups.find(o=>selected.has(o.id))
     const status=boxing?'Drag a box around your cells':drawing?'Drag a path on tissue or tap a position':group?
-      selected.size+' selected · '+(tactics[group.tactic]||'Patrol')+' · '+Math.round(Math.max(...groups.filter(o=>selected.has(o.id)).map(o=>fatigue(o,s.time))))+'% fatigue':
+      selected.size+' selected · '+(tactics[group.tactic]||'Patrol')+(group.contact>=0 && s.regions[home].key?' · Contact':'')+' · '+Math.round(Math.max(...groups.filter(o=>selected.has(o.id)).map(o=>fatigue(o,s.time))))+'% fatigue':
       groups.length?'Select a cell or drag it into position':'Call a patrol or send reinforcements'
     const html='<div class="battleTitle">'+pattern(s.regions[home])+' · '+status+'</div><div class="battleRow">'+
       (groups.length?chips.join('')+button('box','Select',boxing)+button('all','All'):'')+
@@ -81,12 +81,23 @@ export function controls(stage, api) {
     let html=''
     const w=api.world()
     if(!panel.hidden && w?.screen){
+      const r=api.sim().regions[api.site()]
+      if(!r.latent)for(const f of r.fronts||[]){
+        const [x,y]=w.project(f.p)
+        if(!Number.isFinite(x+y))continue
+        const radius=Math.round(Math.max(18,Math.min(95,Math.hypot(...w.project([f.p[0]+1,f.p[1]]).map((v,i)=>v-[x,y][i])))))
+        html+='<ellipse class="front '+(f.pressure>.1?'engaged':'free')+'" cx="'+x+'" cy="'+(y+radius*.3)+'" rx="'+radius+'" ry="'+radius*.49+'"/>'
+      }
       for(const o of ready()) {
         const pos=w.screen(o)
         if(!pos)continue
         if(selected.has(o.id)) {
           if(o.course)html+=line(o.course.map(p=>w.project(p)))
           html+=circle(pos,26)+circle(pos,31)
+          if(o.contact>=0 && o.impact && r.key && !r.latent){
+            const [x,y]=w.project(o.impact)
+            html+='<path class="strike" d="M'+pos.join(' ')+' L'+x+' '+y+'"/>'
+          }
         }else html+=circle([pos[0],pos[1]-23],4)
       }
     }

@@ -38,7 +38,6 @@ module.exports=async function visuals(browser) {
     })
     assert.ok(stats.calls>0 && stats.triangles>0,'Missing scene geometry')
     console.log(name+' WebGL workload',stats)
-    console.log('FRAME_'+name+' '+small)
     const timing=await page.evaluate(async()=>{
       const samples=[]
       for(let i=0;i<8;i++) samples.push(await new Promise(ok=>requestAnimationFrame(ok)))

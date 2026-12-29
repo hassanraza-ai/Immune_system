@@ -12,6 +12,7 @@ let active = false
 const last = new Map()
 let noiseBuffer
 const intervals = {
+  impact:.6, engulf:.7, crossing:.48, clearPocket:.7,
   alarm: 0.8,
   hit: 0.075,
   step: 0.17,
@@ -131,7 +132,7 @@ function updateMix() {
   const outside=currentView==='life'
   const levels={
     beat:volume('bodyVolume')*(outside?.16:1),
-    flow:volume('bodyVolume')*(currentView==='vessel'?1.75:outside?.12:.44),
+    flow:volume('bodyVolume')*(currentView==='vessel'?1.75+alert*.14:outside?.12:.44),
     breath:volume('bodyVolume')*(outside?1.25:.5),
     outside:volume('outdoor')*(outside?(sheltered?.23:1):.11),
     pad:volume('score',0),tension:volume('score',0)*alert/5
@@ -184,13 +185,19 @@ export function setSound(value) {
   syncBed()
 }
 
-export function sound(name) {
+export function sound(name,pan=0) {
   if (!enabled || !wake()) return
   const now = context.currentTime
   const interval = intervals[name] ?? 0.035
   if (now - (last.get(name) ?? -Infinity) < interval) return
   last.set(name, now)
 
+  const spatial=context.createStereoPanner && pan ? context.createStereoPanner():null
+  if(spatial){
+    spatial.pan.value=Math.max(-1,Math.min(1,pan))
+    spatial.connect(effects)
+  }
+  const output=spatial||effects
   function tone(from, to, duration, level, delay = 0, wave = 'sine', attack = 0.006) {
     const start = now + delay
     const end = start + duration
@@ -202,7 +209,7 @@ export function sound(name) {
     env.gain.setValueAtTime(0, start)
     env.gain.linearRampToValueAtTime(level, start + attack)
     env.gain.exponentialRampToValueAtTime(0.0001, end)
-    osc.connect(env).connect(effects)
+    osc.connect(env).connect(output)
     osc.start(start)
     osc.stop(end)
   }
@@ -224,7 +231,7 @@ export function sound(name) {
     env.gain.setValueAtTime(0, start)
     env.gain.linearRampToValueAtTime(level, start + duration * 0.13)
     env.gain.exponentialRampToValueAtTime(0.0001, start + duration)
-    source.connect(filter).connect(env).connect(effects)
+    source.connect(filter).connect(env).connect(output)
     source.start(start, Math.random() * (noiseBuffer.duration - duration), duration)
   }
   function chord(notes, spacing, duration) {
@@ -235,6 +242,23 @@ export function sound(name) {
   }
 
   switch (name) {
+    case 'crossing':
+      rustle(240,1340,.42,.23)
+      rustle(1450,370,.38,.13,.17)
+      tone(115,53,.27,.095,.09)
+      break
+    case 'engulf':
+      rustle(580,155,.33,.125)
+      tone(315,72,.24,.062,.025)
+      break
+    case 'impact':
+      rustle(1200,270,.13,.1)
+      tone(180,65,.12,.06)
+      break
+    case 'clearPocket':
+      rustle(1160,2100,.29,.1)
+      tone(212,470,.34,.05,.06)
+      break
     case 'step':
       tone(115 + Math.random() * 18, 54, 0.14, 0.072)
       rustle(790, 280, 0.14, 0.11, 0.018)

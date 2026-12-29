@@ -372,10 +372,12 @@ export function microscope(el, prefs = {}) {
     unit.scale.setScalar(size)
   }
 
-  let rim
+  let rim,relief,previousAlert=0,reliefAt=-10
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   function update(t, dt, sim, index, vessel, follow = null, lens = 'field') {
     const now = performance.now()
-    const blend = !prefs.motion || !previousFrame ? 1 : 1 - Math.exp(-.009*(now-previousFrame))
+    const motion=prefs.motion && !reduced.matches
+    const blend = !motion || !previousFrame ? 1 : 1 - Math.exp(-.009*(now-previousFrame))
     previousFrame = now
     const local = sim.regions[index]
     const region = known(local) ? local : {...local,key:'mystery'}
@@ -386,9 +388,14 @@ export function microscope(el, prefs = {}) {
       lights(scene)
       rim=new T.DirectionalLight(0xff6652,0)
       rim.position.set(-5,1,-3)
-      scene.add(rim)
+      relief=new T.DirectionalLight(0x8cffe8,0)
+      relief.position.set(1,3,-3)
+      scene.add(rim,relief)
       animate = environment(scene, region.site)
     }
+    if(previousAlert>=3 && sim.alert<3)reliefAt=t
+    previousAlert=sim.alert
+    relief.intensity=motion?Math.max(0,1-(t-reliefAt)/2.5)*1.75:0
     rim.intensity=Math.min(2.6,(sim.alert>=3?1:0)+region.damage*.02+region.inflammation*.015)
     const transitX = o => -3.1 + 9 * (sim.time + sim.fraction - o.depart) / (o.arrive - o.depart)
     const lensX = follow && vessel ? transitX(follow) - 2.1 : -5 + .28 * Math.sin(t*.27)
@@ -402,7 +409,7 @@ export function microscope(el, prefs = {}) {
         if (binding) dispose(binding.scene)
         binding = bindingScene(region.key)
       }
-      const approach = prefs.motion ? Math.max(0, Math.cos(t*1.25)) : 0
+      const approach = motion ? Math.max(0, Math.cos(t*1.25)) : 0
       binding.antibody.position.y = .78*approach
       binding.antibody.rotation.y = .34*approach
       camera.position.setFromSphericalCoords(6.2/Math.min(1,camera.aspect),PI/2-.11-pitch*.5,yaw)
@@ -486,13 +493,13 @@ export function microscope(el, prefs = {}) {
         const dest=order.xy||position(order,sim.time+sim.fraction)
         if(dest)cell.position.set(dest[0]*f,.66+Math.sin(f*PI)*.85,3.5+f*(dest[1]-3.5))
         if(order.contact>=0 && order.impact && region.key && f===1){
-          const strike=prefs.motion?Math.pow(Math.max(0,Math.sin(t*4+order.id)),4):0
+          const strike=motion?Math.pow(Math.max(0,Math.sin(t*4+order.id)),4):0
           cell.position.x+=(order.impact[0]-cell.position.x)*strike*.58
           cell.position.z+=(order.impact[1]-cell.position.z)*strike*.58
           cell.scale.multiplyScalar(1+.18*strike)
           if(strike>.25)actor('hit'+order.id,'platelet',strike*.23,order.impact[0],.96,order.impact[1],t)
         }
-        const squeeze=Math.sin(f*PI)
+        const squeeze=motion?Math.sin(f*PI):0
         cell.scale.x*=1-.35*squeeze
         cell.scale.z*=1+.46*squeeze
       }
@@ -505,7 +512,7 @@ export function microscope(el, prefs = {}) {
       const hunter=sim.orders.find(o=>o.type===1 && o.arrive<=sim.time && o.to===index && o.contact===0)
       const cell=actors.get(hunter||'resident')
       if(cell?.visible && victim?.visible){
-        const phase=prefs.motion?(t*.23)%1:0
+        const phase=motion?(t*.23)%1:0
         const pull=clamp((phase-.08)*2.8,0,1)*(1-clamp((phase-.68)*3.5,0,1))
         cell.position.lerp(victim.position,pull*.85)
         cell.scale.multiplyScalar(1+.16*pull)
@@ -521,7 +528,7 @@ export function microscope(el, prefs = {}) {
       aim.lerp(point,blend)
       const distance = !close ? 13.4 : lens==='resident' ? 4.7 : 2.65
       range += (distance-range)*blend
-      const drift = prefs.motion && !close ? .045*Math.sin(t*.16) : 0
+      const drift = motion && !close ? .045*Math.sin(t*.16) : 0
       camera.position.setFromSphericalCoords(range/Math.max(.61,Math.min(1,camera.aspect)),
         PI/2-.56-pitch,yaw+drift)
       camera.position.add(aim)

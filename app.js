@@ -1,7 +1,7 @@
 import { pressureHint } from './pressure.js'
 import { runClock, quiet } from './pace.js'
 import { recruit } from './recruit.js'
-import { highlight, allowFocus } from './director.js'
+import { highlight, allowFocus, arrivalShot, spatialCue } from './director.js'
 import { storyReport, caption } from './story.js'
 import { observed, known } from './scouting.js'
 import { controls } from './battle.js'
@@ -207,7 +207,10 @@ function modal(title, content, back = null) {
   modalBack = back
   dialog.innerHTML =
     '<header><h2>' + title + '</h2>' + small('close', 'close', 'Close') + '</header>' + content
-  if (!dialog.open) dialog.showModal()
+  if (!dialog.open) {
+    dialog.showModal()
+    if(mode==='live')ambience(false)
+  }
 }
 function close() {
   if (lapse) {
@@ -250,7 +253,7 @@ function options() {
  ${row('advanced', 'Interface', 'Advanced', 'Standard')}
  ${row('alerts', 'Incident banners and chimes', 'On', 'Off')}
  ${row('quickDays','Speed through quiet hours','Auto','Off')}
- ${row('cinematic','Emergency focus and slow motion','On','Off')}
+ ${row('cinematic','Emergency and arrival slow motion','On','Off')}
  ${row('motion', 'Map motion and particles', 'On', 'Off')}
  ${row('contrast','Pattern and text cues','High contrast','Standard')}
  ${row('quality', 'Render resolution', 'High', 'Standard')}
@@ -375,7 +378,7 @@ function showGuide() {
     `<p>Drag a responder onto a tissue or its name. Its number shows energy cost. Alternatively pick a flashing region or tap Respond. Choose a group to deploy. Open Policy for body-wide standing orders. Redirect moves a group that has already arrived. Tap the three resources for body details and History.</p><p>Sami lives independently. Open Local signals to choose surveillance, repair or regulation. Prioritize a site to give it first access to automatic recruitment. Reserves shows supply costs. Browse History for graphs and saved readings. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
  <p><b>Body map</b> shows the whole system. Drag to turn it, then zoom toward the selected region. Yellow marks exposure or repair. Red marks active infection. Moving lights trace the routes of your orders. Green arcs mark defenders. Zoom beyond 9× to enter tissue. Under Settings, Speed through quiet hours runs at 20× on a quiet 1× map and returns to normal on contact.</p>
  <p><b>Unknown disturbance</b> · Tap Investigate to direct Surveillance here. It costs energy, gathers evidence three times faster and continues after identification. Switch back to Balance under Local signals when you’re done. Matching defenses have a separate preparation time.</p>
- <p><b>Tissue tactics</b> · Tap a fighter, drag a box with Select or use All. Pursue follows moving targets. Line intercepts pressure across the tissue. Surround works once allies reach opposite sides. Drag a route or tap Move and a destination. Get close to threats for stronger attacks. Hold limits growth and closes wounds. Shield protects tissue. Surround uses two or more groups and builds fatigue. Orders cost 2 energy per group. Withdraw ends duty. Rally costs 9 energy and 5 recovery for 80 minutes of chemical attraction.</p>
+ <p><b>Tissue tactics</b> · Coral rings show uncovered pockets. Mint rings show contact. Tap a fighter, drag a box with Select or use All. Pursue follows moving targets. Line intercepts pressure across the tissue. Surround works once allies reach opposite sides. Drag a route or tap Move and a destination. Get close to threats for stronger attacks. Hold limits growth and closes wounds. Shield protects tissue. Surround uses two or more groups and builds fatigue. Orders cost 2 energy per group. Withdraw ends duty. Rally costs 9 energy and 5 recovery for 80 minutes of chemical attraction.</p>
  <p><b>Tissue</b> shows local activity. <b>Vessel</b> follows circulation. <b>Sami’s life</b> shows his routine. Tap his caption to open his diary. Switching views keeps the same clock running.</p>
  <p>On an idle map, an emergency may briefly zoom in and slow time. Touch or press a key to take over. You can turn off emergency focus under Settings. Raise Adaptive music under Sound and alerts to hear the pulse.</p>
  <p>Use neutrophils against bacteria and macrophages for cleanup. Matching antibodies and killer T cells need time to develop. Select organs such as the marrow or brain to support the whole body.</p>
@@ -1234,6 +1237,9 @@ document.addEventListener('click', (e) => {
   if (b.dataset.act !== 'audio') sound('click')
   action(b.dataset.act)
 })
+dialog.addEventListener('close',()=>{
+  if(!dialog.open)ambience(mode==='live' && !paused && !document.hidden)
+})
 dialog.oncancel = (e) => {
   e.preventDefault()
   close()
@@ -1292,7 +1298,7 @@ let shot=null, lastInput=0, bannerUntil=0
 const held=new Set()
 function stopFocus() {
   if(!shot)return
-  world?.restore?.(shot.pose)
+  if(shot.pose)world?.restore?.(shot.pose)
   shot=null
   if($('#moment')) $('#moment').hidden=true
 }
@@ -1304,7 +1310,7 @@ document.addEventListener('pointerdown',e=>{held.add(e.pointerId);interrupt()},t
 for(const name of ['pointerup','pointercancel'])document.addEventListener(name,e=>{held.delete(e.pointerId);interrupt()},true)
 for(const name of ['keydown','wheel'])document.addEventListener(name,interrupt,true)
 window.addEventListener('blur',()=>{held.clear();interrupt()})
-function present(event) {
+function present(event,before) {
   const banner=$('#moment')
   const pose=world?.pose?.()
   if(!shot && allowFocus(event,prefs,{
@@ -1316,8 +1322,16 @@ function present(event) {
     shot={pose,at:event.at,end:elapsed+3.2}
     world.focus(3.2)
   }
+  if(!shot && arrivalShot(event,prefs,{
+    view:tab,idle:elapsed-lastInput,zoom:pose?.zoom,follow:following,before,
+    reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+    busy:tour||dive||held.size||battle?.tracing()||ui.matches('.open,.wide')||paused||dialog.open
+  })){
+    shot={at:event.at,end:elapsed+1.55,arrival:true}
+    if(tab==='map' && !following){shot.pose=pose;world.focus(2.3)}
+  }
   if(event.type==='incident' && sim.alert<2 && elapsed<bannerUntil)return
-  if(shot && event.type!=='critical' && event.type!=='recovery') return
+  if(shot && event.type!=='critical' && event.type!=='recovery' && !(event.type==='arrival' && shot.arrival))return
   if(shot && event.type==='recovery')stopFocus()
   const place=areas[event.at]?.name
   const title=event.type==='critical' ? event.text+' · '+levels[sim.alert] : event.text
@@ -1326,7 +1340,7 @@ function present(event) {
   banner.dataset.kind=event.type
   banner.hidden=false
   bannerUntil=elapsed+(shot?3.2:2.5)
-  sound(event.cue)
+  sound(event.cue,Math.max(-.86,Math.min(.86,-(areas[event.at]?.point[0]||0)*2.5)))
 }
 let previous
 function loop(ms) {
@@ -1364,14 +1378,21 @@ function loop(ms) {
       const before=sim.time
       const previousAlert=sim.alert
       const lastGesture=sim.gestureEnd
-      runClock(sim,delta * speed * 3 * (shot ? .22 : 1),prefs.quickDays && speed===1 && !tour &&
+      const approach=following && tab==='vessel' && prefs.motion && prefs.cinematic &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches && following.arrive>before
+      const step=delta*3*(shot?.arrival?Math.min(.72,speed):speed*(shot?.22:1))
+      runClock(sim,approach?Math.min(step,following.arrive-before-sim.fraction):step,prefs.quickDays && speed===1 && !tour &&
         !shot && !held.size && tab==='map' && !ui.classList.contains('open') && !battle?.tracing())
       elapsed += delta
       if(shot && elapsed>=shot.end)stopFocus()
       if(elapsed>=bannerUntil && !$('#moment').hidden)$('#moment').hidden=true
       if(prefs.alerts && Math.max(sim.alert,previousAlert)>=prefs.minimumAlert) {
         const event=highlight(sim,before,previousAlert)
-        if(event)present(event)
+        if(event)present(event,before)
+      }
+      if(tab==='tissue' && sim.time>before && prefs.sound){
+        const cue=spatialCue(sim,index,before)
+        if(cue)sound(cue.name,cue.pan)
       }
       if (lastGesture !== sim.gestureEnd && ['scratch', 'cough'].includes(sim.gesture))
         sound(sim.gesture)
@@ -1414,7 +1435,7 @@ function loop(ms) {
 document.addEventListener('visibilitychange', () => {
   previous = undefined
   if (document.hidden) persist()
-  ambience(mode === 'live' && !paused && !document.hidden)
+  ambience(mode === 'live' && !paused && !document.hidden && !dialog.open)
 })
 window.addEventListener('pagehide', persist)
 window.addEventListener('resize', size)
