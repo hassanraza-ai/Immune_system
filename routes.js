@@ -7,7 +7,7 @@ export function assignGroups(s) {
   for (const o of s.orders) {
     if (!Number.isSafeInteger(o.id)) o.id = s.nextGroup++
     else s.nextGroup = Math.max(s.nextGroup, o.id + 1)
-    o.origin = sourceOf(o.type)
+    o.origin = o.from ?? sourceOf(o.type)
   }
   return s
 }
@@ -18,7 +18,7 @@ export function trip(o, now) {
   const inbound = progress < split
   return {
     progress, inbound,
-    path: inbound ? sourceOf(o.type) : o.to,
+    path: inbound ? (o.from ?? sourceOf(o.type)) : o.to,
     position: inbound ? 1 - progress / split : (progress - split) / (1 - split),
     phase: now >= o.until ? 'Retired' : progress === 1 ? 'On site' :
       inbound ? 'To heart' : 'To tissue',

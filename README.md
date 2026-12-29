@@ -6,6 +6,10 @@ Sami lives his own life. You direct the immune response. Follow him through a da
 
 See the [development roadmap and handoff](ROADMAP.md) for current progress, tests and remaining work.
 
+## Take command
+
+Select an active region to deploy cells. **Policy** changes the default tradeoff between clearance and repair. **Redirect** moves an arrived innate group to another tissue through the heart. Check the travel time and home front before committing. Click the energy, marrow and recovery gauges for reports. Advanced mode keeps detailed readings available. See [the strategy plan](plan/README.md).
+
 ## Start watching
 
 Choose **Start simulation** to open the whole-body map. **Observe Sami** shows his daily routine. He walks, works, meets a friend, eats, rests and sleeps on his own. Time, health and activity influence what happens next. Exposure risk is independent of map coordinates. A scratch may heal without infection, microbes may be cleared during incubation, and several sites may need support at the same time.

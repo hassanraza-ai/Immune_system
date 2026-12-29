@@ -1036,3 +1036,71 @@ dialog .groupCard[aria-pressed=true] {border-color:var(--cyan);background:#0e423
   #shell[data-view=map] #mapTools {gap:4px}
   #shell #overlay {max-width:29vw}
 }
+
+/* Standard play keeps the battlefield clear until a region is selected. */
+.live {background:radial-gradient(ellipse at 50% 39%,#19455a 0,#0a2334 32%,#040f19 68%,#020914)}
+.live:before {opacity:.42;mask-image:radial-gradient(#000,transparent)}
+#ui:not(.advanced) #monitor,#ui:not(.open) #command,.wide #fieldHud {display:none}
+#shell .fold {align-self:flex-end;color:#bbe6ea;height:25px;min-height:25px;font-size:12px;background:#092137}
+#fieldHud {position:absolute;left:var(--edge);top:calc(var(--bar) + var(--gap) + 77px);width:var(--rail);display:grid;gap:10px;z-index:2}
+#shell #gauges {display:flex;justify-content:space-between;gap:6px;background:none;padding:4px;border:none;height:auto}
+#gauges span {display:grid;justify-items:center;gap:6px;font-size:12px;color:#bbd3e1}
+#gauges b {display:grid;place-items:center;font-size:18px;color:var(--resource);font-variant-numeric:tabular-nums;aspect-ratio:1;width:54px;border-radius:50%;background:radial-gradient(circle,#061826 59%,transparent 61%), conic-gradient(var(--resource) var(--fill),#244457 0)}
+#shell #situation {height:auto;display:grid;gap:7px;text-align:left;justify-content:stretch;margin:12px 0;padding:14px;border:0;border-left:3px solid var(--signal);border-radius:3px 14px 14px 3px;background:linear-gradient(95deg,#17445799,transparent);color:#eefaff}
+#fieldHud {--signal:#77f3d7}
+#shell:not([data-alert="0"]) #fieldHud {--signal:#ffba66}
+#shell:is([data-alert="3"],[data-alert="4"],[data-alert="5"]) #fieldHud {--signal:#ff766e}
+#situation strong {font-size:clamp(20px,2vw,29px);line-height:1.1;letter-spacing:-.035em}
+#situation span {color:#b7d1de;display:flex;align-items:center;font-size:14px}
+#situation .fieldTag {font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--signal)}
+#shell #fieldHud :is(#posture,#troops) {justify-content:flex-start;font-size:14px;width:100%;background:#051b28c9;color:#9ffaea;min-height:39px}
+#shell #fieldHud button:hover {filter:brightness(1.35)}
+#shell #command {gap:7px}
+#shell #command section,#shell #region {padding:12px}
+#shell #command .overline {margin-bottom:6px}
+#ui:not(.advanced) #command :is(.readings,#power) {display:none}
+#ui:not(.advanced) #command .agent {margin:7px 0 8px}
+#shell #units {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#shell #units button {display:grid;grid-template-columns:1fr auto;height:auto;min-height:68px;gap:4px;padding:8px;font-size:13px}
+#shell #units i {display:none}
+#shell #units small {font-size:11px}
+#shell #units em {font-size:12px}
+#shell #units button:enabled {background:linear-gradient(130deg,color-mix(in srgb,var(--cell) 17%,#081b29),#061620);border-color:color-mix(in srgb,var(--cell) 45%,transparent)}
+#shell .pin:not(.focus,.hot,.warn,.on) {border-color:transparent;background:transparent;color:#a7bfd1}
+#shell .routes > g:not(.focus,.hot,.warn,.on) path {opacity:.24}
+#shell .pin[data-state]::before {content:attr(data-state);padding-right:5px;font-weight:800}
+#shell .pin[data-state="✚"] {--accent:#71edc5}
+#shell .pin[data-state="✧"] {--accent:#ffcf74}
+#shell .pin[data-state="!"] {--accent:#ff7668}
+#shell .pin[data-state="?"] {--accent:#ecc1ff}
+dialog .cohort {display:flex;align-items:center;justify-content:space-between;margin:6px 0;padding:13px;width:100%;height:auto;border-left:4px solid var(--unit);gap:8px}
+.cohort small {color:#b0c5d4;font-size:13px}
+@media(min-width:951px) {
+ #ui:not(.open) #shell[data-view=map] #stage {left:max(calc(var(--rail) + var(--edge) + 14px),calc(50% - 352px));right:max(calc(var(--rail) + var(--edge) + 14px),calc(50% - 352px))}
+ #ui.advanced #monitor {top:calc(var(--bar) + 200px)}
+ #ui.advanced #fieldHud :is(#gauges,#situation) {display:none}
+ #ui.advanced #fieldHud {gap:6px}
+ #shell #mobilePanel {display:flex;position:absolute;right:var(--edge);bottom:var(--gap);height:auto;padding:12px;background:#0a202ee6;border-color:#338a86;flex-wrap:wrap;width:var(--rail);color:#c3d4de;gap:5px}
+ #shell #mobilePanel b {font-size:17px;color:white}
+ #shell #mobilePanel strong {color:var(--cyan)}
+ #shell #mobilePanel span {display:none}
+ #ui.open #mobilePanel,#ui.wide #mobilePanel {display:none}
+ #shell #command {width:max(268px,var(--rail))}
+}
+@media(max-width:950px) {
+ #fieldHud {width:auto;right:var(--edge);top:calc(var(--bar) + 49px);display:flex;align-items:center;justify-content:space-between;gap:5px}
+ #shell #fieldHud #gauges {gap:8px}
+ #fieldHud #gauges span {font-size:10px;gap:2px}
+ #fieldHud #gauges b {width:30px;font-size:12px}
+ #shell #fieldHud :is(#troops,#posture) {flex:1;justify-content:center;font-size:12px;padding:3px 4px;gap:3px;max-width:150px}
+ #fieldHud :is(#troops,#posture) svg,#shell #fieldHud #situation {display:none}
+ #shell[data-view=map] #stage {top:calc(var(--bar) + 105px)}
+ .open #fieldHud {display:none}
+ #shell #command .fold {display:none}
+}
+@media(max-height:600px) {
+ #shell #fieldHud #gauges,#shell #situation {display:none}
+ #fieldHud {justify-content:flex-start;gap:4px}
+ #shell #fieldHud :is(#troops,#posture){min-height:25px;height:26px}
+ #shell[data-view=map] #stage {top:calc(var(--bar) + 77px)}
+}

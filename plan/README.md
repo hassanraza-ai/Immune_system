@@ -4,8 +4,8 @@ Start from revision 63436f8. Replace repetitive monitoring with a cycle of notic
 
 ## Modules
 
-- [ ] [Let the body fill the screen](01-battlefield.md)
-- [ ] [Make each commitment matter](02-strategy.md)
+- [x] [Let the body fill the screen](01-battlefield.md)
+- [x] [Make each commitment matter](02-strategy.md)
 - [ ] [Take command at cell scale](03-tactics.md)
 - [ ] [Make recognition a discovery](04-discovery.md)
 - [ ] [Give Sami a life worth protecting](05-life.md)
@@ -14,3 +14,9 @@ Start from revision 63436f8. Replace repetitive monitoring with a cycle of notic
 ## Release discipline
 
 Keep the existing licensing, third-party credits, optional analytics and local saves. Publish as hassanraza-ai only. Record module evidence here and in [the roadmap](../ROADMAP.md). Check the real game with Node and hosted Chrome before shipping to Pages. Separate implementation status from art quality and native device testing.
+
+### Body command and competing fronts
+
+The standard layout now hides both permanent report columns. Select a region to open contextual orders. Three gauges cover energy, marrow and recovery. A policy controls containment or protection and standing patrols continue independently. A transfer preserves the group's identity and duty deadline. The confirmation shows the original site's coverage and the travel cost. Time and stamina limit redeployment.
+
+Eleven targeted JavaScript tests passed including two-front outcomes, replay and fatigue. Chrome also exercises policy switching. Tactical orders have a simulation implementation. The interactive battlefield controls follow next.

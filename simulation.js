@@ -1,3 +1,4 @@
+import { effectiveness, fatigue, standing, issue } from './commanders.js'
 import { chooseActivity, communityStep } from './community.js'
 import { matching, recall, remember } from './adaptive.js'
 import { lifestyles, restoreLife, dailyRhythm, stride } from './lifestyle.js'
@@ -386,16 +387,33 @@ export function direct(s, i, mode) {
   recordHistory(s)
 }
 
+export function maneuver(s,i,payload) {
+  const error=issue(s,i,payload,areas,note)
+  if (!error) recordHistory(s)
+  return error
+}
 function tissue(s, r, i, rest) {
   const signals = policyStep(s, i, germs[r.key]?.[1] === 'v')
   const boosted = r.boost > s.time
   const units = [0, 0, 0, 0]
+  const policy=standing(s,r.key || r.damage>1 || r.wound>1)
+  let guard=0, wall=0
   for (const o of s.orders)
-    if (o.to === i && o.arrive <= s.time && (!o.target || o.target === r.key))
-      units[o.type] += o.auto ? 0.11 : 1
+    if (o.to === i && o.arrive <= s.time && (!o.target || o.target === r.key)) {
+      units[o.type] += (o.auto ? .11 : 1)*effectiveness(o,s.time)
+      if(o.tactic && fatigue(o,s.time)<85) {
+        if(o.tactic==='guard') guard++
+        if(o.tactic==='hold') wall++
+      }
+    }
+  if(policy===1){
+    s.energy=bound(s.energy-.063)
+    s.recovery=bound(s.recovery-.032)
+  }
+  if(policy===2)s.recovery=bound(s.recovery-.018)
   const [n, m, a, t] = units
   const innate = 0.55 + 0.0045 * s.immune
-  const repair = Math.max(.76, 1 - Math.floor(s.time / (365*1440)) * .003) * signals.repair * supply(s) * (0.35 + 0.0065 * s.recovery) * (rest ? 1.6 : 1)
+  const repair = (policy===2?1.45:1)*(1+Math.min(2,wall)*.45)*Math.max(.76, 1 - Math.floor(s.time / (365*1440)) * .003) * signals.repair * supply(s) * (0.35 + 0.0065 * s.recovery) * (rest ? 1.6 : 1)
   r.wound = bound(r.wound - (0.14 + (boosted ? 0.4 : 0)) * repair)
   if (r.key) {
     const viral = germs[r.key][1] === 'v'
@@ -439,7 +457,7 @@ function tissue(s, r, i, rest) {
         (memory ? 0.072 : 0) +
         Math.min(0.25, Math.max(0, r.age - 1660) * 0.0005)
       r.load = bound(
-        r.load + growth - (baseline + cells * innate + adaptive + (viral ? r.nk * .00044 : 0)) * signals.clearance - Math.max(0, s.temp - 37.3) * 0.015,
+        r.load + growth / (1+wall*.42) - (baseline + cells * innate + adaptive + (viral ? r.nk * .00044 : 0)) * signals.clearance * (policy===1?1.38:policy===2?.79:1) - Math.max(0, s.temp - 37.3) * 0.015,
       )
     }
     if (r.load <= 0.4) {
@@ -455,13 +473,12 @@ function tissue(s, r, i, rest) {
     }
   }
   const burden = r.latent ? 0 : r.load
-  const desired = bound((signals.irritation + burden * 1.2 + r.wound * 0.68 + Math.max(0, n - 1) * 5) * signals.suppression)
+  const desired = bound(((policy===1?9:0)+signals.irritation + burden * 1.2 + r.wound * 0.68 + Math.max(0, n - 1) * 5) * signals.suppression * (policy===2?.75:1))
   r.inflammation = bound(r.inflammation + (desired - r.inflammation) * 0.018 - (m ? 0.045 : 0))
   if (r.inflammation < 0.1) r.inflammation = 0
   r.damage = bound(
     r.damage +
-      burden * 0.00155 +
-      Math.max(0, r.inflammation - 55) * 0.00105 -
+      (burden*.00155+Math.max(0,r.inflammation-55)*.00105)*(policy===2?.7:1)/(1+guard*1.3) -
       (0.023 + m * 0.042) * repair,
   )
   return burden
@@ -483,7 +500,7 @@ function tick(s) {
   const rest = ['sleep', 'rest'].includes(s.routine)
   s.orders = s.orders.filter(o => {
     const lost = o.target && s.regions[o.to].key !== o.target
-    if (!o.auto) {
+    if (!o.auto || o.from!==undefined) {
       const tag = cells[o.type].name + ' #' + o.id
       if (lost || o.until <= s.time)
         note(s, tag + (lost ? ' retired after target clearance.' : ' finished its patrol.'), o.to)

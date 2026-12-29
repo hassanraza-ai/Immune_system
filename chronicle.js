@@ -1,9 +1,10 @@
-import { advance, allocate, deploy, direct, prioritize, areas, label, levels } from './simulation.js'
+import { tactics, stances } from './commanders.js'
+import { maneuver, advance, allocate, deploy, direct, prioritize, areas, label, levels } from './simulation.js'
 import { cells } from './data.js'
 
 // Increment this whenever the rules that advance the body change.
 // A segment is a JSON-safe snapshot followed by actions at integer minute boundaries.
-const rules = 4
+const rules = 5
 const clone = value => JSON.parse(JSON.stringify(value))
 function checkpoint(s) {
   const { history, tape, ...state } = s
@@ -31,6 +32,7 @@ export function progress(s, minutes) {
 }
 function perform(s, kind, site, value) {
   switch (kind) {
+    case 'tactic': return maneuver(s, site, value)
     case 'queue': return allocate(s, value)
     case 'send': return deploy(s, site, value)
     case 'priority': return prioritize(s, site)
@@ -43,7 +45,7 @@ export function command(s, kind, site, value = 0) {
   const error = perform(s, kind, site, value)
   if (error) return error
   const actions = s.tape.segments.at(-1).actions
-  actions.push([s.time,kind,site,value])
+  actions.push([s.time,kind,site,kind==='tactic'?clone(value):value])
   if (actions.length >= 128) checkpoint(s)
   return ''
 }
@@ -74,7 +76,7 @@ export function decisionFrame(s, minute) {
   const { body, from, actions } = reconstruct(s, minute)
   const baseline = actions.length ? reconstruct(s, minute, true).body : body
   const records = actions.slice(-8).reverse().map(([at,kind,i,v]) => {
-    const name = kind==='queue' ? (v===-1?'Clear production queue':'Produce '+cells[v].name) : kind === 'send' ? cells[v]?.name || areas[i].tool :
+    const name = kind==='tactic' ? (v.kind==='stance'?stances[v.mode][0]:tactics[v.kind]) : kind==='queue' ? (v===-1?'Clear production queue':'Produce '+cells[v].name) : kind === 'send' ? cells[v]?.name || areas[i].tool :
       kind === 'priority' ? 'Toggle priority' : ['Balance','Surveillance','Repair','Regulate'][v]
     return '<li>'+label(at)+' · '+areas[i].name+' · '+name+'</li>'
   })

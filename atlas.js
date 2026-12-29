@@ -514,6 +514,9 @@ export function createAtlas(el, report, prefs = {}) {
                 : ''
         const g = lines[i]
         stylePin(pins[i], g, i, layer, status, index === i, metric)
+        const signal=metric?'':status==='hot'?'!':r.wound>1?'✧':r.key?'?':r.damage>.5?'✚':''
+        if(signal) pins[i].dataset.state=signal
+        else delete pins[i].dataset.state
         if (!metric && (status === 'hot' || status === 'warn')) {
           const pulse = reduced ? 0.5 : 0.5 + 0.5 * Math.sin(t * 3.5)
           const halo = g.children[1].lastChild

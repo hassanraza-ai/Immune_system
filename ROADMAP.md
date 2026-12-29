@@ -192,3 +192,9 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 ### Strategy redesign kickoff
 
 The previous release felt like administrative work. Committed a modular design covering the battlefield, scarce resources, direct tactics, discovery, Sami’s long-term life and cinematic feedback before implementation. Keep version 3 timelines and migrate new fields when loading.
+
+### Body command and competing fronts
+
+The standard layout now hides both permanent report columns. Select a region to open contextual orders. Three gauges cover energy, marrow and recovery. A policy controls containment or protection and standing patrols continue independently. A transfer preserves the group's identity and duty deadline. The confirmation shows the original site's coverage and the travel cost. Time and stamina limit redeployment.
+
+Eleven targeted JavaScript tests passed including two-front outcomes, replay and fatigue. Chrome also exercises policy switching. Tactical orders have a simulation implementation. The interactive battlefield controls follow next.

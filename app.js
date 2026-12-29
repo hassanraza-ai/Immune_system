@@ -1,3 +1,5 @@
+import { gauges, situation, forces, stanceCards, routeCard, crossing } from './field.js'
+import { stances } from './commanders.js'
 import { validLens, lensOptions } from './lenses.js'
 import { previewHTML, observeUntil } from './planning.js'
 import { lifestyles, restoreLife, lifeReport } from './lifestyle.js'
@@ -82,7 +84,8 @@ let mode,
   lensKey = null,
   tour = null,
   dive = null,
-  bookmark = null
+  bookmark = null,
+  transferId = 0
 const keySave = 'immune-continuous-v3'
 const slot = profile => profile === 0 ? keySave : keySave + '-' + profile
 function load(profile = prefs.profile) {
@@ -354,7 +357,7 @@ function duration(minutes) {
 function showGuide() {
   modal(
     'Running the body',
-    `<p>Sami lives independently. Open Local signals to choose surveillance, repair or regulation. Prioritize a site to give it first access to automatic recruitment. Reserves shows supply costs. Browse History for graphs and saved readings. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
+    `<p>Pick a flashing region or tap Respond. Choose a group to deploy. Open Policy for body-wide standing orders. Redirect moves a group that has already arrived. Tap the three resources for body details and History.</p><p>Sami lives independently. Open Local signals to choose surveillance, repair or regulation. Prioritize a site to give it first access to automatic recruitment. Reserves shows supply costs. Browse History for graphs and saved readings. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
  <p><b>Body map</b> shows the whole system. Drag to turn it, then zoom toward the selected region. Yellow marks exposure or repair. Red marks active infection. Moving lights trace the routes of your orders.</p>
  <p><b>Tissue</b> shows local activity. <b>Vessel</b> follows circulation. <b>Sami’s life</b> shows his routine. Switching views keeps the same clock running.</p>
  <p>Use neutrophils against bacteria and macrophages for cleanup. Matching antibodies and killer T cells need time to develop. Select organs such as the marrow or brain to support the whole body.</p>
@@ -382,6 +385,12 @@ function live(view = 'map', fresh = false) {
  <div class="timeline"><button id="summary" data-act="summary"></button><div id="clock"></div>
  <div id="times">${small('pause', 'pause', 'Pause simulation')}${[1, 5, 20].map((n) => btn('rate:' + n, null, n + '×')).join('')}</div></div>
  <button data-act="endTour" id="endTour" hidden>Exit observer</button>
+ <section id="fieldHud" aria-label="Command">
+  <button id="gauges" data-act="summary" aria-label="Body status and history"></button>
+  <button id="situation" data-act="respond"></button>
+  <button id="posture" data-act="policies"></button>
+  <button id="troops" data-act="forces"></button>
+ </section>
  <div id="stage"></div><div id="mapTools"></div><div id="wait"></div>
  <aside id="monitor"><section><div class="overline">Host monitor ${icon('pulse')}</div>
  <div id="person"></div>
@@ -390,7 +399,7 @@ function live(view = 'map', fresh = false) {
  <button id="alert" data-act="area:14"></button></section>
  <section><div class="overline">Active sites <b id="nactive"></b></div><div id="watch"></div></section>
  <section class="feed"><div class="overline">Activity log <button data-act="history">History</button><button data-act="log">All</button></div><div id="recent"></div></section></aside>
- <aside id="command"><div id="region"></div><div id="inspect"></div>
+ <aside id="command"><button data-act="panel" class="fold">Close orders ×</button><div id="region"></div><div id="inspect"></div>
  <section id="dispatch"><div class="overline">Deploy response <b id="power"></b></div>
  <button id="signals" data-act="signals"></button><div id="advanced"></div><div id="allocation"><button data-act="priority" id="priority"></button><button data-act="reserves">Reserves</button></div><div id="units">${cells.map((cell, i) => `<button data-act="send:${i}" style="--cell:#${cell.color.toString(16)}"><i></i><span>${cell.name}<small></small></span><em></em></button>`).join('')}</div></section>
  <section class="local"><button data-act="send:4" id="support">${icon('shield')}<span></span><em></em></button><p id="hint"></p><button id="plan" data-act="plan">Preview an order</button></section></aside>
@@ -398,6 +407,7 @@ function live(view = 'map', fresh = false) {
  </div>`
   ambience(true)
   ui.classList.toggle('contrast',prefs.contrast)
+  ui.classList.toggle('advanced',prefs.advanced)
   switchView(view)
 }
 function set(selector, html) {
@@ -554,6 +564,11 @@ function draw() {
   const r = s.regions[index],
     a = areas[index],
     list = priorities(s)
+  set('#gauges',gauges(s))
+  set('#situation',situation(s,list))
+  set('#posture',icon('shield')+stances[s.stance||0][0]+' · Policy')
+  set('#troops',icon('pulse')+s.orders.length+' groups · Redirect')
+  $('#shell').dataset.alert=s.alert
   const hot = r.load && !r.latent,
     illness = condition(r)
   const mood = s.alert >= 3 ? 'hot' : s.alert ? 'warn' : ''
@@ -783,6 +798,59 @@ function action(act) {
     case 'home':
       home()
       break
+    case 'respond': {
+      const front=priorities(sim)[0]
+      action(front===undefined?'view:life':'area:'+front)
+      break
+    }
+    case 'policies':
+      modal('Standing orders',stanceCards(sim))
+      break
+    case 'stance': {
+      const error=command(sim,'tactic',index,{kind:'stance',mode:n})
+      dialog.close()
+      if (!error) persist()
+      toast(error || stances[n][0]+' defense')
+      break
+    }
+    case 'forces':
+      modal('On duty',forces(sim)||'<p>No groups deployed. Pick a region to call reinforcements.</p>')
+      break
+    case 'cohort': {
+      const o=sim.orders.find(x=>x.id===n)
+      if(!o)break
+      transferId=o.id
+      modal(cells[o.type].name+' #'+o.id,btn('join:'+n,'eye','Follow group')+
+        '<p>'+areas[o.to].name+' · '+orderWork(o,sim.regions[o.to],sim.time)+'</p>'+
+        (o.type>=2?'<p>This response is matched to its current target.</p>':o.arrive>sim.time?'<p>Redirect after arrival.</p>':
+        '<h3>Redirect to</h3>'+areas.slice(0,9).map((_,i)=>i===o.to?'':routeCard(sim,o,i)).join('')))
+      dialog.scrollTop=0
+      break
+    }
+    case 'join': {
+      const j=sim.orders.findIndex(o=>o.id===n)
+      if(j>=0){ index=sim.orders[j].to; action('follow:'+j) }
+      break
+    }
+    case 'route': {
+      const o=sim.orders.find(x=>x.id===transferId)
+      if(!o || n<0 || n>=9)break
+      modal('Move this group?',crossing(sim,o,n)+btn('transfer:'+n,'play','Commit transfer')+btn('close','back','Cancel'))
+      dialog.scrollTop=0
+      break
+    }
+    case 'transfer': {
+      const o=sim.orders.find(x=>x.id===transferId)
+      const error=o ? command(sim,'tactic',o.to,{kind:'route',ids:[o.id],to:n}):'Group retired'
+      dialog.close()
+      if(error){toast(error);break}
+      persist()
+      ui.classList.remove('open','wide')
+      index=n
+      switchView('map',o)
+      toast('Group #'+o.id+' moving to '+areas[n].name)
+      break
+    }
     case 'focusRegion':
       ui.classList.remove('open')
       world.focus()
@@ -1012,6 +1080,7 @@ function action(act) {
       )
       break
     case 'panel':
+      ui.classList.remove('wide')
       ui.classList.toggle('open')
       break
     case 'expand':
@@ -1026,7 +1095,7 @@ function action(act) {
       ui.classList.remove('wide')
       index = n
       if (tab === 'life' || (tab === 'tissue' && areas[index].organ)) switchView('map')
-      if (innerWidth <= 950) ui.classList.add('open')
+      ui.classList.add('open')
       $('#command').scrollTop = 0
       break
     case 'layer':
@@ -1061,6 +1130,7 @@ function action(act) {
       save()
       setSound(prefs.sound)
       ui.classList.toggle('contrast',prefs.contrast)
+      ui.classList.toggle('advanced',prefs.advanced)
       if ($('[data-act=audio]'))
         $('[data-act=audio]').outerHTML = small(
           'audio',

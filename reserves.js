@@ -79,9 +79,12 @@ export function maintainPools(s, germs) {
   const needs = []
   for (let i = 0; i < localSites; i++) {
     const r = s.regions[i]
-    if ((!r.key && r.pollen > 0 && !r.wound && !r.damage) || r.inflammation <= 11 || s.orders.some((o) => o.auto && o.to === i)) continue
+    const rally=r.rally>s.time
+    if (!rally && r.standDown>s.time) continue
+    if ((!r.key && r.pollen > 0 && !r.wound && !r.damage) || (!rally && r.inflammation <= 11) || s.orders.some((o) => o.auto && o.to === i)) continue
+    if(rally && !r.key && !r.wound && !r.damage && !r.inflammation) continue
     const type = germs[r.key]?.[1] === 'b' && r.load > 10 ? 0 : 1
-    const score = (r.latent ? 0 : r.load) + r.inflammation + r.wound + 0.5 * r.damage
+    const score = (rally?400:0)+(r.latent ? 0 : r.load) + r.inflammation + r.wound + 0.5 * r.damage
     needs.push({ i, type, score })
   }
   needs.sort((a, b) =>
