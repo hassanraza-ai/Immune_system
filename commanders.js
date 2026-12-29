@@ -1,3 +1,4 @@
+import { orderPoint } from './geography.js'
 // Orders use stable cohort IDs and integer minutes. One visible fighter stands
 // for its cohort. The renderer samples the same route that affects defense.
 export const stances = [
@@ -86,6 +87,7 @@ export function issue(s,site,p,areas,note){
     s.energy-=kind==='route'?4:2
     if(kind==='route'){
       o.strain=fatigue(o,s.time)+12
+      o.launch=orderPoint(o,s.time)
       delete o.xy
       delete o.contact
       o.from=site

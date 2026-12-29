@@ -266,3 +266,7 @@ All 13 targeted tactical, age, pressure and cue checks passed. The 96-day compar
 ## Continuous country
 
 [Seven-module world plan](plan/continuous-world/README.md) · baseline f744f873. Replace the segmented internal presentation with one navigable strategic landscape and a body minimap. Keep the underlying timeline, agents, commands and outside life.
+
+### Join the body, circulation and tactical positions in one world
+
+All 15 landmarks have a continuous ground position. Vessels share trunks and stay inside the body. Transfers leave from the current position, pass through the heart and arrive in local coordinates. Existing slots retain their host and history. Rules 12 starts a new replay window. Six geography and tactical checks passed, including position continuity from lung to hand and replay after arrival.
