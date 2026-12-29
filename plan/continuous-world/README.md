@@ -1,0 +1,17 @@
+# The body as a continuous country
+
+Start with f744f873. The game belongs on one connected internal landscape. The human silhouette is the navigator. The player commands immune infrastructure and forces. Sami lives independently. Keep the existing host and biology. No encounters triggered by navigation, scripted missions or compulsory events.
+
+- [ ] [One connected body](01-geography.md)
+- [ ] [Living terrain and infrastructure](02-terrain.md)
+- [ ] [One camera across scales](03-camera.md)
+- [ ] [Minimap and labels](04-navigation.md)
+- [ ] [Command in the field](05-command.md)
+- [ ] [Fog of war and living threats](06-intelligence.md)
+- [ ] [Continuity and release](07-release.md)
+
+## Acceptance journey
+
+Start in a lung, leave the air sacs, follow circulation through the torso and reach the hand. Zoom down to a defending unit, give an order and pull back to see the entire country. The same scene, clock and unit identities must survive the trip. Change direction mid-flight. Check the minimap and the view on a narrow phone. Look outside at Sami and return to the same framing.
+
+The geography compresses biological scale for strategy play. Track implementation, measurements and limitations here and in [ROADMAP.md](../../ROADMAP.md).

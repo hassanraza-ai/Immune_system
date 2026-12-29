@@ -262,3 +262,7 @@ Thirteen life, relationship, production and age checks passed together. The new 
 An idle map can briefly focus a wave of reinforcements. A followed group eases through vessel exit even at high speed. Input, reduced motion and the optional setting gate the effect. Tissue rings show whether each pocket is covered and a selected fighter’s line marks contact. Synchronized rush, engulfment and impact sounds use spatial panning. A soft light follows recovery and heart and flow levels follow alert state. The existing zero music default remains. Menus quiet the sound bed.
 
 All 13 targeted tactical, age, pressure and cue checks passed. The 96-day comparison across three strategies reproduced the same balance results after lifetime changes. Hosted Chrome passed both recruitment drags on the workshop revision. Reviewed desktop anatomy, tissue, workshop and phone shots, then moved the lumber away from the hand plane. The scenes are representative cutaways. The route follows actual game splines with decorative traffic and a camera transition between scales. Software WebGL timing is not a physical device benchmark. The release gate remains full hosted tests and Pages deployment.
+
+## Continuous country
+
+[Seven-module world plan](plan/continuous-world/README.md) · baseline f744f873. Replace the segmented internal presentation with one navigable strategic landscape and a body minimap. Keep the underlying timeline, agents, commands and outside life.
