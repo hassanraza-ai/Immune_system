@@ -1,3 +1,4 @@
+import { watchMinute } from './watch.js'
 import { beginIncident,incidentTick } from './encounters.js'
 import { routineFor, milestone, healHistory, repairRate, yearsOld } from './lifetime.js'
 import { resistance } from './pressure.js'
@@ -493,7 +494,7 @@ function tissue(s, r, i, rest) {
   if (r.inflammation < 0.1) r.inflammation = 0
   r.damage = bound(
     r.damage +
-      (burden*.00155+Math.max(0,r.inflammation-55)*.00105)*(policy===2?.7:1)/(1+guard*1.3) -
+      (burden*.00155+Math.max(0,r.inflammation-55)*.00105)*(policy===2?.7:1)/(1+guard*1.3+(r.relief>s.time?1:0)) -
       (0.023 + Math.min(1,m) * 0.042 + guard*.026) * repair,
   )
   incidentTick(s,r,i,medics,heat)
@@ -609,6 +610,7 @@ export function advance(s, minutes) {
     tick(s)
     storyStep(s)
     dailyRhythm(s)
+    watchMinute(s)
     recordHistory(s)
   }
 }

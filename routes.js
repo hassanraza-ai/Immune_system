@@ -14,7 +14,11 @@ export function assignGroups(s) {
 }
 
 export function trip(o, now) {
-  const progress = Math.max(0, Math.min(1, (now - o.depart) / Math.max(1, o.arrive - o.depart)))
+  const fast=o.fast
+  const q=fast?.progress||0
+  const start=fast?.at??o.depart
+  const progress=fast&&now<start ? q*Math.max(0,now-o.depart)/Math.max(1,start-o.depart) :
+    Math.max(0,Math.min(1,q+(1-q)*(now-start)/Math.max(1,o.arrive-start)))
   const split = o.type < 2 ? .36 : .24
   const inbound = progress < split
   return {

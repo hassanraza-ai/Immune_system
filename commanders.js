@@ -125,6 +125,7 @@ export function issue(s,site,p,areas,note){
       o.origin=site
       o.arrive=s.time+travel(s,areas,site,to)
       o.depart=s.time
+      delete o.fast
       o.to=to
       o.tactic='auto'
     }else{

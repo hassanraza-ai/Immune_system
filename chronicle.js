@@ -1,10 +1,11 @@
+import { abilities, useAbility, watchOrder } from './watch.js'
 import { tactics, stances } from './commanders.js'
 import { maneuver, advance, allocate, deploy, direct, prioritize, areas, label, levels } from './simulation.js'
 import { cells } from './data.js'
 
 // Increment this whenever the rules that advance the body change.
 // A segment is a JSON-safe snapshot followed by actions at integer minute boundaries.
-const rules = 13
+const rules = 14
 const clone = value => JSON.parse(JSON.stringify(value))
 function checkpoint(s) {
   const { history, tape, ...state } = s
@@ -30,8 +31,14 @@ export function progress(s, minutes) {
     if (s.time - s.tape.segments.at(-1).state.time >= 360) checkpoint(s)
   }
 }
-function perform(s, kind, site, value) {
+function perform(s,kind,site,value){
+  const error=apply(s,kind,site,value)
+  if(!error)watchOrder(s,kind,site,value)
+  return error
+}
+function apply(s, kind, site, value) {
   switch (kind) {
+    case 'ability': return useAbility(s,site,value)
     case 'tactic': return maneuver(s, site, value)
     case 'queue': return allocate(s, value)
     case 'send': return deploy(s, site, value)
@@ -76,7 +83,7 @@ export function decisionFrame(s, minute) {
   const { body, from, actions } = reconstruct(s, minute)
   const baseline = actions.length ? reconstruct(s, minute, true).body : body
   const records = actions.slice(-8).reverse().map(([at,kind,i,v]) => {
-    const name = kind==='tactic' ? (v.kind==='stance'?stances[v.mode][0]:tactics[v.kind]) : kind==='queue' ? (v===-1?'Clear production queue':'Produce '+cells[v].name) : kind === 'send' ? cells[v]?.name || areas[i].tool :
+    const name = kind==='ability'?abilities[v]:kind==='tactic'? (v.kind==='stance'?stances[v.mode][0]:tactics[v.kind]) : kind==='queue' ? (v===-1?'Clear production queue':'Produce '+cells[v].name) : kind === 'send' ? cells[v]?.name || areas[i].tool :
       kind === 'priority' ? 'Toggle priority' : ['Balance','Surveillance','Repair','Regulate'][v]
     return '<li>'+label(at)+' · '+areas[i].name+' · '+name+'</li>'
   })

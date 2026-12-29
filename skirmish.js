@@ -11,6 +11,12 @@ function spawn(r,k){
   const angle=2.4*k+.71*r.site+.013*(r.initialPrime||0)
   return {p:[2.35*Math.cos(angle),-1.45+1.48*Math.sin(angle)],mass:1,phase:angle,pressure:0}
 }
+// Preview the same drift used by combat, without advancing any clocks.
+export function drift(r,f,minutes=0){
+  const family=germs[r.key][1]
+  const a=f.phase+(r.age+minutes)*(family==='b'?.012:family==='v'?.02:family==='p'?.008:0)
+  return [(family==='p'?3:2.35)*Math.cos(a),-1.45+1.48*Math.sin(a)]
+}
 function updateFronts(r){
   const family=germs[r.key][1]
   const count=family==='p'?1:r.latent?1:Math.min(4,1+Math.floor(r.load/(family==='f'?21:32)))
@@ -29,9 +35,7 @@ function updateFronts(r){
   for(const f of fronts){
     f.mass=r.load*f.mass/sum
     f.pressure=0
-    const a=f.phase+r.age*(family==='b'?.012:family==='v'?.02:family==='p'?.008:0)
-    const wave=family==='p'?3:2.35
-    f.p=[wave*Math.cos(a),-1.45+1.48*Math.sin(a)]
+    f.p=drift(r,f)
   }
   r.hiddenCells=family==='v' && !r.latent && (r.age%110)<65 && !!r.prime
   return fronts

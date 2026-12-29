@@ -332,3 +332,7 @@ Event messages and order confirmations share one non-interactive corner slot. Co
 ### Plan The Endless Watch before implementation
 
 [The Endless Watch](plan/endless-watch.md) defines the rolling mission system, command powers, tactical forecasts, living tissue visuals, controls and release checks. This commit contains the plan only.
+
+### Build rolling watches, command charges and replayable field powers
+
+The mission director selects eight objective types from visible conditions, rotates quiet watches, measures continuous holds, grants bounded charges and records the latest twelve results. Reserve pledges, accelerated arrivals and relief are replayable under rules 14. A shared pocket trajectory supports tactical forecasts. Seven focused tests passed including the unchanged-host comparison, as did fourteen existing command, planning and replay checks. The director remains dormant until the play interface starts it in the next module.
