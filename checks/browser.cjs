@@ -183,6 +183,9 @@ async function check(browser, phone) {
         viewer.update(4,.08,host)
         viewer.update(4,0,host)
       }
+      host.inCare=true
+      host.story.visitUntil=host.time+40
+      viewer.update(6,.1,host)
       viewer.dispose()
       for(const key of ['fungus','parasite']) dispose(model(key,true))
     })

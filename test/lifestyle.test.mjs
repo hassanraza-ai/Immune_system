@@ -29,8 +29,20 @@ test('autonomous schedules differ and survive saving during the day', () => {
   assert.ok(trail.period.training > 0)
   assert.equal(social.period.training,0)
   assert.ok(social.lastNight > 0)
-  assert.ok(trail.period.sleep > social.period.sleep)
+  assert.ok(trail.period.sleep > 0 && social.period.sleep > 0)
   assert.match(lifeReport(social), /Community hub/)
+})
+
+test('at home with the same health the trail schedule turns in earlier',()=>{
+  const trail=create(14,false,1),social=create(14,false,2)
+  for(const s of [trail,social]){
+    s.time=1349
+    s.next=1350
+    s.from=s.to=6
+    advance(s,1)
+  }
+  assert.equal(trail.routine,'sleep')
+  assert.notEqual(social.routine,'sleep')
 })
 
 test('exertion draws on fluids and energy, sleep lowers stress', () => {

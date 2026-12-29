@@ -7,6 +7,14 @@ export function appearance(model) {
   const jaw=model.getObjectByName('jaw')
   const eyes=['eye_L','eye_R'].map(id=>model.getObjectByName(id))
   const rest=jaw.quaternion.clone()
+  const restEyes=eyes.map(o=>o.quaternion.clone())
+  const cuff=new T.Group()
+  model.getObjectByName('hand_L').add(cuff)
+  const band=mesh(cuff,new T.TorusGeometry(.041,.01,8,20),0x235869)
+  band.rotation.x=Math.PI/2
+  ball(cuff,0xecad55,.04,.004,0,.011,.019,.018)
+  const pen=mesh(head,new T.CylinderGeometry(.005,.005,.1,7),0xffc761,.112,.052,0)
+  pen.rotation.x=1.24
   const hat=new T.Group(), cap=new T.Group()
   head.add(hat,cap)
   ball(hat,0x1c5968,0,.139,-.006,.121,.107,.127,26)
@@ -18,7 +26,11 @@ export function appearance(model) {
   // Rest transforms are restored before removing cached GLTF instances.
   return {
     pose(s,t,conditions,indoors,signs,talking) {
-      const sleepy=s.routine==='sleep'
+      const sleepy=s.routine==='sleep'||s.inCare&&!talking
+      cuff.visible=!sleepy && s.routine!=='swim'
+      pen.visible=s.routine==='work'&&!s.inCare
+      const glance=talking?.095:.04*Math.sin(t*1.46)
+      eyes.forEach((eye,i)=>{eye.quaternion.copy(restEyes[i]);eye.rotateZ(glance)})
       const phase=(t+.12*Math.sin(t*1.5))%4.48
       const blink=Math.max(0,1-Math.abs(phase-.115)/.115)
       const discomfort=Math.max(signs.tired,signs.cold,signs.protect*.7,signs.breath)
@@ -29,11 +41,15 @@ export function appearance(model) {
       jaw.quaternion.copy(rest)
       jaw.rotateX(-speech-yawn-.042*signs.breath)
       head.rotateX(.095*discomfort+(talking?.035*Math.sin(t*2.5):0))
+      if(talking&&!s.inCare)head.rotateY(.19+.045*Math.sin(t*1.6))
+      if(s.story.reliefUntil>s.time)head.rotateX(-.084*Math.sin(t*.92))
       hat.visible=!indoors && conditions.season==='Winter'
       cap.visible=!indoors && !hat.visible && (conditions.sky==='Hot' || s.routine==='train' || s.routine==='sport')
     },
     dispose(){
-      for(const eye of eyes) eye.scale.z=1
+      eyes.forEach((eye,i)=>{eye.scale.z=1;eye.quaternion.copy(restEyes[i])})
+      dispose(cuff)
+      dispose(pen)
       jaw.quaternion.copy(rest)
       dispose(hat)
       dispose(cap)

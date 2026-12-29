@@ -45,9 +45,32 @@ export function readyPlan(s) {
 }
 export function storyStep(s) {
   const p=s.story, a=s.routine
+  if(!s.inCare && p.care){
+    p.discharge=s.time
+    p.reliefUntil=s.time+180
+    p.invited=s.contacts.family>=25?'family':'meet'
+    keep(s,'Home again. '+(p.invited==='family'?'Lina sets another place at the table.':'Noor offers to walk over.'))
+  }
+  if(!s.inCare && a===p.invited){
+    keep(s,a==='family'?'Lina leaves the porch light on. Dinner together at last.':'Noor returns with the sketchbook Sami left behind.')
+    p.invited=null
+  }
+  if(!s.inCare && !p.club && s.contacts.friend>=55){
+    p.club=true
+    keep(s,'Noor asks Sami to join the relay team.')
+  }
   if(s.inCare || s.alert>=4 || a==='rest') {
     postpone(s,p.previous)
-    if(!p.care && s.inCare) keep(s,'Lina calls the clinic to check on him.')
+    if(!p.care && s.inCare){
+      p.admissions=(p.admissions||0)+1
+      p.visitUntil=s.time+(s.contacts.family>=25?75:0)
+      if(p.pending==='sport'||p.previous==='train'){
+        p.missed=(p.missed||0)+1
+        s.contacts.team=Math.max(0,s.contacts.team-3)
+        keep(s,'Noor finds a substitute. Sami misses the club run.')
+      }
+      keep(s,p.visitUntil>s.time?'Lina takes the chair beside his bed.':'Lina calls the clinic to check on him.')
+    }
     p.care=!!s.inCare
   } else {
     p.care=false
@@ -79,7 +102,7 @@ export function storyStep(s) {
 export function caption(s) {
   const p=s.story
   if(p.moments.length && s.time-p.moments[0].time<50) return p.moments[0].line
-  if(s.inCare) return 'Lina is keeping the workshop posted.'
+  if(s.inCare) return p.visitUntil>s.time?'Lina stays at his bedside.':'Lina is keeping the workshop posted.'
   if(p.pending) return 'He still hopes to get back to '+activities[p.pending]+'.'
   if(s.routine==='rest')return 'He sets his plans aside for a little while.'
   if(p.stage===4 && (s.routine==='walk'||s.routine==='work'))return 'A new hull takes shape in the workshop.'
@@ -91,6 +114,7 @@ export function storyReport(s) {
   return '<h3>Sami · '+work[p.rank]+'</h3><p>'+projects[p.stage]+
     ' His friend Noor trains with him for the club relay.</p><p>'+Math.floor(p.craft/60)+
     ' hours in the workshop · '+p.relays+' relays together</p>'+
+    (p.admissions?'<p>'+p.admissions+' hospital stays · '+(p.missed||0)+' club runs missed</p>':'')+
     (p.pending?'<p>Waiting to return to '+activities[p.pending]+'.</p>':'')+
     (p.moments.length?'<h3>Remembered days</h3><ol>'+p.moments.map(m=>'<li>Day '+
       (1+Math.floor(m.time/1440))+' · '+clean(m.line)+'</li>').join('')+'</ol>':'')

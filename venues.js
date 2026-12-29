@@ -1,3 +1,4 @@
+import { boat } from './juniper.js'
 import { T, mesh, ball, flat, tube, mat, V } from './graphics.js'
 
 // A cutaway station travels with each activity, outside the outdoor terrain.
@@ -37,6 +38,22 @@ export function venues(scene) {
     block(work,0x5f392c,0,.66+j*.69,-3.22,2.56,.08,.62)
     for(let k=-3;k<=3;k++)block(work,[0x2e5257,0xa14b2e,0xf0bf6a][(k+j+3)%3],k*.31,.89+j*.69,-3.23,.23,.37,.31)
   }
+  const project=boat(work)
+  project.hull.position.set(.35,.71,-1.52)
+  project.hull.rotation.y=-.21
+  for(const x of [-.66,1.35]) {
+    block(work,0x46382d,x,.68,-1.52,.16,.09,1.18)
+    for(const side of [-1,1])block(work,0x5a4430,x,.33,-1.52+side*.45,.09,.7,.11)
+  }
+  // Rolled drawings, brass lamp and a hand plane on Sami's bench.
+  const paper=block(work,0xb9e2da,-.55,.89,.99,.74,.014,.49)
+  paper.rotation.y=.09
+  for(const side of [-1,1])tube(work,[[-.85,.9,1],[-.54,.9,1+.11*side],[-.23,.9,1]],.006,0x206475,12)
+  const plane=block(work,0x375467,-.12,.938,.78,.28,.09,.095)
+  ball(plane,0xb35c2b,-.08,.075,0,.04)
+  tube(work,[[1,.87,.86],[1,1.54,.83],[.83,1.62,.85],[.7,1.5,.86]],.018,0x425651)
+  mesh(work,new T.CylinderGeometry(.06,.145,.16,18),0xebae49,.70,1.48,.86)
+  ball(work,flat(0xffedb9),.7,1.4,.86,.059)
   const clinic = area('clinic')
   studio(clinic,0xafcbc5,0xdde6e1,0x4d9591)
   block(clinic,0xdcefed,0,.43,-2.6,3,.86,.95)
@@ -47,6 +64,14 @@ export function venues(scene) {
   block(clinic,0x24303a,-1.43,1.24,-1.26,.79,.56,.12)
   const trace=Array.from({length:34},(_,i)=>[-1.77+i*.021,1.25+.16*([0,0,.2,-.5,1,-.6,0,.25,0][i%9]),-1.18])
   tube(clinic,trace,.009,mat(0x59ffaa),90)
+  const ward=new T.Group()
+  clinic.add(ward)
+  block(ward,0xd9eeeb,0,.15,0,1.14,.27,2.35)
+  for(const x of [-.58,.58])
+    tube(ward,[[x,.12,-.8],[x,.76,-.72],[x,.79,.33],[x,.12,.41]],.027,0x94b8c4)
+  block(ward,0x5c9ba3,.89,.37,-.89,.45,.74,.55)
+  ball(ward,0x78cedb,.91,.87,-.85,.08,.14,.08)
+  const monitor=ball(clinic,flat(0xaaffdf),-1.7,1.25,-1.165,.016)
   const pool=area('swim')
   studio(pool,0x5396a8,0x669da9,0xf6f3ec)
   const water=block(pool,mat(0x3fb8e5,{transparent:true,opacity:.53,roughness:.15,depthWrite:false}),0,1.37,0,14,.055,14)
@@ -62,6 +87,12 @@ export function venues(scene) {
     for (const name in groups) groups[name].visible=name===active
     stage.position.set(x,h,z)
     stage.rotation.y=facing
+    ward.visible=!!s.inCare
+    monitor.position.x=-1.77+.68*((t*.6)%1)
+    monitor.position.y=1.25+.16*([0,0,.2,-.5,1,-.6,0,.25,0][Math.floor((monitor.position.x+1.77)/.021)%9])
+    project.hull.visible=s.story.stage>=1
+    project.skin.visible=s.story.stage>=2
+    plane.position.x=-.12+.16*Math.sin(t*4)
     water.position.y=1.37+.025*Math.sin(t*3.2)
     football.position.z=.63+.49*(1-Math.cos(t*3))
     football.rotation.x=t*3

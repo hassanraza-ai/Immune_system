@@ -50,7 +50,9 @@ module.exports=async function visuals(browser) {
   const rig=await page.evaluate(async()=>{
     const {create,expose}=await import('./simulation.js')
     const s=create(888,false)
-    s.routine='meet'
+    s.routine='work'
+    s.story.stage=2
+    s.story.craft=620
     s.next=1400
     s.time=42*1440+800
     s.next=s.time+600

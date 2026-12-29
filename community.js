@@ -27,6 +27,8 @@ export function chooseActivity(s,proposed,note) {
       'Sami visits the clinic for a checkup.',13)
     return 'clinic'
   }
+  if(s.story?.invited && !s.inCare && s.alert<3)return s.story.invited
+  if(s.story?.club && proposed==='meet' && s.contacts.team>=20 && s.alert<2 && draw(s)<.28)return 'sport'
   if (proposed==='meet' && draw(s)<.23+s.contacts.family*.002) return 'family'
   if (proposed==='train' || proposed==='walk') {
     if(weather(s).season!=='Winter' && s.alert<2 && draw(s)<(s.profile===1?.22:.08)) return 'swim'

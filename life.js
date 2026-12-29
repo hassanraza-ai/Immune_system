@@ -1,3 +1,4 @@
+import { homePrint } from './juniper.js'
 import { appearance, precipitation } from './appearance.js'
 import { posture } from './care.js'
 import { venues, extraWalker } from './venues.js'
@@ -150,6 +151,7 @@ export function observe(el, report, prefs={motion:true}) {
   scene.add(fill)
   const room = new T.Group()
   scene.add(room)
+  const keepsakes=homePrint(room)
   const lamp = new T.PointLight(0xffac64, 2, 4)
   lamp.position.set(-0.96, 1.15, -0.9)
   room.add(lamp)
@@ -210,12 +212,20 @@ export function observe(el, report, prefs={motion:true}) {
     distance = T.MathUtils.clamp(distance + e.deltaY * 0.003, 2.3, 7)
   })
   let friend, friendMixer, cot
+  const clothes=[]
   for (const name of ['hiker', 'wooden-bed', 'young-spruce', 'apple-tree']) {
     asset(name)
       .then((g) => {
         if (dead) return
         if (name === 'hiker') {
           friend = g.scene
+          friend.traverse(o=>{
+            if(o.isMesh && o.material?.color){
+              const base=o.material
+              o.material=base.clone()
+              clothes.push({o,base})
+            }
+          })
           for(let i=0;i<(software?2:5);i++){
             const walker=extraWalker(g,i)
             walkers.push(walker)
@@ -299,8 +309,8 @@ export function observe(el, report, prefs={motion:true}) {
       if (!loaded) return
       elapsed += dt
       const walking = moving(s) && !s.inCare,
-        asleep = s.routine === 'sleep',
-        eating = s.routine === 'eat',
+        asleep = s.routine === 'sleep' || !!s.inCare,
+        eating = s.routine === 'eat' && !s.inCare,
         rest = s.routine === 'rest'
       const gesture = s.gestureEnd > s.time ? s.gesture : ''
       let h = height(s.x, s.z) + 0.078
@@ -319,12 +329,13 @@ export function observe(el, report, prefs={motion:true}) {
       actor.rotation.set(0, angle, 0)
       if(indoors) angle=0
       activityStage(s,t,x,h,z,angle)
+      keepsakes.update(s)
       room.visible = (asleep || visiting) && !s.inCare
       room.position.set(x, h, z)
       if (cot) cot.visible=asleep
       bed.visible = asleep && (!cot || s.inCare)
       bed.position.set(x, h, z)
-      const talking = !asleep && (visiting || s.inCare || ['clinic','sport','meet'].includes(s.routine))
+      const talking = (s.inCare && s.story.visitUntil>s.time) || !asleep && (visiting || ['clinic','sport','meet'].includes(s.routine))
       walkers.forEach(({clone,mixer},i)=>{
         clone.visible=!indoors && (talking || s.routine==='walk' || s.routine==='train')
         if(!clone.visible)return
@@ -337,10 +348,17 @@ export function observe(el, report, prefs={motion:true}) {
       if (friend) {
         friend.visible = talking
         if (talking) {
-          const px = x + Math.sin(angle + 0.4) * 1.23,
-            pz = z + Math.cos(angle + 0.4) * 1.23
+          const family=visiting || s.inCare
+          for(const {o,base} of clothes){
+            o.material.color.copy(base.color)
+            if(family)o.material.color.multiply(new T.Color(0xffbb84)).offsetHSL(.075,.14,.02)
+            if(s.routine==='clinic')o.material.color.offsetHSL(0,-.45,.26)
+          }
+          friend.scale.setScalar(family?.94:1)
+          const px = s.inCare?1.05:x + Math.sin(angle + 0.4) * 1.23,
+            pz = s.inCare?.48:z + Math.cos(angle + 0.4) * 1.23
           friend.position.set(px, indoors?h:height(px, pz) + 0.08, pz)
-          friend.rotation.y = angle + 0.4 + PI
+          friend.rotation.y = s.inCare?-2:angle + 0.4 + PI
           friendMixer.update(dt)
         }
       }
@@ -427,7 +445,7 @@ export function observe(el, report, prefs={motion:true}) {
       hemi.intensity = 1 + 1.36 * day
       sun.intensity = 0.25 + (cloudy ? .54 : 1.88) * day
       scene.fog.density = cloudy ? .029 : .015
-      const phase = asleep ? 1.68 + orbit : angle + orbit - (talking ? 0.42 : 0)
+      const phase = asleep ? 1.68 + orbit : angle + orbit - (talking ? 0.42 : 0) + (s.routine==='work'?1.1:0)
       const target = V(x, h + (asleep ? 0.52 : 1), z)
       const pitch = asleep ? Math.max(0.48, tilt) : tilt
       camera.position
@@ -464,7 +482,10 @@ export function observe(el, report, prefs={motion:true}) {
         mixer?.stopAllAction()
         model.removeFromParent()
       }
+      keepsakes.dispose()
       if (friend) {
+        for(const {o,base} of clothes){o.material.dispose();o.material=base}
+        friend.scale.setScalar(1)
         friendMixer.stopAllAction()
         friend.removeFromParent()
       }
