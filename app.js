@@ -1,3 +1,5 @@
+import { runClock, quiet } from './pace.js'
+import { recruit } from './recruit.js'
 import { highlight, allowFocus } from './director.js'
 import { storyReport, caption } from './story.js'
 import { observed, known } from './scouting.js'
@@ -50,6 +52,7 @@ let prefs = {
   outdoor: 70,
   score: 0,
   cinematic: true,
+  quickDays: false,
   minimumAlert: 0,
   contrast: false,
   alerts: true,
@@ -245,6 +248,7 @@ function options() {
  ${row('sound', 'Sound & ambience', 'On', 'Off')}
  ${row('advanced', 'Interface', 'Advanced', 'Standard')}
  ${row('alerts', 'Incident banners and chimes', 'On', 'Off')}
+ ${row('quickDays','Speed through quiet hours','Auto','Off')}
  ${row('cinematic','Emergency focus and slow motion','On','Off')}
  ${row('motion', 'Map motion and particles', 'On', 'Off')}
  ${row('contrast','Pattern and text cues','High contrast','Standard')}
@@ -367,8 +371,8 @@ function duration(minutes) {
 function showGuide() {
   modal(
     'Running the body',
-    `<p>Pick a flashing region or tap Respond. Choose a group to deploy. Open Policy for body-wide standing orders. Redirect moves a group that has already arrived. Tap the three resources for body details and History.</p><p>Sami lives independently. Open Local signals to choose surveillance, repair or regulation. Prioritize a site to give it first access to automatic recruitment. Reserves shows supply costs. Browse History for graphs and saved readings. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
- <p><b>Body map</b> shows the whole system. Drag to turn it, then zoom toward the selected region. Yellow marks exposure or repair. Red marks active infection. Moving lights trace the routes of your orders.</p>
+    `<p>Drag a responder onto a tissue or its name. Its number shows energy cost. Alternatively pick a flashing region or tap Respond. Choose a group to deploy. Open Policy for body-wide standing orders. Redirect moves a group that has already arrived. Tap the three resources for body details and History.</p><p>Sami lives independently. Open Local signals to choose surveillance, repair or regulation. Prioritize a site to give it first access to automatic recruitment. Reserves shows supply costs. Browse History for graphs and saved readings. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
+ <p><b>Body map</b> shows the whole system. Drag to turn it, then zoom toward the selected region. Yellow marks exposure or repair. Red marks active infection. Moving lights trace the routes of your orders. Green arcs mark defenders. Zoom beyond 9× to enter tissue. Under Settings, Speed through quiet hours runs at 20× on a quiet 1× map and returns to normal on contact.</p>
  <p><b>Unknown disturbance</b> · Tap Investigate to direct Surveillance here. It costs energy, gathers evidence three times faster and continues after identification. Switch back to Balance under Local signals when you’re done. Matching defenses have a separate preparation time.</p>
  <p><b>Tissue tactics</b> · Tap a fighter, drag a box with Select or use All. Pursue follows moving targets. Line intercepts pressure across the tissue. Surround works once allies reach opposite sides. Drag a route or tap Move and a destination. Get close to threats for stronger attacks. Hold limits growth and closes wounds. Shield protects tissue. Surround uses two or more groups and builds fatigue. Orders cost 2 energy per group. Withdraw ends duty. Rally costs 9 energy and 5 recovery for 80 minutes of chemical attraction.</p>
  <p><b>Tissue</b> shows local activity. <b>Vessel</b> follows circulation. <b>Sami’s life</b> shows his routine. Tap his caption to open his diary. Switching views keeps the same clock running.</p>
@@ -406,6 +410,8 @@ function live(view = 'map', fresh = false) {
   <button id="posture" data-act="policies"></button>
   <button id="troops" data-act="forces"></button>
  </section>
+ <section id="draft" aria-label="Drag reinforcements"><b>Drag to tissue</b>${cells.map((c,i)=>'<button data-unit="'+i+'" title="Drag '+c.name+' onto a tissue · Enter sends to selection" aria-label="'+c.name+'" style="--tone:#'+c.color.toString(16)+'"><i></i><span>'+['Neu','Mac','Ab','T'][i]+'</span><small></small></button>').join('')}</section>
+ <div id="dragCell" hidden></div>
  <svg id="ink" aria-hidden="true"></svg>
  <section id="battle" hidden aria-label="Cell commands"></section>
  <button id="plot" data-act="cancelTrace" hidden>Drag to another tissue or tap its name · Cancel ×</button>
@@ -427,6 +433,18 @@ function live(view = 'map', fresh = false) {
   ambience(true)
   ui.classList.toggle('contrast',prefs.contrast)
   ui.classList.toggle('advanced',prefs.advanced)
+  $('#stage').addEventListener('enterTissue',()=>{
+    if(tab==='map'&&!tour&&!dive&&!areas[index].organ&&!battle.tracing())action('view:tissue')
+  })
+  recruit($('#draft'),(type,to=index)=>{
+    const error=command(sim,'send',to,type)
+    if(error){toast(error);return}
+    index=to
+    persist()
+    sound('deploy')
+    toast(cells[type].name+' → '+areas[to].name+' · '+(sim.orders.at(-1).arrive-sim.time)+' min')
+    draw()
+  },toast)
   battle=controls($('#stage'),{
     sim:()=>sim, site:()=>index, world:()=>world, go:action, notify:toast, refresh:draw,
     order(p){
@@ -595,6 +613,10 @@ function draw() {
     a = areas[index],
     list = priorities(s)
   set('#gauges',gauges(s))
+  if(tab==='map')document.querySelectorAll('#draft button').forEach((b,i)=>{
+    b.querySelector('small').textContent='−'+costs(s,i)
+    b.classList.toggle('short',s.energy<costs(s,i)||s.marrow<recruitment[i]||s.pools[i]<poolCosts[i])
+  })
   set('#situation',situation(s,list))
   set('#posture',icon('shield')+stances[s.stance||0][0]+' · Policy')
   set('#troops',icon('pulse')+s.orders.length+(s.orders.length===1?' group':' groups')+' · Redirect')
@@ -624,7 +646,7 @@ function draw() {
   )
   set('#alert', `<i class="${mood}"></i>${levels[s.alert]} <span>Alert ${s.alert}</span>`)
   set('#summary', `<i class="${mood}"></i><span>${s.temp.toFixed(1)}°C · ${list.length} active</span>`)
-  set('#clock', `<span>Day ${day(s)}</span><b>${label(s.time)}${speed===.25?' · ¼×':''}</b>`)
+  set('#clock', `<span>${prefs.quickDays && quiet(s) && speed===1 && !paused && !tour && tab==='map' && !ui.classList.contains('open')?'Auto 20×':'Day '+day(s)}</span><b>${label(s.time)}${speed===.25?' · ¼×':''}</b>`)
   const pb = $('[data-act="pause"]')
   set('[data-act="pause"]', icon(paused ? 'play' : 'pause'))
   pb.setAttribute('aria-label', (pb.title = paused ? 'Resume simulation' : 'Pause simulation'))
@@ -1290,6 +1312,7 @@ function present(event) {
     shot={pose,at:event.at,end:elapsed+3.2}
     world.focus(3.2)
   }
+  if(event.type==='incident' && sim.alert<2 && elapsed<bannerUntil)return
   if(shot && event.type!=='critical' && event.type!=='recovery') return
   if(shot && event.type==='recovery')stopFocus()
   const place=areas[event.at]?.name
@@ -1334,7 +1357,8 @@ function loop(ms) {
       const before=sim.time
       const previousAlert=sim.alert
       const lastGesture=sim.gestureEnd
-      progress(sim,delta * speed * 3 * (shot ? .22 : 1))
+      runClock(sim,delta * speed * 3 * (shot ? .22 : 1),prefs.quickDays && speed===1 && !tour &&
+        !shot && !held.size && tab==='map' && !ui.classList.contains('open') && !battle?.tracing())
       elapsed += delta
       if(shot && elapsed>=shot.end)stopFocus()
       if(elapsed>=bannerUntil && !$('#moment').hidden)$('#moment').hidden=true

@@ -4,7 +4,7 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const path=require('node:path')
 module.exports=async function visuals(browser) {
-  const page=await browser.newPage({viewport:{width:1180,height:774},reducedMotion:'no-preference'})
+  const page=await browser.newPage({viewport:{width:1180,height:774},hasTouch:true,reducedMotion:'no-preference'})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',message=>{
@@ -38,6 +38,7 @@ module.exports=async function visuals(browser) {
     })
     assert.ok(stats.calls>0 && stats.triangles>0,'Missing scene geometry')
     console.log(name+' WebGL workload',stats)
+    console.log('FRAME_'+name+' '+small)
     const timing=await page.evaluate(async()=>{
       const samples=[]
       for(let i=0;i<8;i++) samples.push(await new Promise(ok=>requestAnimationFrame(ok)))
@@ -67,6 +68,13 @@ module.exports=async function visuals(browser) {
   const wait=()=>page.waitForFunction(()=>document.querySelector('#wait')?.hidden)
   await wait()
   await frame('body')
+  const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('immune-continuous-v3')).orders)
+  const dock=page.locator('#draft [data-unit="0"]')
+  const marker=page.locator('.pin[data-act="area:4"]')
+  const count=(await read()).length
+  await dock.dragTo(marker)
+  assert.equal((await read()).length,count+1)
+  assert.equal((await read()).at(-1).to,4)
   await click('area:4')
   const clock=await page.locator('#clock').innerText()
   await click('view:tissue')
@@ -90,6 +98,14 @@ module.exports=async function visuals(browser) {
   await page.waitForFunction(()=>document.querySelectorAll('.pin').length===15 &&
     Array.from(document.querySelectorAll('.pin')).every(pin=>pin.style.opacity==='1'))
   await frame('phone')
+  const cdp=await page.context().newCDPSession(page)
+  const start=await dock.boundingBox(),end=await marker.boundingBox()
+  const center=b=>({x:b.x+b.width/2,y:b.y+b.height/2})
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[center(start)]})
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[center(end)]})
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  await page.waitForFunction(n=>JSON.parse(localStorage.getItem('immune-continuous-v3')).orders.length===n,count+2)
+  assert.equal((await read()).at(-1).to,4)
   assert.equal(await page.locator('#clock').innerText(),clock)
   await page.keyboard.press('Space')
   await page.waitForFunction(()=>document.querySelector('[data-act="pause"]').title==='Pause simulation')

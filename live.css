@@ -1153,3 +1153,25 @@ dialog .cohort {display:flex;align-items:center;justify-content:space-between;ma
 }
 @media(max-width:950px){#moment{top:calc(var(--bar) + 98px);max-width:92%;font-size:12px;padding:6px 10px}}
 @media(max-height:580px){#moment{top:95px;max-width:54%}}
+
+#shell #draft {display:none}
+#ui:not(.open):not(.wide) #shell[data-view=map] #draft {
+  display:flex;flex-wrap:wrap;position:absolute;bottom:calc(var(--gap) + 84px);right:var(--edge);
+  justify-content:center;gap:4px;width:var(--rail);z-index:2
+}
+#draft b {width:100%;text-align:center;font-size:12px;color:#a2ccdb;margin-bottom:5px}
+#shell #draft button {display:grid;grid-template-columns:12px auto;gap:3px 4px;flex:1;justify-content:center;
+  font-size:12px;line-height:15px;height:56px;padding:4px 2px;cursor:grab;touch-action:none;user-select:none;background:#092232ea}
+#draft button.short {opacity:.55}
+#draft button i {width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 38% 35%,white,var(--tone) 43%,#112c38 92%);box-shadow:0 0 8px var(--tone)}
+#draft button small {grid-column:1/-1;color:#ffda86;font-size:12px}
+#shell .pin.dropping {background:#78ffda;color:#041c2d;outline:3px solid white}
+#dragCell {position:fixed;left:0;top:0;margin:-53px 0 0 -46px;z-index:9;pointer-events:none;border-radius:14px;background:#7ef5d2;color:#001d29;padding:8px;font-weight:bold;font-size:13px}
+@media(max-width:950px) and (min-height:601px){
+ #ui:not(.open):not(.wide) #shell[data-view=map] #draft {bottom:8px;left:10px;right:auto;width:51%;gap:2px}
+ #shell #draft button {height:46px;font-size:11px;gap:1px;padding:3px}
+ #shell #draft b {display:none}
+ #ui:not(.open) #shell[data-view=map] #mobilePanel {right:10px;left:auto;width:41%;justify-content:center;overflow:hidden;gap:3px}
+ #shell[data-view=map] #mobilePanel :is(span,svg,b) {display:none}
+}
+@media(max-height:600px){#ui:not(.open):not(.wide) #shell[data-view=map] #draft {display:none}}

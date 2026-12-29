@@ -1,3 +1,4 @@
+import { territory } from './territory.js'
 import { known } from './scouting.js'
 import { landmarks } from './anatomy.js'
 import { resourcePin } from './lenses.js'
@@ -311,6 +312,7 @@ export function createAtlas(el, report, prefs = {}) {
   dots.frustumCulled = false
   dots.renderOrder = 8
   root.add(dots)
+  const drawTerritory=territory(root,paths,areas)
   const temp = new T.Object3D(),
     c = new T.Color()
   const pins = Array.from(el.querySelectorAll('.pin'))
@@ -376,6 +378,10 @@ export function createAtlas(el, report, prefs = {}) {
     return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
   }
   function magnify(factor) {
+    if(targetZoom>=8.9 && factor>1.03){
+      el.dispatchEvent(new Event('enterTissue'))
+      return
+    }
     targetZoom = T.MathUtils.clamp(targetZoom * factor, 1, 9)
   }
   listen('pointerdown', (e) => {
@@ -507,6 +513,7 @@ export function createAtlas(el, report, prefs = {}) {
         if (tracking === o) dot(p, .021, 0xffffff)
         dot(p, o.auto ? 0.008 : 0.013, cells[o.type].color)
       }
+      drawTerritory(t,s,reduced,layer,arrived,zoom,prefs)
       dots.count = count
       dots.instanceMatrix.needsUpdate = true
       if (dots.instanceColor) dots.instanceColor.needsUpdate = true

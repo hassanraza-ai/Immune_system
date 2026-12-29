@@ -232,3 +232,9 @@ Nine new checks covering the last three modules passed in V8. Hosted Chrome rend
 The same moving fronts now supply the microscope and hit tests. Responders approach targets, guard, pursue or form lines. Surround bonuses require real contact on opposing sides. Select groups by rectangle or individual tap. Three new cell models represent helper, plasma and regulatory activity. The camera follows the shared coordinates through vessel exit, strike and engulfment. Each actor still represents a population.
 
 Six tactical tests passed together including a center-versus-flank comparison, shield tradeoff, pursuit and deterministic replay. Rules version 8 replaces prior decision windows and retains the saved host.
+
+### Territory, movement and direct orders
+
+A contour on each affected tissue shows pressure, breach, defense and repair. Up to 2,688 circulating particles follow the anatomical routes in high quality. Standard and software modes use smaller batches. Zoom beyond 9× to cross into cellular view. The transition connects distinct models across scale. Drag cells from the map tray to a marker or its label, or deploy by keyboard. Patrols respond to large open wounds and approach from the site’s own direction. The optional quiet clock accelerates on the map and yields at the first active minute.
+
+The hosted eye test found that adding a group changed the angle of an unrelated automated responder before arrival. The direction now depends on the site for those patrols. Thirteen course and tactics checks passed after the fix. Fifteen timing, reserve and tactics checks passed together. The Chrome suite now exercises direct mouse and touch recruitment.

@@ -48,7 +48,7 @@ export function fieldStep(s,r,i){
     const defensive=kind==='guard'||kind==='hold'||kind==='line'
     const base=position(o,s.time)
     const pursuit=kind==='auto'||kind==='surround'||kind==='hunt'
-    const angle=kind==='surround' ? o.arc??0 : o.id*2.4
+    const angle=kind==='surround' ? o.arc??0 : o.auto ? i*2.4 : o.id*2.4
     const offset=kind==='surround'?1.03:.61
     if(pursuit){
       const goal=target?.p || (r.wound>1?[0,-4.1]:[0,.05])
