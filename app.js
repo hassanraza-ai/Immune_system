@@ -1,3 +1,4 @@
+import { observed, known } from './scouting.js'
 import { controls } from './battle.js'
 import { gauges, situation, forces, stanceCards, routeCard, crossing } from './field.js'
 import { stances, tactics } from './commanders.js'
@@ -407,6 +408,7 @@ function live(view = 'map', fresh = false) {
  <section><div class="overline">Active sites <b id="nactive"></b></div><div id="watch"></div></section>
  <section class="feed"><div class="overline">Activity log <button data-act="history">History</button><button data-act="log">All</button></div><div id="recent"></div></section></aside>
  <aside id="command"><button data-act="panel" class="fold">Close orders ×</button><div id="region"></div><div id="inspect"></div>
+ <button data-act="directive:1" id="scout" hidden>Investigate 3× · uses energy</button>
  <section id="dispatch"><div class="overline">Deploy response <b id="power"></b></div>
  <button id="signals" data-act="signals"></button><div id="advanced"></div><div id="allocation"><button data-act="priority" id="priority"></button><button data-act="reserves">Reserves</button></div><div id="units">${cells.map((cell, i) => `<button data-act="send:${i}" style="--cell:#${cell.color.toString(16)}"><i></i><span>${cell.name}<small></small></span><em></em></button>`).join('')}</div></section>
  <section class="local"><button data-act="send:4" id="support">${icon('shield')}<span></span><em></em></button><p id="hint"></p><button id="plan" data-act="plan">Preview an order</button></section></aside>
@@ -639,7 +641,7 @@ function draw() {
  ${
    a.organ
      ? `<p>${a.help}</p>`
-     : `<div class="agent">${r.key ? germs[r.key][0] + (r.latent ? ' · incubation' : ' · '+({v:'virus',b:'bacteria',p:'parasite',f:'fungus'})[germs[r.key][1]]) : r.wound > 0 ? 'Broken skin or lining' : 'No pathogen detected'}</div>
+     : `<div class="agent">${!known(r) ? observed(r)+' · '+Math.floor(r.evidence*100/60)+'% scanned' : r.key ? observed(r) + (r.latent ? ' · incubation' : ' · '+({v:'virus',b:'bacteria',p:'parasite',f:'fungus'})[germs[r.key][1]]) : r.wound > 0 ? 'Broken skin or lining' : 'No pathogen detected'}</div>
  <div class="readings"><div>Load<b>${Math.ceil(r.load)}%</b></div><div>Inflamed<b>${Math.ceil(r.inflammation)}%</b></div><div>Damage<b>${Math.ceil(r.damage)}%</b></div></div>
  <div class="deployed">${onDuty.length ? '<button data-act="track">Follow</button>' : ''}${onDuty.filter((o) => o.arrive > s.time).length} in transit <span>·</span> ${onDuty.filter((o) => o.arrive <= s.time).length} on site</div>`
  }`,
@@ -649,6 +651,7 @@ function draw() {
     (following ? btn('resumeTrack','eye','#'+following.id) : ''))
   $('#dispatch').hidden = a.organ
   const focus = localPolicy(s,index)
+  $('#scout').hidden=known(r)||localPolicy(s,index)===1
   const assigned = s.directive?.site === index
   set('#signals', icon('pulse')+'Local signals <b>'+(assigned && !focus ? 'Low supply' : strategies[focus][0])+'</b>')
   set('#advanced', prefs.advanced ? '<div class="advancedData">' + cells.map((c,i) =>
@@ -678,7 +681,7 @@ function draw() {
         ? orders.length === 1 && orders[0].auto
           ? 'Natural response'
           : orders.length + ' on site'
-        : blocked === 'Awaiting recognition' && r.key
+        : blocked === 'Awaiting recognition' && r.key && known(r)
           ? 'Ready in ~' + duration(Math.ceil(r.prime / ((s.regions[13].boost > s.time ? 3 : 1)*(focus===1?2:focus===2?.5:1))))
           : blocked || unitNotes[i]
     set(
@@ -696,7 +699,7 @@ function draw() {
   }
   set(
     '#hint',
-    (r.pollen>0 && !r.key ? 'Pollen is irritating the lining. Clear it with local defenses or choose Regulate in Local signals.' : '') || courseHint(s,index) || (a.organ
+    (r.pollen>0 && !r.key ? 'Pollen is irritating the lining. Clear it with local defenses or choose Regulate in Local signals.' : '') || (!known(r) ? (focus===1?'Surveillance active. Switch back in Local signals to conserve energy.':'Local defenses are investigating. Surveillance diverts energy here.') : courseHint(s,index)) || (a.organ
       ? r.boost > s.time
         ? 'Active throughout the body.'
         : index === 13
@@ -1105,7 +1108,7 @@ function action(act) {
     case 'regionInfo':
       modal(
         areas[index].name,
-        `<p>${areas[index].help}</p><p>${sim.regions[index].key ? germs[sim.regions[index].key][5] : ''}</p>${!areas[index].organ ? btn('view:tissue', 'zoom', 'Inspect tissue') + btn('view:vessel', 'pulse', 'See blood flow') : ''}${btn('help', 'book', 'How to play')}`,
+        `<p>${areas[index].help}</p><p>${known(sim.regions[index]) && sim.regions[index].key ? germs[sim.regions[index].key][5] : ''}</p>${!areas[index].organ ? btn('view:tissue', 'zoom', 'Inspect tissue') + btn('view:vessel', 'pulse', 'See blood flow') : ''}${btn('help', 'book', 'How to play')}`,
       )
       break
     case 'panel':
@@ -1274,10 +1277,12 @@ function loop(ms) {
     }
     const delta = paused || dialog.open || document.hidden ? 0 : dt
     if (delta) {
+      const lastDiscovery=sim.discovery
       const previousAlert=sim.alert
       const event = sim.log[0],
         lastGesture = sim.gestureEnd
       progress(sim, delta * speed * 3)
+      if (lastDiscovery!==sim.discovery) toast(areas[sim.discovery.at].name+' · '+sim.discovery.text)
       elapsed += delta
       if (prefs.alerts && Math.max(sim.alert,previousAlert)>=prefs.minimumAlert) {
         if (sim.alert>previousAlert && sim.alert>=3) {

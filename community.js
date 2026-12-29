@@ -64,7 +64,7 @@ export function communityStep(s,note,expose) {
   if(e.damp>10 && draw(s)<e.damp*.00021)
     expose(s,8,'fungus','A patch of skin irritation develops on Sami’s foot.')
   if((routine==='eat'||routine==='swim') && draw(s)<.012)
-    expose(s,5,'parasite','An intestinal parasite reaches the gut.')
+    expose(s,5,'parasite','Unfamiliar particles reach the gut.')
   if(outdoor && w.pollen && e.air>18 && draw(s)<e.air*.0004) {
     s.regions[1].pollen=48
     note(s,'Repeated pollen exposure irritates the nose.',1,'incident')

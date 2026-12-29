@@ -1,3 +1,4 @@
+import { known, observed, investigate } from './scouting.js'
 import { effectiveness, fatigue, standing, issue } from './commanders.js'
 import { chooseActivity, communityStep } from './community.js'
 import { matching, recall, remember } from './adaptive.js'
@@ -175,6 +176,7 @@ export function priorities(s) {
     .sort((a, b) => active(s.regions[b]) - active(s.regions[a]))
 }
 export function condition(r) {
+  if (!known(r)) return observed(r)
   if (r.key && r.latent > 0) return 'Exposed'
   if (r.key==='fungus') return 'Fungal rash'
   if (r.key==='parasite') return 'Parasitic illness'
@@ -225,6 +227,7 @@ export function expose(s, i, key, text, wound = 0) {
       (i === 0 || r.site === 0 || i === 2 ? 22 : 140) + random(s) * (r.site === 0 ? 48 : 480),
     )
     const prior = recall(s,key)
+    r.evidence = prior.b ? 60 : prior.t ? 45 : 0
     r.prime = prior.b ? 45 : prior.t ? 240 : Math.round(720 + random(s) * 420)
     r.mild = random(s) < 0.35
   }
@@ -329,6 +332,7 @@ export function unavailable(s, i, type) {
   if (type === 4 && r.boost > s.time) return 'Already active'
   if (type === 4 && !areas[i].organ && r.site === 0 && r.wound <= 0) return 'No open wound'
   if (type !== 4 && areas[i].organ) return 'Use organ support'
+  if ((type === 2 || type === 3) && !known(r)) return 'Awaiting recognition'
   if (type === 3 && germs[r.key]?.[1] !== 'v') return 'Needs infected cells'
   if (type >= 2 && type <= 3 && (!r.key || r.prime > 0)) return 'Awaiting recognition'
   if (type !== 4 && s.orders.filter((o) => !o.auto && o.to === i && o.type === type).length >= 3)
@@ -418,6 +422,7 @@ function tissue(s, r, i, rest) {
   if (r.key) {
     const viral = germs[r.key][1] === 'v'
     r.age++
+    investigate(s,r,i,signals.priming===2,note)
     if (r.prime > 0) {
       r.prime = Math.max(0, r.prime - signals.priming * (s.regions[13].boost > s.time ? 3 : 1))
       if (!r.prime) note(s, 'Matching defenses ready for ' + germs[r.key][0] + '.', i, 'order')
@@ -445,7 +450,7 @@ function tissue(s, r, i, rest) {
       if (!r.latent && r.load > 0.4)
         note(
           s,
-          germs[r.key][0] + ' is spreading in the ' + areas[i].name.toLowerCase() + '.',
+          observed(r) + ' is spreading in the ' + areas[i].name.toLowerCase() + '.',
           i,
           'incident',
         )
@@ -465,8 +470,9 @@ function tissue(s, r, i, rest) {
         remember(s,r.key)
         note(s, 'Immune memory formed for ' + germs[r.key][0] + '.', 13, 'order')
       }
-      note(s, germs[r.key][0] + ' cleared from the ' + areas[i].name.toLowerCase() + '.', i, 'clear')
+      note(s, observed(r) + ' cleared from the ' + areas[i].name.toLowerCase() + '.', i, 'clear')
       r.load = 0
+      delete r.evidence
       r.key = null
       delete r.adaptive
       r.latent = r.prime = 0

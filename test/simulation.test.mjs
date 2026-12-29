@@ -107,12 +107,13 @@ test('fever depends on inflammatory signals and raises energy expenditure', () =
   const s = sample(4, 'pneumo'),
     r = s.regions[4]
   Object.assign(r, { inflammation: 87, load: 80 })
-  assert.equal(condition(r), 'Pneumonia')
+  assert.equal(condition(r), 'Unknown disturbance')
   const other = structuredClone(s)
   deploy(s, 14, 4)
   other.energy = s.energy
   advance(s, 80)
   advance(other, 80)
+  assert.equal(condition(r), 'Pneumonia')
   assert.ok(s.temp > 38.5 && s.temp > other.temp)
   assert.ok(s.energy < other.energy)
   assert.ok(s.alert >= 3)

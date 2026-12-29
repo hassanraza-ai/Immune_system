@@ -1127,3 +1127,6 @@ dialog .cohort {display:flex;align-items:center;justify-content:space-between;ma
  #shell #plot {top:105px}
  #shell .battleRow button {height:28px;min-height:28px}
 }
+
+#shell #scout:not([hidden]) {width:100%;margin:5px 0;color:#a9fff0;background:#0b373d;border:1px solid #30717a}
+#shell #scout[hidden] {display:none}

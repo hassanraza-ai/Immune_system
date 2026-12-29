@@ -1,3 +1,4 @@
+import { known } from './scouting.js'
 import { landmarks } from './anatomy.js'
 import { resourcePin } from './lenses.js'
 import { trip } from './routes.js'
@@ -514,7 +515,7 @@ export function createAtlas(el, report, prefs = {}) {
                 : ''
         const g = lines[i]
         stylePin(pins[i], g, i, layer, status, index === i, metric)
-        const signal=metric?'':status==='hot'?'!':r.wound>1?'✧':r.key?'?':r.damage>.5?'✚':''
+        const signal=metric?'':!known(r)?'?':status==='hot'?'!':r.wound>1?'✧':r.key?'?':r.damage>.5?'✚':''
         if(signal) pins[i].dataset.state=signal
         else delete pins[i].dataset.state
         if (!metric && (status === 'hot' || status === 'warn')) {

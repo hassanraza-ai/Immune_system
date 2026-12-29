@@ -7,7 +7,7 @@ Start from revision 63436f8. Replace repetitive monitoring with a cycle of notic
 - [x] [Let the body fill the screen](01-battlefield.md)
 - [x] [Make each commitment matter](02-strategy.md)
 - [x] [Take command at cell scale](03-tactics.md)
-- [ ] [Make recognition a discovery](04-discovery.md)
+- [x] [Make recognition a discovery](04-discovery.md)
 - [ ] [Give Sami a life worth protecting](05-life.md)
 - [ ] [Let the player see and hear the consequences](06-cinema.md)
 
@@ -26,3 +26,9 @@ Eleven targeted JavaScript tests passed including two-front outcomes, replay and
 Select arrived representatives by pointer or by group, drag a stroke or tap Move and a destination. The ground projection feeds the minute simulation. Hold the barrier, shield tissue, surround with two groups, rally patrols or withdraw for a local cooldown. Macrophages visibly close around particles. Recognition, duty, costs and simulation time stay independent of rendering. On the atlas, trace or select a destination for a transfer. Blood flow constrains the trip through the heart. The trace chooses an endpoint, not a custom vessel through arbitrary anatomy.
 
 Four deterministic tactics tests passed, including group replay and the clearance versus damage tradeoff. The hosted browser suite now tries a mouse stroke, touch positioning, route targeting and cancellation.
+
+### Recognition in stages
+
+New encounters reveal a disturbance, a broad class at 18 evidence and an identity at 60. Surveillance triples the rate while supplied. Local defense continues during investigation. Matching cell readiness runs on a separate clock. Familiar contacts benefit from immune memory. Old saves retain previously visible identities. Early clearance removes the unknown contact.
+
+All 21 discovery, observation and simulation checks passed together. The tests now verify limited knowledge on arrival, eventual identification, early clearance, energy costs and replay at an earlier minute. The tactical release also passed both hosted Chrome layouts.

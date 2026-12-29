@@ -1,3 +1,4 @@
+import { known } from './scouting.js'
 // Resource meters describe one shared body. Anchor each reading at a related
 // organ rather than pretending that the simulation models local concentrations.
 const readings = {
@@ -26,7 +27,7 @@ export function lensOptions(r) {
   return [
     ['field','Tissue overview','Watch all activity at this site.'],
     ['resident','Resident macrophage','Follow a local patrol.'],
-    ...(r.key && r.load>0 && !r.latent ? [
+    ...(known(r) && r.key && r.load>0 && !r.latent ? [
       ['pathogen','Detected pathogen','Track a representative particle.'],
       ...(!r.prime ? [['binding','Antibody binding','Illustration of matching after recognition. Sizes are symbolic.']] : [])
     ] : []),

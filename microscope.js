@@ -1,3 +1,4 @@
+import { known } from './scouting.js'
 import { position } from './commanders.js'
 import {
   T,
@@ -254,6 +255,7 @@ function environment(scene, index) {
 // All motion is sampled from the simulation clock, including paused frames.
 // Enlarged activity markers use different silhouettes as well as color.
 const sentinels = {
+  mystery:[0xcaa7ff,.86,9],
   pollen: [0xffbf45, .52, 12],
   mast: [0xe290ff, .95, 19],
   eosinophil: [0xff946f, .92, 24],
@@ -363,7 +365,8 @@ export function microscope(el, prefs = {}) {
     const now = performance.now()
     const blend = !prefs.motion || !previousFrame ? 1 : 1 - Math.exp(-.009*(now-previousFrame))
     previousFrame = now
-    const region = sim.regions[index]
+    const local = sim.regions[index]
+    const region = known(local) ? local : {...local,key:'mystery'}
     if (current !== index) {
       reset()
       current = index

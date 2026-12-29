@@ -38,6 +38,7 @@ module.exports=async function visuals(browser) {
     })
     assert.ok(stats.calls>0 && stats.triangles>0,'Missing scene geometry')
     console.log(name+' WebGL workload',stats)
+    console.log('FRAME_'+name+' '+small)
     const timing=await page.evaluate(async()=>{
       const samples=[]
       for(let i=0;i<8;i++) samples.push(await new Promise(ok=>requestAnimationFrame(ok)))
@@ -66,8 +67,8 @@ module.exports=async function visuals(browser) {
   await click('pause')
   const wait=()=>page.waitForFunction(()=>document.querySelector('#wait')?.hidden)
   await wait()
-  await click('area:4')
   await frame('body')
+  await click('area:4')
   const clock=await page.locator('#clock').innerText()
   await click('view:tissue')
   await page.waitForSelector('#shell[data-view=tissue]')
