@@ -6,11 +6,17 @@ Sami lives his own life. You direct the immune response. Follow him through a da
 
 See the [development roadmap and handoff](ROADMAP.md) for current progress, tests and remaining work.
 
-## Living body update
+## Continuous body world
 
-Drag **Neu** (neutrophil), **Mac** (macrophage), **Ab** (antibody) or **T** (killer T cell) onto a tissue or its name. Prices are in energy. The brighter outline on the body shows the contested area. Mint arcs show defenders. Zoom past 9× to move into a tissue scene.
+[Seven development modules and release checks](plan/continuous-world/README.md)
 
-In **Tissue**, tap **Select** and draw a box. Coral rings show uncovered pockets and mint rings show contact. **Pursue** tracks a moving target. **Line** holds an interception line. **Surround** needs allies within range on opposite sides. The same positions govern the fight when you leave the view. An early barrier action can be spent once per contact. Save energy for later decisions.
+Start in the lung basin. Drag or use **WASD** to pan. Zoom with the mouse wheel, pinch, **R/F** or the bottom buttons. Turn with right drag, Shift-drag or **Z/E**. **Home** and **Overview** pull back to the whole country. **Close up** flies to the selected site. **Flow** centers on its blood supply. The same world, units and clock stay active at every scale.
+
+Tap or drag the human minimap to move. Its white arrow shows the camera heading, the pale outline shows the visible area, and green dots follow your groups. Tap the inset title to fold it. Select a region label to open orders. **Redirect → group → Follow group** travels with a defender, including its arrival. Drag the terrain to regain control. Use the magnifying glass to track a resident or observe a detected contact.
+
+Drag **Neu** (neutrophil), **Mac** (macrophage), **Ab** (antibody) or **T** (killer T cell) onto a tissue or its name. Prices are in energy. You can also drop on the minimap. Orange marks a wound, yellow marks an early signal or repair, and red marks an active infection.
+
+At close range, tap **Select** and draw a box. Coral rings show uncovered pockets and mint rings show contact. **Pursue** tracks a moving target. **Line** holds an interception line. **Surround** needs allies within range on opposite sides. The same positions govern the fight when you leave the view. An early barrier action can be spent once per contact. Save energy for later decisions.
 
 **Settings → Speed through quiet hours** accelerates an idle 1× body map to 20× until activity returns. Follow a traveling group for a brief arrival shot. Emergency and arrival slow motion can be disabled. Details and the repeatable balance comparison are in the [nine-module plan](plan/living-body/README.md).
 
@@ -20,22 +26,22 @@ Select an active region to deploy cells. **Policy** changes the default tradeoff
 
 ### Read the situation
 
-A **?** can mark an unresolved contact. Leave resident cells on watch or select **Investigate** to spend energy on faster evidence. Surveillance stays active until you change Local signals. Identifying a threat and preparing a matching defense have separate clocks.
+In dim areas, early contacts can go undetected. Patrols, lymph support, memory and local surveillance improve coverage. The Lymph overlay shows watch estimates. A **?** marks an unresolved contact. Leave resident cells on watch or select **Investigate** to spend energy on faster evidence. Surveillance stays active until you change Local signals. Identifying a threat and preparing a matching defense have separate clocks.
 
-In **Tissue**, select an arrived cell or **All**. Draw a route or tap **Move** and a destination. Hold a breach, shield fragile tissue, bring two groups together to surround a threat, rally local patrols or withdraw a tired group. Each fighter represents a cohort. A transfer on the large map follows circulation through the heart.
+At close range, select an arrived cell or **All**. Draw a route or tap **Move** and a destination. Hold a breach, shield fragile tissue, bring two groups together to surround a threat, rally local patrols or withdraw a tired group. Each fighter represents a cohort. A transfer on the large map follows circulation through the heart.
 
 Tap the short caption in **Sami’s life** to see what he has been building and which plans he has returned to. Escalations can briefly focus an idle map. Any input takes over. Toggle the feature under Settings, or enable the optional pulse-synced music under Sound and alerts. Existing saves keep the host and history. Changes to simulation rules start a new replay window.
 
 ## Start watching
 
-Choose **Start simulation** to open the whole-body map. **Observe Sami** shows his daily routine. He walks, works, meets a friend, eats, rests and sleeps on his own. Time, health and activity influence what happens next. Exposure risk is independent of map coordinates. A scratch may heal without infection, microbes may be cleared during incubation, and several sites may need support at the same time.
+Choose **Start simulation** to begin in the lungs. **Observe Sami** shows his daily routine. He walks, works, meets a friend, eats, rests and sleeps on his own. Time, health and activity influence what happens next. Exposure risk is independent of map coordinates. A scratch may heal without infection, microbes may be cleared during incubation, and several sites may need support at the same time.
 
 The clock keeps running while you change views. At 1× each second represents three simulated minutes. Use 5× or 20× to follow quieter stretches of the day. Pause to inspect the body and queue orders. Menus and background tabs suspend simulation time. Saving and resuming happen in this browser. Choose **Settings → Start a new simulation** to replace the current history.
 
 ## Inside the body
 
-- **Body map** shows 15 selectable regions. Drag to rotate, then use the wheel or zoom buttons to focus on the selected region. Switch between anatomical, circulation and lymphatic overlays. Yellow marks exposure or repair, and red marks active infection. Choose a label, map marker or event to inspect a site.
-- **Tissue** shows local activity in skin, the nose, the mouth, the eye, the lungs or the intestine. **Vessel** shows the nearby bloodstream and incoming defenses. The views share pathogen load, barrier damage and cell deployments.
+- **Overview** labels 15 regions. Zoom into the landscape for route labels, moving forces, infections and tactical positioning. You can cross the entire country without opening an orders panel.
+- **Sami’s life** follows his independent routine outside. Return with **Overview** to restore the internal camera position.
 - **Deploy response** sends reinforcements to a region. Neutrophils target bacteria and macrophages help clear debris. Antibodies and killer T cells need recognition time. Memory can shorten that delay on a later encounter. Resident defenses and inflammation-driven recruitment continue without input.
 - **Organ support** lets you prioritize circulation at the heart, cell production in marrow, antigen presentation at lymph nodes, complement at the liver, blood filtration at the spleen or temperature regulation in the brain. Fever responds to inflammation and increases energy demand.
 - **Host monitor** tracks body health, immune health, recovery, energy, temperature and alert level. On narrow screens tap the temperature for the activity log and use **Respond** to open the selected region.
@@ -50,15 +56,15 @@ Recruiting neutrophils or macrophages draws on a shared marrow reserve. Check th
 
 ## Models and simulation
 
-The external scene uses animated [tevy models](https://tevy.dev/models). The internal atlas uses geometry from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html), © The Database Center for Life Science, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [credits and adaptations](THIRD_PARTY.md) for all sources and licenses.
+The external scene uses animated [tevy models](https://tevy.dev/models). The archived anatomy viewer uses geometry from [BodyParts3D](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/download.html), © The Database Center for Life Science, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [credits and adaptations](THIRD_PARTY.md) for all sources and licenses.
 
-This is a learning game. The anatomy uses selected structures, with schematic lymph routes, lung outlines and animated transport paths. The body model has nine local sites and six support regions. Each local site tracks one pathogen type at a time. Cellular views visualize these regional values at enlarged scales. Event rates, travel times, resource costs, immune memory duration and severity are game parameters. Real immune signaling is distributed. The game cannot predict individual health or guide treatment.
+This is a learning game. The internal world uses original procedural geometry, compressed distances, schematic transport paths and enlarged cells. The old anatomical viewer is separate from gameplay. The body model has nine local sites and six support regions. Each local site tracks one pathogen type at a time. Cellular views visualize these regional values at enlarged scales. Event rates, travel times, resource costs, immune memory duration and severity are game parameters. Real immune signaling is distributed. The game cannot predict individual health or guide treatment.
 
 Read the [immune response notes](SCIENCE.md) and [guide to fever, fatigue and recovery](WORLD-SCIENCE.md) for the biology behind the simulation.
 
 ## Run locally
 
-Use a current browser with WebGL 2. From this directory, run `python3 -m http.server 8000`, then visit [localhost](http://localhost:8000). A local server is needed for ES modules and the body mesh. The game’s assets are bundled and no build step or account is required.
+Use a current browser with WebGL 2. From this directory, run `python3 -m http.server 8000`, then visit [localhost](http://localhost:8000). A local server is needed for ES modules and the outdoor models. The game’s assets are bundled and no build step or account is required.
 
 The live GitHub Pages site serves the root of `gh-pages`. All asset paths are relative. Run `node --test` with Node 22.18+ for simulation tests.
 
@@ -104,13 +110,13 @@ Open **History → Life summary** for sleep, stress, training, response time at 
 
 **History → Life summary → Time lapse** fast-forwards the selected save by one day, one week, 30 days or a year. Every simulated minute still runs. At alert level 4 or above, or under urgent care, the clock pauses for you. **Stop here** keeps elapsed time. Returning from time lapse leaves the game paused. Hidden tabs suspend observation.
 
-### Map and microscope
+### Camera and overlays
 
-Use the layer selector for Organs, Oxygen, Nutrients, Temperature and Hydration. The resource layers each show one shared reading near a related organ. The legend explains units and dashed warning rings.
+Use the layer selector for Organs, Oxygen, Nutrients, Temperature and Hydration. The resource layers each show one shared reading near a related organ. An exclamation mark flags a low reserve or fever. The legend explains each overlay.
 
-Open **Tissue → Tissue cameras** with the magnifier beside the caption. Follow a resident macrophage or inspect a detected pathogen. When recognition is complete, **Antibody binding** shows a magnified illustration of a matching surface. Drag to look around. **Exit** returns to the wider tissue view. A disappearing target returns you automatically. These models are representative, with sizes adjusted for visibility.
+Use the magnifier next to the layer selector to track individual cells. Follow a resident macrophage or inspect a detected pathogen. When recognition is complete, **Antibody binding** shows a magnified illustration of a matching surface. Drag to look around. **Exit** returns to the wider tissue view. A disappearing target returns you automatically. These models are representative, with sizes adjusted for visibility.
 
-Select **Nerves** or **Muscles** on the atlas and drag to inspect both sides. For a hands-free tour, choose **Settings → Cinematic observer**. Select **Exit observer** or press Escape to return. **Slow observation** runs at a quarter of the normal rate.
+Select **Nerves** or **Muscles** to locate these schematic structures along the limbs. For a hands-free tour, choose **Settings → Cinematic observer**. Select **Exit observer** or press Escape to return. **Slow observation** runs at a quarter of the normal rate.
 
 **Reserves → Production and upkeep** shows hourly production and spending. With the Advanced interface you can queue up to four priorities. An active target takes capacity from other reserves until filled. Clear the queue to return to automatic distribution. Look in **Local signals** for matching cell populations, complement and antibody classes.
 
@@ -124,16 +130,16 @@ New events include fungal rashes, intestinal parasites, autoimmune flares and ab
 
 **Settings → Sound and alerts** controls effects, body sounds, the outdoor environment, optional adaptive music and the minimum incident level. The score starts at zero. Enable **Pattern and text cues** to add warning symbols and different line patterns. The expand button beside the layer selector collapses the map panels. Select a region to restore the controls.
 
-The outdoor observer reflects exertion, discomfort, conversation, seasonal clothing and precipitation. Select Tissue, then return to the map to resume your previous framing. The 3D models are illustrative. A followed cell represents its cohort, and the cutaway scenes change scale without changing the timeline.
+The outdoor observer reflects exertion, discomfort, conversation, seasonal clothing and precipitation. Choose Overview to return to your last internal position. The 3D models are illustrative. A followed cell represents its cohort, and the camera changes scale without changing the timeline.
 
 ### Release checks
 
 Run `node checks/run-balance.mjs` for 32 seeded first days under each strategy and five responses to the same two-front case. These numbers are game comparisons. The 32 starts are a sample, and adaptive play spends a different number of orders.
 
-[Game checks](https://github.com/hassanraza-ai/Immune_system/actions/workflows/game-checks.yml) runs the simulation suite and local Chrome fixtures for each push to main. The scene-checks artifact keeps four synthetic test screenshots for seven days. No production save is read. Software WebGL uses a reduced detail budget. For smoother movement, enable browser hardware acceleration and try Standard render resolution.
+[Game checks](https://github.com/hassanraza-ai/Immune_system/actions/workflows/game-checks.yml) runs the simulation suite and local Chrome fixtures for each push to main. The scene-checks artifact keeps six synthetic test screenshots for seven days. No production save is read. Software WebGL uses a reduced detail budget. For smoother movement, enable browser hardware acceleration and try Standard render resolution.
 
 ### Direct a response
 
-Open **Tissue**. Select a fighter on the ground or its name. Select more than one or choose **All**. Drag a fighter to draw a course. On touchscreens, **Move** followed by a tap also works. Hold slows spread at the barrier, Shield reduces tissue damage, and Surround needs at least two groups. Each order uses two energy per group. Groups tire, and withdrawing them ends their duty. Rally spends nine energy and five recovery on a local signal.
+Zoom toward a tissue or choose **Close up**. Select a fighter on the ground or its name. Select more than one or choose **All**. Drag a fighter to draw a course. On touchscreens, **Move** followed by a tap also works. Hold slows spread at the barrier, Shield reduces tissue damage, and Surround needs at least two groups. Each order uses two energy per group. Groups tire, and withdrawing them ends their duty. Rally spends nine energy and five recovery on a local signal.
 
 **Redirect → group → Trace a route** highlights circulation. Drag toward a tissue or tap its name. Review what the origin will lose before sending anyone. The route follows the vessel network through the heart. The clock continues during tactical play unless you pause.

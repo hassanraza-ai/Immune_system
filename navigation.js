@@ -12,7 +12,7 @@ export function navigation(stage,prefs,api){
   const scale=()=>Math.max(1,innerHeight/innerWidth*.84)
   const max=()=>Math.max(545,285*innerHeight/innerWidth)*1.06
   const N={x:places[4][0],z:places[4][1],d:36*scale(),yaw:0}
-  let goal={...N},last=0,dragged=false,tween=null
+  let previousMax=max(),goal={...N},last=0,dragged=false,tween=null,trackingLast=false
   const on=(el,name,fn)=>el.addEventListener(name,fn,{signal:ctl.signal})
   const motion=()=>!reduced.matches && prefs.motion!==false
   const pose=()=>({...goal,zoom:Math.max(1,38/goal.d)})
@@ -76,7 +76,8 @@ export function navigation(stage,prefs,api){
   on(stage,'wheel',e=>{
     e.preventDefault()
     if(api.busy())return
-    api.manual()
+    if(tween)stop()
+    else api.manual()
     const wasFull=goal.d>=max()*.86
     const p=worldAt(e.clientX,e.clientY)
     zoom(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-320,320)*.0026),wasFull&&e.deltaY>0?null:p)
@@ -120,15 +121,21 @@ export function navigation(stage,prefs,api){
   function update(tracking,zoomLevel){
     const now=performance.now(),dt=Math.min(.1,Math.max(.001,(now-last)/1000))
     last=now
+    if(previousMax!==max()){
+      if(goal.d>=previousMax-.1)N.d=goal.d=max()
+      else goal.d=Math.min(goal.d,max())
+      previousMax=max()
+    }
     if(tracking){
-      tween=null
-      set(tracking,zoomLevel)
+      if(!trackingLast)fly(tracking,zoomLevel)
+      else set(tracking,zoomLevel)
     }else if(held.size && !api.busy()){
       const speed=dt*goal.d*.64
       pan(speed*axis('KeyD','KeyA'),speed*axis('KeyS','KeyW'))
       goal.yaw+=dt*axis('KeyE','KeyZ')*1.6
       if(axis('KeyR','KeyF'))zoom(Math.exp(dt*axis('KeyR','KeyF')*2))
     }
+    trackingLast=!!tracking
     if(tween && motion()){
       const t=clamp((now-tween.start)/tween.duration,0,1)
       const u=t*t*(3-2*t)
@@ -136,6 +143,7 @@ export function navigation(stage,prefs,api){
       N.d+=tween.rise*Math.sin(u*Math.PI)
       if(t===1)tween=null
     }else{
+      tween=null
       const f=motion()?1-Math.exp(-dt*(tracking?21:14)):1
       for(const k of ['x','z','yaw'])N[k]+=(goal[k]-N[k])*f
       N.d*=Math.pow(goal.d/N.d,f)

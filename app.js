@@ -553,7 +553,7 @@ const layers = [
   ['Organs','Hides blood vessels so you can see organ terrain.'],
   ['Oxygen','Whole-body oxygen delivery at the lungs, from 0 to 100. An exclamation mark means below 45.'],
   ['Nutrients','Whole-body nutrient reserve at the intestine, from 0 to 100. An exclamation mark means below 45.'],
-  ['Temperature','Core temperature at the brain in °C. An exclamation mark marks fever from 38 °C.'],
+  ['Temperature','Core temperature at the brain in °C. An exclamation mark indicates fever from 38 °C.'],
   ['Hydration','Whole-body water reserve at the heart, from 0 to 100. An exclamation mark means below 45.'],
   ['Nerves','Gold lines trace selected nerve pathways from the spinal cord into the limbs. Branches are schematic.'],
   ['Muscles','Red bundles show the position of major muscle groups along the limbs.']
@@ -717,7 +717,7 @@ function draw() {
  }`,
   )
   set('#inspect', (tab === 'map' ? btn('focusRegion','zoom','Focus') : btn('view:map','map','Map')) +
-    (!a.organ && tab !== 'tissue' ? btn('view:tissue','focus','Tissue') : '') +
+    (!a.organ && tab !== 'tissue' ? btn('view:tissue','focus','Close up') : '') +
     (following ? btn('resumeTrack','eye','#'+following.id) : ''))
   $('#dispatch').hidden = a.organ
   const focus = localPolicy(s,index)
@@ -769,7 +769,7 @@ function draw() {
   }
   set(
     '#hint',
-    (masked?'Surveillance can improve local coverage.':'') || (r.pollen>0 && !r.key ? 'Pollen is irritating the lining. Clear it with local defenses or choose Regulate in Local signals.' : '') || (!known(r) ? (focus===1?'Surveillance active. Switch back in Local signals to conserve energy.':'Local defenses are investigating. Surveillance diverts energy here.') : pressureHint(r) || courseHint(s,index)) || (a.organ
+    (r.pollen>0 && !r.key ? 'Pollen is irritating the lining. Clear it with local defenses or choose Regulate in Local signals.' : '') || (!known(r) ? (focus===1?'Surveillance active. Switch back in Local signals to conserve energy.':'Local defenses are investigating. Surveillance diverts energy here.') : pressureHint(r) || courseHint(s,index)) || (a.organ
       ? r.boost > s.time
         ? 'Active throughout the body.'
         : index === 13
@@ -941,7 +941,7 @@ function action(act) {
       persist()
       ui.classList.remove('open','wide')
       index=n
-      switchView('map',o)
+      switchView('vessel',o)
       toast('Group #'+o.id+' moving to '+areas[n].name)
       break
     }
@@ -1441,6 +1441,7 @@ function loop(ms) {
     if (tab==='tissue' && !validLens(sim.regions[index],lens,lensKey)) {
       lens = 'field'
       bookmark=null
+      world.fly(index,15)
       toast('Target cleared · returning to tissue')
       draw()
     }

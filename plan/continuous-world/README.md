@@ -8,7 +8,7 @@ Start with f744f873. The game belongs on one connected internal landscape. The h
 - [x] [Minimap and labels](04-navigation.md)
 - [x] [Command in the field](05-command.md)
 - [x] [Fog of war and living threats](06-intelligence.md)
-- [ ] [Continuity and release](07-release.md)
+- [x] [Continuity and release](07-release.md)
 
 ## Acceptance journey
 
@@ -31,3 +31,7 @@ The live game now opens in the lung basin. Wheel, pinch, drag, keys, follow and 
 ### Show active transfers and test patrol coverage and hidden contacts
 
 Overlay moving groups and remaining travel on circulation and overview. Verified the lung-to-hand transfer and replay, partial detection, memory, surveillance and patrol coverage. Two identical timelines stayed equal over 1,800 simulated minutes with and without repeated observation. The first integrated playtest caught a toolbar hit area and overlap between labels and the inset on narrow screens. Adjusted both layouts and the outside-life return check.
+
+### Finish camera handoff, document controls and enforce WebGL budgets
+
+GitHub run 52494440331 passed 96 tests plus desktop and touch journeys, save and replay checks, group orders, lenses, observer, audio settings and life profiles. Reviewed six captured views including the mobile overview. Added explicit interrupted-flight, wheel and two-finger zoom checks, resize framing, transit follow, automatic return after clearance and fixture budgets of 400 calls and 650,000 triangles. These are test ceilings, not frame-rate guarantees. The release gate remains a green run on the exact Pages revision. Phone coverage uses Chromium touch emulation. Gameplay uses one continuous internal landscape with nine fighting sites and six support regions, with separate outdoor observation.

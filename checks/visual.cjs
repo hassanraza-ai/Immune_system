@@ -37,13 +37,14 @@ module.exports=async function visuals(browser) {
       return {calls,triangles}
     })
     assert.ok(stats.calls>0 && stats.triangles>0,'Missing scene geometry')
+    assert.ok(stats.calls<400 && stats.triangles<650000,'Fixture exceeded the software renderer budget')
     console.log(name+' WebGL workload',stats)
     const timing=await page.evaluate(async()=>{
       const samples=[]
       for(let i=0;i<8;i++) samples.push(await new Promise(ok=>requestAnimationFrame(ok)))
       return Math.round(7000/(samples[7]-samples[0]))
     })
-    console.log(name+' sampled software WebGL frame rate '+timing+' fps')
+    console.log(name+' paused callback sample '+timing+' fps')
   }
   await page.goto('http://127.0.0.1:8188/')
   const rig=await page.evaluate(async()=>{
@@ -71,6 +72,21 @@ module.exports=async function visuals(browser) {
   await frame('body')
   const scene=await page.locator('#stage').getAttribute('data-scene')
   assert.ok(scene)
+  // Set off toward the hand, then turn back while the long flight is underway.
+  const mini=await page.locator('#mini').boundingBox()
+  const destination=await page.evaluate(async()=>{
+    const {places,toMini}=await import('./geography.js')
+    return toMini(places[6])
+  })
+  await page.mouse.click(mini.x+destination[0]*mini.width,mini.y+destination[1]*mini.height)
+  await page.keyboard.press('Home')
+  await page.waitForFunction(()=>+document.querySelector('#stage').dataset.center.split(',')[2]>560)
+  assert.equal(await page.locator('#stage').getAttribute('data-scene'),scene)
+  await page.mouse.move(590,390)
+  await page.mouse.wheel(0,-265)
+  await page.waitForFunction(()=>+document.querySelector('#stage').dataset.center.split(',')[2]<380)
+  await page.keyboard.press('Home')
+  await page.waitForFunction(()=>+document.querySelector('#stage').dataset.center.split(',')[2]>577)
   const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('immune-continuous-v3')).orders)
   const dock=page.locator('#draft [data-unit="0"]')
   const marker=page.locator('.pin[data-act="area:4"]')
@@ -118,6 +134,14 @@ module.exports=async function visuals(browser) {
   await page.waitForFunction(n=>JSON.parse(localStorage.getItem('immune-continuous-v3')).orders.length===n,count+2)
   assert.equal((await read()).at(-1).to,4)
   assert.equal(await page.locator('#clock').innerText(),clock)
+  const beforePinch=await page.locator('#stage').getAttribute('data-scene')
+  const pinch=(type,width)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:width?
+    [{id:1,x:195-width,y:445},{id:2,x:195+width,y:445}]:[]})
+  await pinch('touchStart',30)
+  await pinch('touchMove',80)
+  await pinch('touchEnd',0)
+  await page.waitForFunction(()=>+document.querySelector('#stage').dataset.center.split(',')[2]<420)
+  assert.equal(await page.locator('#stage').getAttribute('data-scene'),beforePinch)
   await page.keyboard.press('Space')
   await page.waitForFunction(()=>document.querySelector('[data-act="pause"]').title==='Pause simulation')
   await page.keyboard.press('Space')
