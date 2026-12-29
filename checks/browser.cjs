@@ -23,6 +23,30 @@ async function check(browser, phone) {
   await act('pause')
   assert.equal(await page.locator('.pin').count(), 15)
   await page.waitForSelector('#stage[data-anatomy=ready]')
+  const placement=await page.evaluate(()=>{
+    const moment=document.querySelector('#moment'),notice=document.querySelector('#notice')
+    const read=el=>{
+      const {left,top,right,bottom}=el.getBoundingClientRect()
+      return {left,top,right,bottom,pointer:getComputedStyle(el).pointerEvents}
+    }
+    const old=moment.hidden
+    moment.hidden=false
+    moment.textContent='Respiratory signal in the lungs'
+    const event=read(moment)
+    notice.textContent='Group approaching the lungs'
+    notice.classList.add('show')
+    const action=read(notice),suppressed=moment.getClientRects().length===0
+    notice.classList.remove('show')
+    moment.hidden=old
+    return {event,action,suppressed}
+  })
+  assert.ok(placement.suppressed)
+  for(const box of [placement.event,placement.action]){
+    assert.equal(box.pointer,'none')
+    assert.ok(box.left>=0 && box.right>box.left && box.bottom>box.top && box.top>=0)
+    assert.ok(phone?box.bottom<202 && box.right<280:box.bottom<=72 && box.right<420)
+  }
+  console.log('Edge alerts passed',phone?'touch':'desktop')
   const world=await page.locator('#stage').getAttribute('data-scene')
   const clock=await page.locator('#clock').innerText()
   await click('#layersToggle')

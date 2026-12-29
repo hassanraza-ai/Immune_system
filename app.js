@@ -1344,7 +1344,7 @@ function motes(t) {
     ctx.fill()
   }
 }
-let shot=null, lastInput=0, bannerUntil=0
+let shot=null, lastInput=0, bannerUntil=0, bannerTimer
 const held=new Set()
 function stopFocus() {
   if(!shot)return
@@ -1391,6 +1391,8 @@ function present(event,before) {
   banner.dataset.kind=event.type
   banner.hidden=false
   bannerUntil=elapsed+(shot?3.2:2.5)
+  clearTimeout(bannerTimer)
+  bannerTimer=setTimeout(()=>{banner.hidden=true},shot?3200:2500)
   sound(event.cue,Math.max(-.86,Math.min(.86,-(areas[event.at]?.point[0]||0)*2.5)))
 }
 let previous

@@ -1,8 +1,9 @@
+import { microstructure } from './microstructure.js'
 import { habitats } from './habitats.js'
 import { airways } from './airways.js'
 import { histology } from './histology.js'
 import { T,V,mesh,mat,flat,tube,ball,ring,batch,sphere,membrane,erythrocyte,software,tier } from './graphics.js'
-import { places,paths,branches,along,curve,margin,floorY,distance,clamp,tileKey,tileSize } from './geography.js'
+import { places,paths,branches,along,curve,margin,floorY,distance,clamp } from './geography.js'
 
 const palette=[0xaf695f,0x529da7,0xb06485,0x478cca,0x417d87,0xaa6d4d,0xc77c6f,0x996564,0x956a84,0xb7485e,0x98525b,0x804982,0xd2833d,0x229783,0x7761ae]
 const hash=(x,y)=>{const u=Math.sin(x*127.1+y*311.7)*43758;return u-Math.floor(u)}
@@ -78,38 +79,8 @@ function ground(scene){
         #include <colorspace_fragment>
       }`
   })
-  mesh(scene,geo,material)
-  return material.uniforms
-}
-
-// Generate small deterministic surface relief in the neighborhood of the
-// camera. Shared boundary coordinates come from the same continuous floor.
-function relief(scene){
-  const tiles=new Map()
-  let last=''
-  return (p,d)=>{
-    const key=tileKey(p)+(d>56?'far':'near')
-    if(key===last)return
-    last=key
-    const keep=new Set()
-    const [a,b]=p.map(v=>Math.floor(v/tileSize))
-    const size=software?6:10
-    const extent=software?1:2
-    if(d<56)for(let i=a-extent;i<=a+extent;i++)for(let j=b-extent;j<=b+extent;j++){
-      const id=i+','+j
-      keep.add(id)
-      if(tiles.has(id))continue
-      const points=[]
-      for(let m=0;m<size;m++)for(let n=0;n<size;n++){
-        const x=(i+(m+.5)/size)*tileSize,z=(j+(n+.5)/size)*tileSize
-        if(margin(x,z)<.25)continue
-        const w=.18+.23*hash(x,z)
-        points.push([...high(x,z,-.075),w,w*.47,w*.93,0,hash(z,x)*tau,0])
-      }
-      if(points.length)tiles.set(id,batch(scene,sphere(6),mat(0x44797d),points))
-    }
-    for(const [id,t] of tiles)if(!keep.has(id)){t.removeFromParent();t.dispose();tiles.delete(id)}
-  }
+  const sheet=mesh(scene,geo,material)
+  return {sheet,...material.uniforms}
 }
 
 // Optional orientation layers occupy the same ground as circulation.
@@ -227,7 +198,7 @@ export function country(scene){
   const local=new T.Group()
   scene.add(local)
   const sections=histology(local),environment=habitats(local)
-  const floor=ground(local),surface=relief(local),land=landscape(local),highlight=anatomy(local)
+  const floor=ground(local),surface=microstructure(local),land=landscape(local),highlight=anatomy(local)
   const runs=[...paths,...branches],vessel=new T.Group(),motes=new T.Group()
   local.add(vessel,motes)
   const channels=[]
@@ -255,7 +226,7 @@ export function country(scene){
   for(const [i,path] of runs.entries()){
     const strips=[[],[],[],[]]
     const steps=Math.max(12,Math.ceil(path.total/.74))
-    const w=i>=places.length?.27:.62
+    const w=i>=places.length?.16:.34
     for(let j=0;j<=steps;j++){
       const [x,z]=along(path,j/steps),[u,v]=along(path,(j+.2)/steps)
       const a=j===steps?Math.atan2(z-strips[0].at(-1)[2],x-strips[0].at(-1)[0])+Math.PI/2:Math.atan2(v-z,u-x)+Math.PI/2
@@ -290,15 +261,16 @@ export function country(scene){
   const dots=new T.Points(dustGeo,new T.PointsMaterial({color:0xffbe9d,size:.11,transparent:true,opacity:.92}))
   dots.frustumCulled=false
   motes.add(dots)
-  return (p,d,t,s,layer,intel,{amount,blend,peel})=>{
+  return (p,d,t,s,layer,intel,{amount,blend,peel,index,airway})=>{
     const focus=sections(p,d,t,s,{amount,blend,peel})
     local.visible=blend<1
     if(!local.visible)return
     environment(p,d,t,s,amount,blend,focus)
+    floor.sheet.visible=!index
     floor.clock.value=t
     pulse.value=t*(7+s.alert*.56)
     floor.blend.value=blend
-    highlight(layer)
+    highlight(index?-1:layer)
     vessel.visible=layer!==10 && amount[4]>0 && focus<.98
     motes.visible=vessel.visible && focus<.55
     lymph.visible=amount[5]>0 && focus<.9
@@ -306,21 +278,22 @@ export function country(scene){
     lymph.material.opacity=amount[5]*(1-blend)
     for(const mat of [red,rims,cool,blue]){
       mat.transparent=true
-      mat.opacity=amount[4]*(1-blend)*(1-focus)
+      mat.opacity=amount[4]*(1-blend)*(1-focus)*(index&&layer===0?.56:1)
       mat.depthWrite=mat.opacity>.55
     }
     floor.focus.value.set(p[0],0,p[1])
     floor.haze.value=d
     floor.light.value=s.alert>=4?.88:1
     floor.watch.value=intel
-    surface(p,d)
+    surface(p,d,t,index,amount,focus)
     for(const {g,path} of channels){
       g.visible=d>130 || path.points.some(q=>distance(p,q)<d*1.35+9)
     }
     land.forEach((g,i)=>{
       const strength=amount[i===13?5:i===12?2:3]
-      g.visible=strength>0 && blend<.99 && distance(p,places[i])<d*1.5+(i===4?56:22)
-      if(g.visible)g.userData.animate?.(t,amount,blend)
+      const replacement=index&&i!==4
+      g.visible=!replacement&&strength>0 && blend<.99 && distance(p,places[i])<d*1.5+(i===4?56:22)
+      if(g.visible)g.userData.animate?.(t,amount,i===4?Math.max(blend,clamp((d-33)/36,0,1)):blend,airway)
     })
     red.emissive.setHex(layer===1||layer===8?0xaa1832:0x390618)
     blue.emissive.setHex(layer===9?0x1068b3:0x061d37)
@@ -338,15 +311,15 @@ export function country(scene){
       if(returning){
         const [u,v]=along(lane,Math.min(1,f+.001))
         const angle=Math.atan2(v-z,u-x)+Math.PI/2
-        x+=Math.cos(angle)*(wide?1.426:.621)
-        z+=Math.sin(angle)*(wide?1.426:.621)
+        x+=Math.cos(angle)*(wide?.782:.368)
+        z+=Math.sin(angle)*(wide?.782:.368)
       }
-      const h=wide?(returning?.68:.93):(returning?.46:.57)
-      const y=floorY(x,z)+h,w=(wide?.25:.11)*(returning?.62:1)
+      const h=wide?(returning?.52:.66):(returning?.4:.49)
+      const y=floorY(x,z)+h,w=(wide?.15:.085)*(returning?.62:1)
       buf.setXYZ(j,x+w*Math.sin(j),y,z+w*Math.cos(j))
       if(used>=disc.instanceMatrix.count*[.38,.65,.89,1][tier] || d>92 || Math.hypot(x-p[0],z-p[1])>d*1.1)continue
       matrix.position.set(x+w*Math.sin(j),y+.048,z+w*Math.cos(j))
-      matrix.scale.setScalar((.17+.044*Math.sin(j*31))*(wide?1:.58)*(returning?.78:1))
+      matrix.scale.setScalar((.136+.033*Math.sin(j*31))*(wide?1:.58)*(returning?.78:1))
       matrix.rotation.set(.63*Math.sin(j+t),j,.74*Math.cos(t+j*2))
       matrix.updateMatrix()
       disc.setMatrixAt(used++,matrix.matrix)

@@ -322,3 +322,9 @@ Modules 3 and 7 add directional membrane deformation, visible nuclei and granule
 ### Finish The Living Battlefield with quick deployment and balance checks
 
 Version 6.0 implements [the ten modules](plan/living-battlefield/README.md). Deploy now calls defenders or the local barrier directly in the field. Details retains the full regional controls. Vessel walls pulse and the return lanes flow toward the heart. Four [controlled comparisons](plan/living-battlefield/10-balance.md) matched their reloaded copies over 3,600 simulated minutes. Added a legacy wound and history limit test. [Run 52537525537](https://github.com/hassanraza-ai/Immune_system/actions/runs/52537525537) passed 104 tests plus desktop and emulated touch on the preceding commit. The release check also exercises the quick deployment bar. Publish the exact tested revision, then verify live assets. Retain existing hosts and begin a fresh replay window for older saves.
+
+### Keep the same anatomy through close zoom and move messages to the edge
+
+The overview and close camera share the same projected anatomy, including limb outlines, organ shapes and airway branches. Camera bounds and terrain drops use the outer mesh. A close camera compresses depth for playable battles. The simple terrain remains available if the anatomy archive fails. Added fine vessels, fibres, villi, tissue shading and air sacs attached to the atlas. Distant triangles are skipped during close exploration.
+
+Event messages and order confirmations share one non-interactive corner slot. Confirmations take priority and messages expire while paused. Reviewed the lung, hand, skin, gut and cortex at multiple scales and checked the alert slot on desktop and emulated touch. A fixed-camera reference at distance 110 matched the previous image byte for byte. Ten focused tests passed, including new checks for surface registration, airway attachment, culling and stable detail. No simulation or save changes.

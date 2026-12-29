@@ -13,8 +13,9 @@ export function createWorld(stage,prefs,api){
   const scene=new T.Scene()
   scene.background=new T.Color(0x041623)
   stage.dataset.scene=scene.uuid
-  const nav=navigation(stage,prefs,{...api,tap(q){
-    if(margin(...q)<-1)return
+  const atlas=anatomyWorld(scene)
+  const nav=navigation(stage,prefs,{...api,indexMesh:()=>atlas.index,tap(q){
+    if(atlas.index?!atlas.index.contains(...q):margin(...q)<-1)return
     const i=closest(q)
     if(distance(q,places[i])<Math.min(11,1.3+nav.N.d*.035))api.choose(i)
     else nav.fly(q,Math.min(nav.pose().d,82*nav.scale()))
@@ -28,7 +29,6 @@ export function createWorld(stage,prefs,api){
   lights(scene)
   const terrain=country(scene),actors=population(scene)
   let layer=0,current=4,lastFrame='',version=0
-  const atlas=anatomyWorld(scene)
   if(!validDepth(prefs.bodyDepth))prefs.bodyDepth=initialDepth()
   const depth=prefs.bodyDepth
   const panel=layersPanel(stage,depth,()=>{
@@ -61,7 +61,7 @@ export function createWorld(stage,prefs,api){
     if(frame===lastFrame && !delta)return
     lastFrame=frame
     const watch=places.map((_,i)=>coverage(s,i))
-    const strata=atlas.update(p,d,nav.scale(),t,layer,depth)
+    const strata=atlas.update(p,d,nav.scale(),t,layer,depth,watch)
     stage.dataset.anatomy=atlas.status
     stage.dataset.detail=strata.blend>.5?'regional':'local'
     panel.status(strata.blend<.5,atlas.status,index)

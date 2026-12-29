@@ -47,6 +47,29 @@ function lining(){
   })
 }
 
+// Attach illustrative air sacs directly to peripheral points of the
+// displayed airway. Select spaced anchors on each side in atlas units.
+export function airwayAnchors(pos){
+  const anchors=[]
+  for(const side of [-1,1]){
+    const tips=[]
+    for(let n=0;n<pos.length;n+=3){
+      const x=pos[n],z=pos[n+2]
+      if(x*side<7 || x*side>26 || z< -114 || z> -76)continue
+      const score=Math.hypot(x-side*13,(z+97)*.63)
+      if(score>7.8 && distance([x,z],places[9])>5)tips.push({x,z,score})
+    }
+    tips.sort((a,b)=>b.score-a.score)
+    let count=0
+    for(const {x,z} of tips){
+      if(anchors.some(([a,b])=>Math.hypot(x-a,z-b)<3.45))continue
+      anchors.push([x,z])
+      if(++count===26)break
+    }
+  }
+  return anchors
+}
+
 // One buffer for all branches. The radius and cartilage ridges taper
 // along each airway, from the trachea to terminal bronchioles.
 export function airways(root){
@@ -58,7 +81,7 @@ export function airways(root){
     for(let j=0;j<=steps;j++){
       const f=j/steps,p=path.getPointAt(f)
       const ridge=start>.43?.5+.5*Math.cos(j*Math.PI*.83):0
-      const r=(start*(1-f)+end*f)*(1+.12*ridge)
+      const r=.64*(start*(1-f)+end*f)*(1+.12*ridge)
       for(let k=0;k<sides;k++){
         const a=k*Math.PI*2/sides
         const v=p.clone().addScaledVector(normals[j],r*Math.sin(a)).addScaledVector(binormals[j],r*Math.cos(a))
@@ -76,28 +99,37 @@ export function airways(root){
   for(const s of [-1,1]){
     const hilum=at(s*11,-95,1.17)
     branch([fork,at(s*5,-98,1.24),hilum],1.05,.67,29)
-    for(let j=0;j<6;j++){
-      const a=(j+.09*rand(j))*Math.PI/3
-      const base=at(s*(17+6.8*Math.cos(a)),-86+7*Math.sin(a),.55)
-      const bend=hilum.clone().lerp(base,.54)
+    // Share proximal branches before diverging to individual lobules.
+    const trunks=[-1,0,1].map((k,n)=>{
+      const target=at(s*(n===1?18:14),-94+9*k,.82)
+      const mid=at(s*(n===1?14:11.3),-95+5*k,1)
+      branch([hilum,mid,target],.62,.36,12)
+      return target
+    })
+    for(let j=0;j<9;j++){
+      const a=(j+.23*rand(j))*Math.PI*2/9
+      const length=4+rand(j+5)*2.8
+      const base=at(s*(16+length*Math.cos(a)),-94+length*1.68*Math.sin(a),.48)
+      const trunk=trunks[1+Math.round(Math.sin(a))]
+      const bend=trunk.clone().lerp(base,.54)
       bend.x+=s*(rand(j+23)-.5)*2
       bend.y=.67+floorY(bend.x,bend.z)
-      branch([hilum,bend,base],.49,.23,18)
+      branch([trunk,bend,base],.36,.2,16)
       for(let side=-1;side<=1;side++){
         const key=s*(j+3)*17+side*4
-        const angle=a+.35*side
-        const d=8.6+rand(key)*3.4
-        const x=s*(17+d*Math.cos(angle)),z=-86+d*Math.sin(angle)
+        const angle=a+.24*side
+        const d=length+1.4+rand(key)*2.65
+        const x=s*(16+d*Math.cos(angle)),z=-94+d*1.87*Math.sin(angle)
         if(margin(x,z)<1.5 || distance([x,z],places[9])<4.7)continue
         const tip=at(x,z,.62),mid=base.clone().lerp(tip,.5)
         mid.z+=.4*side
         branch([base,mid,tip],.24,.113,8)
-        const size=.77+.52*rand(key+8)
-        for(let k=0;k<10;k++){
+        const size=.38+.49*rand(key+8)
+        for(let k=0;k<8;k++){
           const phase=k*2.399+key
-          const radius=size*Math.sqrt(1-k/10)*1.33
-          const p=at(x+Math.cos(phase)*radius,z+Math.sin(phase)*radius,.38+size*k*.134)
-          const w=(.51+.31*rand(key+k))*size
+          const radius=size*Math.sqrt(1-k/8)*1.33
+          const p=at(x+Math.cos(phase)*radius,z+Math.sin(phase)*radius,.27+size*k*.104)
+          const w=(.43+.33*rand(key+k))*size
           sacs.push([...p.toArray(),w*.95,w*1.16,w,0,phase,.24*Math.cos(key+k)])
         }
       }
@@ -109,7 +141,24 @@ export function airways(root){
   g.setIndex(idx);g.computeVertexNormals()
   const tree=mesh(root,g,new T.MeshPhongMaterial({vertexColors:true,transparent:true,side:T.DoubleSide}))
   const clusters=batch(root,roughSphere(6,software?9:14),lining(),sacs)
-  return (t,amount,blend)=>{
+  let attached
+  return (t,amount,blend,airway)=>{
+    if(airway&&!attached){
+      const poses=[]
+      for(const [j,[x,z]] of airwayAnchors(airway).entries()){
+        const size=.41+.53*rand(j*19)
+        for(let k=0;k<9;k++){
+          const phase=k*2.399+j
+          const r=size*Math.sqrt(1-k/9)*1.36
+          const p=at(x+r*Math.cos(phase),z+r*Math.sin(phase),.28+size*k*.096)
+          const w=(.46+.28*rand(k+19*j))*size
+          poses.push([...p.toArray(),w,w*1.18,w*.94,0,phase,.29*Math.cos(k+j)])
+        }
+      }
+      attached=batch(root,clusters.geometry,clusters.material,poses)
+    }
+    tree.visible=clusters.visible=!airway
+    if(attached)attached.visible=!!airway
     const u=clusters.material.uniforms
     u.time.value=t;u.flow.value=amount[4]
     u.opacity.value=tree.material.opacity=amount[3]*(1-blend)

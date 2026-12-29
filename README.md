@@ -33,7 +33,7 @@ Open **Layers** in the upper right. Drag **Peel back** to uncover structures, ch
 
 Try **Overview → Layers → Organs → Solo** and zoom toward the lungs. Return to the full stack with **Reset**. Choose a combat location and use **Layers → Inspect tissue section** to fly to its lining. Zoom back, pan, or follow a group to leave the section. In a skin injury, the gap narrows as the wound heals. On a phone, close Layers to get the full map back.
 
-The seven controls cover barrier, muscle, skeleton, organs, blood vessels, lymphatics and nerves. The camera blends between the full anatomical meshes, regional terrain and enlarged tissues. The minimap uses the outer surface even with the barrier hidden. The [anatomy expansion plan](plan/continuous-world/08-depth.md) lists the changes and checks.
+The seven controls cover barrier, muscle, skeleton, organs, blood vessels, lymphatics and nerves. Zooming in keeps the same anatomical outlines and gradually compresses depth for field orders. The camera, minimap and close terrain use the same outer mesh. Fine vessels, connective fibres, intestinal villi and branching cells appear nearby. If the anatomy archive fails to load, a simpler terrain remains playable. Event messages and order confirmations share the upper-left status area. The [anatomy expansion plan](plan/continuous-world/08-depth.md) lists the changes and checks.
 
 ## Continuous body world
 

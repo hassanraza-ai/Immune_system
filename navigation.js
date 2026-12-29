@@ -18,7 +18,7 @@ export function navigation(stage,prefs,api){
   const pose=()=>({...goal,zoom:Math.max(1,38/goal.d)})
   const view=()=>[N.x,N.z]
   function set(point,d=goal.d,yaw=goal.yaw){
-    const p=constrain(point)
+    const p=api.indexMesh?.()?.constrain(point)??constrain(point)
     goal={x:p[0],z:p[1],d:clamp(d,3.2,max()),yaw}
   }
   function restore(p,instant=false){

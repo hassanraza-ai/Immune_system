@@ -52,8 +52,11 @@ export function cartography(stage,nav,api){
     if(!box.width||x<box.x||y<box.y||x>box.right||y>box.bottom)return null
     return fromMini([(x-box.x)/box.width,(y-box.y)/box.height])
   }
+  let skin=null
   function siteAt(x,y){
-    const q=point(x,y)||nav.worldAt(x,y)
+    const miniPoint=point(x,y)
+    const q=miniPoint||nav.worldAt(x,y)
+    if(!miniPoint && skin && !skin.contains(...q))return -1
     const i=closest(q)
     return distance(q,places[i])<Math.max(10,Math.min(19,nav.N.d*.037))?i:-1
   }
@@ -122,6 +125,7 @@ export function cartography(stage,nav,api){
     ctx.restore()
   }
   function update(s,site,index,layer,intel,tracking,outline,depth){
+    skin=depth.index
     inset(s,intel,outline)
     const w=innerWidth,h=innerHeight,d=nav.N.d,portrait=w<700
     const far=d>245

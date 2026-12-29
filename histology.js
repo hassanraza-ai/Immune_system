@@ -140,6 +140,10 @@ function section(i){
           #include <color_fragment>
           if(abs(loc.x+.07*sin(loc.y*9.))<gap*${kind==='bed'?'0.68':'1.0'})discard;
           if(loc.x<cut-${kind==='bed'?'4.6':kind==='lining'?'1.6':'0.'})discard;
+          vec3 q=loc*32.;
+          float web=sin(q.x+sin(q.y))+cos(q.y*.73+q.z)+sin(q.z*.85+q.x*.57);
+          float granules=pow(max(0.,web*.333),6.)*(1.-smoothstep(.4,3.,length(fwidth(q))));
+          diffuseColor.rgb*=.94+.12*sin(loc.x*4.+loc.y*3.)+.32*granules;
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.79,.032,.033),damage*exp(-abs(loc.x)*.47));
         `)
       }
@@ -159,6 +163,7 @@ function section(i){
     wound?.(r,t,fade*alpha.outer,fade*alpha.blood,cut.value,gap.value)
     for(const {kind,m,obj} of materials){
       m.opacity=fade*alpha[kind]
+      m.depthWrite=m.opacity>.38
       obj.visible=m.opacity>.01
     }
     if(rbc){
@@ -196,8 +201,10 @@ export function histology(root){
       }
       const part=cache.get(i)
       if(!part)continue
-      part.g.visible=near<Math.min(23,d*1.1+9)
-      if(part.g.visible)part.update(t,s.regions[i],depth)
+      // Reveal the enlarged cut surface only on close inspection.
+      const fade=clamp((d-17)/14,0,1)
+      part.g.visible=fade<1 && near<Math.min(23,d*1.1+9)
+      if(part.g.visible)part.update(t,s.regions[i],{...depth,blend:Math.max(depth.blend,.5*fade)})
     }
     return focus
   }

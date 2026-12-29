@@ -138,3 +138,32 @@
 #shell .battleRow [data-act="reinforce"]{border-color:#62dec7}
 #shell .battleRow [data-act="fieldGuide"]{min-width:36px}
 @media(max-width:640px){footer .edition{display:none}}
+
+/* Both live status channels share one slot at the left edge. A command
+   takes precedence and neither channel captures input or moves the map. */
+body.live #notice,body.live #shell #moment {
+  position:fixed;z-index:8;inset:auto;left:calc(var(--edge, 24px) + 38px);
+  top:calc(var(--bar, 61px) / 2);transform:translateY(-50%);
+  width:min(320px,calc(50vw - 300px));max-width:none;max-height:43px;
+  margin:0;padding:0 6px 0 10px;border:0;border-left:2px solid currentColor;
+  border-radius:0;background:none;box-shadow:none;text-align:left;
+  font-size:13px;line-height:1.32;font-weight:600;pointer-events:none;
+  overflow:hidden;overflow-wrap:anywhere;transition:none;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical
+}
+body.live #notice.show,body.live #shell #moment:not([hidden]){display:-webkit-box}
+body.live #notice{color:#b9ffeb}
+body.live #shell #moment[hidden],body.live:has(#notice.show) #shell #moment{display:none}
+@media(min-width:951px) {
+  body.live:has(#notice.show,#moment:not([hidden])) #shell .wordmark span{display:none}
+}
+@media(max-width:950px) {
+  body.live #notice,body.live #shell #moment {
+    left:10px;top:calc(var(--bar) + 104px);transform:none;width:min(250px,calc(100vw - 126px));
+    background:#041722f5;padding:4px 8px;line-height:1.25;font-size:11px;border-radius:0 8px 8px 0
+  }
+  body.live:has(#notice.show,#moment:not([hidden])) #where{visibility:hidden}
+}
+@media(max-height:600px) and (max-width:950px) {
+  body.live #notice,body.live #shell #moment{top:calc(var(--bar) + 80px);width:min(220px,38vw);font-size:10px}
+}

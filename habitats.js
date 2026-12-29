@@ -87,16 +87,8 @@ export function habitats(root){
   site(3,dot=>{
     for(let j=0;j<160;j++){
       const a=j*2.4,d=1+1.6*Math.abs(Math.cos(j*17))
-      dot(0,j%3?0x53b2ce:0xc5ffff,d*Math.cos(a),.5+1.42*Math.sqrt(Math.max(0,1-d*d/7)),-7.8+d*Math.sin(a),.03,.035,.24,0,-a)
+      dot(0,j%3?0x53b2ce:0xc5ffff,d*Math.cos(a),.19+.38*Math.sqrt(Math.max(0,1-d*d/7)),d*Math.sin(a),.03,.035,.24,0,-a)
       if(j%4===0)dot(0,0xb6faff,5*Math.sin(a),.16,2.5+.36*Math.cos(a),.18,.077,.32)
-    }
-  })
-  site(4,(dot,line)=>{
-    for(let j=0;j<84;j++){
-      const a=j*2.399,d=5.4+.9*Math.sin(j*31),x=d*Math.cos(a),v=d*Math.sin(a)
-      if(v< -2)continue
-      dot(3,j%2?0xdd978f:0xdf8079,x,.19,v,.47,.25,.41,0,a)
-      if(j%2)line(4,0xcc4c68,[x,.4,v],[x-.53*Math.sin(a),.41,v+.53*Math.cos(a)],.045)
     }
   })
   // Mixed, passive gut flora remain distinct from hostile contacts.
@@ -108,7 +100,7 @@ export function habitats(root){
   })
   site(9,(dot,line)=>{
     for(const s of [-1,1])for(let j=0;j<20;j++){
-      const p=k=>[s*(1.14+.62*Math.sin(k*.28)),4.16-.013*k*k,-3+.29*k]
+      const p=k=>[s*(1.14+.62*Math.sin(k*.28)),1.12-.0018*k*k,-3+.29*k]
       line(4,s===1?0xff846b:0x664fbb,p(j),p(j+1),.086)
     }
   })
@@ -124,15 +116,10 @@ export function habitats(root){
     }
   })
   site(14,(dot,line)=>{
-    for(let j=0;j<14;j++){
-      const a=j*2.4,x=Math.cos(a)*6,z=Math.sin(a)*6
-      dot(3,0xb49ce4,x,2.82,z,.38)
-      for(let k=0;k<6;k++){
-        const b=a+k*1.047
-        const end=[x+1.7*Math.cos(b),2.36,z+1.7*Math.sin(b)]
-        line(3,0x9175bc,[x,2.8,z],end,.066)
-        for(const sign of [-1,1])line(3,0xe9b6ed,end,[end[0]+Math.cos(b+sign*.7),2.63,end[2]+Math.sin(b+sign*.7)],.04)
-      }
+    for(let j=0;j<15;j++){
+      const a=j*2.4,x=Math.cos(a)*(3+5*Math.abs(Math.sin(j*13))),z=Math.sin(a)*5
+      dot(3,0xd592be,x,.24,z,.21,.17,.3,0,a)
+      line(3,0x955a95,[x,.22,z],[x+.6*Math.sin(a),.3,z+.75*Math.cos(a)],.04)
     }
     for(let j=-28;j<=28;j++)dot(4,0xd7688b,j*.34,.56,3.5+Math.cos(j*.2),.2,.24,.49,0,.22)
   })
