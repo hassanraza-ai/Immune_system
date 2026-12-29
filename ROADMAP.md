@@ -328,3 +328,7 @@ Version 6.0 implements [the ten modules](plan/living-battlefield/README.md). Dep
 The overview and close camera share the same projected anatomy, including limb outlines, organ shapes and airway branches. Camera bounds and terrain drops use the outer mesh. A close camera compresses depth for playable battles. The simple terrain remains available if the anatomy archive fails. Added fine vessels, fibres, villi, tissue shading and air sacs attached to the atlas. Distant triangles are skipped during close exploration.
 
 Event messages and order confirmations share one non-interactive corner slot. Confirmations take priority and messages expire while paused. Reviewed the lung, hand, skin, gut and cortex at multiple scales and checked the alert slot on desktop and emulated touch. A fixed-camera reference at distance 110 matched the previous image byte for byte. Ten focused tests passed, including new checks for surface registration, airway attachment, culling and stable detail. No simulation or save changes.
+
+### Plan The Endless Watch before implementation
+
+[The Endless Watch](plan/endless-watch.md) defines the rolling mission system, command powers, tactical forecasts, living tissue visuals, controls and release checks. This commit contains the plan only.
