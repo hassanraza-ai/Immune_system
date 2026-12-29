@@ -1130,3 +1130,14 @@ dialog .cohort {display:flex;align-items:center;justify-content:space-between;ma
 
 #shell #scout:not([hidden]) {width:100%;margin:5px 0;color:#a9fff0;background:#0b373d;border:1px solid #30717a}
 #shell #scout[hidden] {display:none}
+
+#shell #humanStory {display:none}
+#ui:not(.open):not(.wide) #shell[data-view=life] #humanStory {
+  display:grid;position:absolute;z-index:2;bottom:86px;left:var(--edge);
+  width:min(325px,90%);height:auto;white-space:normal;text-align:left;justify-content:start;
+  background:linear-gradient(112deg,#092231ed,#0f293de3);border-left:3px solid #79efd2;
+  padding:13px 16px;gap:5px;color:white;font-size:14px;line-height:1.35
+}
+#humanStory b {color:#97f4dc;font-size:12px}
+@media(max-width:950px){#ui:not(.open):not(.wide) #shell[data-view=life] #humanStory {bottom:130px}}
+@media(max-height:580px){#ui:not(.open):not(.wide) #shell[data-view=life] #humanStory {bottom:60px;font-size:12px;padding:6px}}

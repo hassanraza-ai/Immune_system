@@ -1,3 +1,4 @@
+import { storyReport, restoreStory } from './story.js'
 // These are alternative timelines for the same fictional character. Calendar and
 // resource coefficients are play-balancing choices, not health measurements.
 import { restoreCommunity, communityReport } from './community.js'
@@ -13,6 +14,7 @@ export const lifestyles = [
 export function restoreLife(s, profile = 0) {
   if (!Number.isInteger(s.profile) || !lifestyles[s.profile]) s.profile = profile
   restoreCommunity(s)
+  restoreStory(s)
   s.stress ??= 22
   s.sleepQuality ??= 88
   s.sleepMinutes ??= 0
@@ -74,7 +76,7 @@ export function lifeReport(s) {
     row('Average body health',p.minutes ? Math.round(p.health/p.minutes)+'/100' : '—')+
     row('Local response or higher',hours(p.sick))+row('Urgent support',hours(p.care))+
     row('Training',hours(p.training))+row('Time asleep',hours(p.sleep))+row('Your deployments',p.orders)+
-    communityReport(s)+
+    storyReport(s)+communityReport(s)+
     (recorded ? '<h3>Earlier periods</h3><table class="outcomes"><tr><th>Start day</th><th>Health</th><th>Alert 2+</th><th>Orders</th></tr>'+recorded+'</table>' :
       '<p>The first summary is archived after 30 simulated days.</p>')
 }

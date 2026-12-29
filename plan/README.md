@@ -8,7 +8,7 @@ Start from revision 63436f8. Replace repetitive monitoring with a cycle of notic
 - [x] [Make each commitment matter](02-strategy.md)
 - [x] [Take command at cell scale](03-tactics.md)
 - [x] [Make recognition a discovery](04-discovery.md)
-- [ ] [Give Sami a life worth protecting](05-life.md)
+- [x] [Give Sami a life worth protecting](05-life.md)
 - [ ] [Let the player see and hear the consequences](06-cinema.md)
 
 ## Release discipline
@@ -32,3 +32,9 @@ Four deterministic tactics tests passed, including group replay and the clearanc
 New encounters reveal a disturbance, a broad class at 18 evidence and an identity at 60. Surveillance triples the rate while supplied. Local defense continues during investigation. Matching cell readiness runs on a separate clock. Familiar contacts benefit from immune memory. Old saves retain previously visible identities. Early clearance removes the unknown contact.
 
 All 21 discovery, observation and simulation checks passed together. The tests now verify limited knowledge on arrival, eventual identification, early clearance, energy costs and replay at an earlier minute. The tactical release also passed both hosted Chrome layouts.
+
+### Days by the lake
+
+Sami builds boats, trains with Noor and hopes to launch Juniper with his sister Lina. Workshop time, family visits and club practice drive the story. Fatigue and acute illness can interrupt an activity. His own schedule resumes the plan after recovery, around meals and sleep. The human camera opens a diary of up to 16 recent moments. No objectives or rewards gate the timeline.
+
+Ten story, lifestyle and replay tests passed, including a delayed shift after a save, a career change, the launch, and migration without losing age or contact history.

@@ -1,3 +1,4 @@
+import { readyPlan, tired, postpone, storyStep } from './story.js'
 import { known, observed, investigate } from './scouting.js'
 import { effectiveness, fatigue, standing, issue } from './commanders.js'
 import { chooseActivity, communityStep } from './community.js'
@@ -270,7 +271,6 @@ export function moving(s) {
 }
 function plan(s) {
   const m = s.time % 1440
-  const tired = s.recovery < 23 || s.temp > 38.2 || s.body < 60 || s.oxygen < 57
   const bedtime = s.profile === 2 ? 1410 : 1350
   if (m >= bedtime || m < 390) {
     if (s.from !== 6 || s.to !== 6) {
@@ -287,11 +287,12 @@ function plan(s) {
     s.lastMeal = Math.floor(s.time / 180)
     s.routine = 'eat'
     s.next = s.time + 28
-  } else if (tired) {
+  } else if (tired(s) || (s.story.pending && !readyPlan(s))) {
+    postpone(s,s.routine)
     s.routine = 'rest'
     s.next = s.time + 50
   } else {
-    s.routine = chooseActivity(s,choose(s, lifestyles[s.profile].schedule),note)
+    s.routine = readyPlan(s) || chooseActivity(s,choose(s, lifestyles[s.profile].schedule),note)
     const meal = [410, 755, 1125, bedtime].find((t) => t > m)
     s.next = s.time + Math.min(meal - m, 33 + Math.floor(random(s) * 65))
   }
@@ -595,6 +596,7 @@ export function advance(s, minutes) {
   while (s.fraction >= 1) {
     s.fraction--
     tick(s)
+    storyStep(s)
     dailyRhythm(s)
     recordHistory(s)
   }

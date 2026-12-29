@@ -1,3 +1,4 @@
+import { storyReport, caption } from './story.js'
 import { observed, known } from './scouting.js'
 import { controls } from './battle.js'
 import { gauges, situation, forces, stanceCards, routeCard, crossing } from './field.js'
@@ -390,6 +391,7 @@ function live(view = 'map', fresh = false) {
  <div class="timeline"><button id="summary" data-act="summary"></button><div id="clock"></div>
  <div id="times">${small('pause', 'pause', 'Pause simulation')}${[1, 5, 20].map((n) => btn('rate:' + n, null, n + '×')).join('')}</div></div>
  <button data-act="endTour" id="endTour" hidden>Exit observer</button>
+ <button id="humanStory" data-act="diary"></button>
  <section id="fieldHud" aria-label="Command">
   <button id="gauges" data-act="summary" aria-label="Body status and history"></button>
   <button id="situation" data-act="respond"></button>
@@ -595,6 +597,7 @@ function draw() {
   const onDuty = s.orders.filter((o) => o.to === index)
   acoustics(tab,a.point[0],s)
   const sky = weather(s)
+  if(tab==='life')set('#humanStory','<b>Sami · '+activity[s.routine]+' ↗</b><span>'+safe(caption(s))+'</span>')
   const current = [activity[s.routine], ...symptoms(s)].join(' · ')
   set('#person', `<div><b>Sami</b><strong>${s.temp.toFixed(1)}°C</strong></div><span>${current}</span><small class="weather">${sky.season} · ${sky.sky}${sky.pollen?" · Pollen":""}</small>`)
   for (const [k] of metrics) {
@@ -969,6 +972,9 @@ function action(act) {
       ambience(false)
       lapse = { start:sim.time, end:sim.time+n*1440, saved:sim.time }
       modal('Time lapse','<p id="passage">Starting…</p><progress id="passed" max="'+(n*1440)+'" value="0"></progress>'+btn('close','pause','Stop here'))
+      break
+    case 'diary':
+      modal('By the lake',storyReport(sim)+btn('report','book','Life summary'))
       break
     case 'report':
       modal('Life summary', btn('lapse','play','Time lapse')+lifeReport(sim)+btn('history','back','History'))
