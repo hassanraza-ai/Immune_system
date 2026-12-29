@@ -54,7 +54,11 @@ export function courseStep(s) {
 export function courseHint(s, i) {
   const r = s.regions[i]
   if (!r || i >= 9) return ''
+  if(r.key==='fungus') return 'Phagocytes help contain the rash. Avoid repeated attacks on fragile skin.'
+  if(r.key==='parasite') return 'Eosinophils are responding. Watch nutrition and avoid wasting neutrophils.'
   if (!r.key) {
+    if (r.flare || r.chronic) return 'Regulation can calm inflammation even without infection.'
+    if (r.atypical) return 'Surveillance helps natural killer cells remove abnormal cells.'
     if (r.wound > 0.5) return 'The wound needs repair. No infection detected.'
     return r.damage > 0.5 || r.inflammation > 0.5 ? 'Healing continues after the threat has passed.' : ''
   }

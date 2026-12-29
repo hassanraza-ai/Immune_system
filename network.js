@@ -24,13 +24,19 @@ export function policyStep(s, i, viral) {
   const mode = localPolicy(s,i)
   const threat = r.key && !r.latent ? r.load : 0
   const injury = r.damage + r.wound
-  const active = !!(r.key || injury > .5 || r.pollen || r.inflammation > 1)
+  const active = !!(r.key || injury > .5 || r.pollen || r.flare || r.atypical || r.chronic || r.inflammation > 1)
   const watch = active && mode === 1
   const repair = injury > .5 && mode === 2
   const regulate = active && mode === 3
   if (watch || repair || regulate) s.energy = clamp(s.energy - (watch ? .125 : .085))
   if (repair) s.nutrition = clamp(s.nutrition - .035)
 
+  if(r.flare) r.flare=Math.max(0,r.flare-(regulate?.088:.009))
+  if(r.atypical) r.atypical=Math.max(0,r.atypical-.026-(r.nk||0)*.0019)
+  if(r.inflammation>35 || r.chronic) {
+    r.chronic=clamp((r.chronic||0)+(r.inflammation>35?.013:regulate?.07*-1:-.012))
+    if(r.chronic<.01) r.chronic=0
+  }
   // Pollen can coexist with an infection. It has no pathogen load or antigen timer.
   if (r.pollen > 0) {
     r.pollen = Math.max(0, r.pollen - (r.boost > s.time ? .62 : .24) - (regulate ? .2 : 0))
@@ -38,8 +44,8 @@ export function policyStep(s, i, viral) {
   }
   const goal = r.pollen || 0
   r.mast = approach(r.mast, goal * (regulate ? .35 : 1), .09)
-  r.eosinophils = approach(r.eosinophils, r.mast * .62, .018)
-  r.nk = approach(r.nk, viral && threat ? Math.min(100, threat * (watch ? 2 : 1)) : 0, .032)
+  r.eosinophils = approach(r.eosinophils, r.mast * .62+(r.key==='parasite' ? threat*1.5 : 0), .018)
+  r.nk = approach(r.nk, ((viral ? threat : 0)+(r.atypical||0))*(watch?2:1), .032)
   r.regulatory = approach(r.regulatory,
     (regulate ? 64 : 0) + Math.max(0, r.inflammation - threat) * .55, .025)
   // Keep priming tied to one clock. Early presentation gives way to lymphocyte expansion.
@@ -54,7 +60,7 @@ export function policyStep(s, i, viral) {
     priming: watch ? 2 : repair && s.time % 2 ? 0 : 1,
     repair: repair ? 1.9 : 1,
     clearance: regulate ? .68 : 1,
-    irritation: r.mast * .65 + r.eosinophils * .34 + (watch && threat ? 6 : 0),
+    irritation: (r.flare||0)+(r.chronic||0)*.5+r.mast * .65 + r.eosinophils * .34 + (watch && threat ? 6 : 0),
     suppression: 1 - .006 * r.regulatory,
   }
 }
@@ -62,6 +68,9 @@ export function policyStep(s, i, viral) {
 export function immuneReadout(s, i) {
   const r = s.regions[i]
   const rows = [
+    ['Autoimmune flare',r.flare],
+    ['Persistent inflammation',r.chronic],
+    ['Abnormal cells',r.atypical],
     ['Platelet response', r.wound],
     ['Mast cells', r.mast],
     ['Eosinophils', r.eosinophils],

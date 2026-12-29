@@ -317,3 +317,7 @@ SOFTWARE.
 ### Additional scenery and characters
 
 The outdoor view uses four more [tevy CC0 1.0 models](https://tevy.dev/models), distributed unchanged under local filenames. These are [Hiker, v1 LOD1](https://tevy.dev/models/hiker), [Young Spruce, v1 LOD1](https://tevy.dev/models/young-spruce), [Apple Tree, v1 LOD2](https://tevy.dev/models/apple-tree) and [Wooden Bed, v1 LOD1](https://tevy.dev/models/wooden-bed).
+
+### Activity scenes
+
+The new venue geometry, nerve and muscle overlays, fungal branches and worm model are original procedural assets. Additional walkers use runtime rig copies, scales and material tints of the existing CC0 Hiker listed above. Workshop and swimming poses adapt the existing CC0 Casual Walker rig at runtime.

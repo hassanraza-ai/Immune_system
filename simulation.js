@@ -1,3 +1,4 @@
+import { chooseActivity, communityStep } from './community.js'
 import { matching, recall, remember } from './adaptive.js'
 import { lifestyles, restoreLife, dailyRhythm, stride } from './lifestyle.js'
 import { outsideStep } from './climate.js'
@@ -91,7 +92,11 @@ export const areas = [
 export const activity = {
   walk: 'Walking the trails',
   train: 'Training on the trail',
-  work: 'Working outdoors',
+  work: 'Working at the workshop',
+  family: 'Visiting family',
+  clinic: 'At the clinic',
+  swim: 'Swimming laps',
+  sport: 'Team practice',
   meet: 'Visiting friends',
   eat: 'Having a meal',
   sleep: 'Sleeping',
@@ -160,7 +165,7 @@ export function create(seed = Math.floor(Math.random() * 4294967296), warm = tru
   return s
 }
 export function active(r) {
-  return Math.max(r.pollen || 0, r.load, r.inflammation * 0.65, r.wound, r.damage * 0.5)
+  return Math.max(r.flare||0,r.chronic||0,r.atypical||0,r.pollen || 0, r.load, r.inflammation * 0.65, r.wound, r.damage * 0.5)
 }
 export function priorities(s) {
   return s.regions
@@ -170,6 +175,8 @@ export function priorities(s) {
 }
 export function condition(r) {
   if (r.key && r.latent > 0) return 'Exposed'
+  if (r.key==='fungus') return 'Fungal rash'
+  if (r.key==='parasite') return 'Parasitic illness'
   if (r.load > 0)
     return r.site === 4 && r.load >= 36
       ? 'Pneumonia'
@@ -184,6 +191,9 @@ export function condition(r) {
             noro: 'Gastroenteritis',
             coli: 'Gastroenteritis',
           }[r.key] || 'Local infection'
+  if (r.flare>0) return 'Autoimmune flare'
+  if (r.atypical>0) return 'Abnormal cells'
+  if (r.chronic>.5) return 'Chronic inflammation'
   if (r.pollen > 0) return 'Pollen reaction'
   if (r.wound > 0.5) return 'Open wound'
   if (r.damage > 0.5 || r.inflammation > 0.5) return 'Healing'
@@ -221,7 +231,7 @@ export function expose(s, i, key, text, wound = 0) {
 }
 function hazards(s) {
   const a = s.routine
-  if (s.inCare || a === 'sleep' || a === 'rest') return
+  if (s.inCare || a === 'sleep' || a === 'rest' || a==='clinic') return
   const chance = (n) => random(s) < n / 60
   if (chance(a === 'work' ? 0.24 : a === 'train' ? .21 : a === 'walk' ? 0.153 : 0.02)) {
     const i = choose(s, [0, 0, 6, 7, 8])
@@ -233,7 +243,7 @@ function hazards(s) {
     }
     expose(s, i, random(s) < 0.51 ? 'staph' : null, desc[i], 12 + random(s) * 36)
   }
-  if (chance(a === 'meet' ? 0.34 : 0.032)) {
+  if (chance(a === 'meet' ? 0.34 : a==='family' || a==='sport' ? .16 : 0.032)) {
     let i = random(s) < 0.73 ? 1 : 4
     expose(
       s,
@@ -252,7 +262,7 @@ function hazards(s) {
 }
 const links = stops.map((_, i) => trails.filter((t) => t.includes(i)).map((t) => t.find((j) => j !== i)))
 export function moving(s) {
-  return ['walk', 'home', 'work', 'train'].includes(s.routine) && s.from !== s.to
+  return ['walk', 'home', 'train'].includes(s.routine) && s.from !== s.to
 }
 function plan(s) {
   const m = s.time % 1440
@@ -277,11 +287,12 @@ function plan(s) {
     s.routine = 'rest'
     s.next = s.time + 50
   } else {
-    s.routine = choose(s, lifestyles[s.profile].schedule)
+    s.routine = chooseActivity(s,choose(s, lifestyles[s.profile].schedule),note)
     const meal = [410, 755, 1125, bedtime].find((t) => t > m)
     s.next = s.time + Math.min(meal - m, 33 + Math.floor(random(s) * 65))
   }
   if (s.routine !== s.previousRoutine) {
+    if (['swim','family','sport','work'].includes(s.routine)) note(s,activity[s.routine]+'.')
     if (s.routine === 'sleep') note(s, 'Sami goes to sleep. Recovery increases.')
     if (s.routine === 'rest') note(s, 'Sami feels unwell and stops to rest.')
     s.previousRoutine = s.routine
@@ -290,7 +301,7 @@ function plan(s) {
 function life(s) {
   if (s.time >= s.next) plan(s)
   if (s.inCare && !['eat', 'sleep'].includes(s.routine)) s.routine = 'rest'
-  if (!['walk', 'home', 'work', 'train'].includes(s.routine)) return
+  if (!['walk', 'home', 'train'].includes(s.routine)) return
   if (s.from === s.to) {
     if (s.routine === 'home') {
       if (s.from === 6) return
@@ -395,7 +406,8 @@ function tissue(s, r, i, rest) {
     }
     const matchingPower=matching(s,r,viral)
     const memory = s.memory[r.key] > s.time
-    const cells = viral
+    const cells = r.key==='parasite' ? .0019*r.eosinophils+.018*m+.029*a :
+      r.key==='fungus' ? .135*n+.1*m+.012*a : viral
       ? 0.018 * n + 0.042 * m + 0.16 * a + 0.245 * t
       : 0.217 * n + 0.128 * m + 0.094 * a
     const baseline =
@@ -420,7 +432,8 @@ function tissue(s, r, i, rest) {
           'incident',
         )
     } else {
-      const growth = (r.mild ? 0.025 : 0.105 + 0.001 * r.load) * (1 - r.load / 120)
+      const pace = r.key==='fungus' ? .64 : r.key==='parasite' ? .83 : 1
+      const growth = pace*(r.mild ? 0.025 : 0.105 + 0.001 * r.load) * (1 - r.load / 120)
       const adaptive =
         (!r.prime ? .095 : 0) + matchingPower +
         (memory ? 0.072 : 0) +
@@ -464,6 +477,7 @@ export const levels = [
 function tick(s) {
   s.time++
   life(s)
+  communityStep(s,note,expose)
   hazards(s)
   outsideStep(s, note)
   const rest = ['sleep', 'rest'].includes(s.routine)

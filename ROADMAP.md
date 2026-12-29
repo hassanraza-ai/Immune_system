@@ -34,11 +34,11 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 - [x] Let players prioritize regions, surveillance, repair and inflammation regulation. Give cells local autonomy. Show where a unit came from, what it is doing and why it retires. Verify meaningful effects of redirecting limited resources.
 
 ### 4. Human life and environment
-- [ ] Extend home, workplace, friends, family, relationships and routines. Add sport, exercise, swimming, food, sleep quality, stress, weather, seasons, clinical visits and vaccination history. Sample risk from activities and condition. A location must never guarantee illness.
+- [x] Extend home, workplace, friends, family, relationships and routines. Add sport, exercise, swimming, food, sleep quality, stress, weather, seasons, clinical visits and vaccination history. Sample risk from activities and condition. A location must never guarantee illness.
 - [ ] Reflect discomfort, injury, fatigue, breathing, rest and care seeking in behavior and animation. Observe several days and check that external signs agree with internal state.
 
 ### 5. Distinct illness behavior
-- [ ] Differentiate colds, influenza, pneumonia, wounds, digestive illness and conjunctivitis. Extend to illustrative fungal and parasitic disease, allergy, autoimmunity, chronic inflammation and abnormal cells.
+- [x] Differentiate colds, influenza, pneumonia, wounds, digestive illness and conjunctivitis. Extend to illustrative fungal and parasitic disease, allergy, autoimmunity, chronic inflammation and abnormal cells.
 - [x] Include situations where restraint and repair are preferable. Support concurrent processes and distinguish exposure, active illness and lingering damage. Document sources and abstractions. Verify that a universal attack strategy performs poorly.
 
 ### 6. Strategic resource management
@@ -152,3 +152,10 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - Milestones 3 and 6. Added adaptive.js. Aggregate helper, cytotoxic, B and plasma activity now drives a delayed response with distinct IgM, IgG and mucosal IgA. Complement contributes to clearance. Matching B and T memory decays separately and repeated encounters can extend recall. These are abstract activity scores. Existing memory saves migrate on the next encounter.
 - Added a four-job queue with replenishment targets. Advanced players can shift up to 45% of other active production. The total produced and nutrient debit are conserved. Standard players see automatic replenishment, upkeep and time estimates. Queue changes are recorded in replay rules version 3.
 - 52 V8 tests passed excluding the four longer planning tests. First hosted observer check on e5a1597 passed Node and reached the observer exit on desktop but its last selector was invalid. Fixed the test to wait for hidden state and added queue coverage. Require a full rerun before deployment.
+
+### Community, clinical history and noninfectious processes
+
+- Revision 8a8a23c passed the full Node and both Chrome checks and deployed successfully. Milestones 4, 5 and 10 now include autonomous swimming, workshop shifts, family contact, team activity and clinic visits. Relationships affect stress. The host carries environmental exposure and accumulated strain between days. Flu vaccination can produce delayed recall. Old profiles gain empty visit history without replacing their original clocks.
+- Fungal and parasitic events, sterile flares, lingering inflammation and abnormal cells now have distinct responses, condition labels and hints. Field guide models and SCIENCE.md describe the abstractions. The existing one-pathogen-per-site constraint still applies. An independent saved random stream controls community choices. Replay rules version 4.
+- Milestone 7 adds original cutaway environments, animated swimmers, visits and additional bystanders from the existing CC0 rig. Stage changes are discrete. Hiker copies share the same source character. Facial animation only runs if a model exposes suitable morph targets. No claim of anatomical facial realism.
+- All 60 simulation tests passed in the V8 harness including the year regression. Added Chrome coverage for activity poses on an isolated host. Next address audio controls, response cues, interface modes, cinematic continuity and further visual verification.

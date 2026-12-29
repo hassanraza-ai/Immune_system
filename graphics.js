@@ -208,6 +208,14 @@ export function model(key, detail = false) {
           6,
         )
     }
+  } else if (key==='fungus') {
+    for(let j=-2;j<=2;j++){
+      tube(group,[[0,-1,0],[.14*j,-.3,.06*j],[.33*j,.48,-.04*j],[.54*j,.85,.2]],.067,core)
+      ball(group,color,.54*j,.85,.2,.135)
+    }
+  } else if (key==='parasite') {
+    tube(group,Array.from({length:24},(_,j)=>[(j-12)*.12,.42*Math.sin(j*.44),.26*Math.cos(j*.31)]),.132,core,40)
+    ball(group,color,-1.44,0,.26,.18)
   } else if (key === 'coli') {
     const o = mesh(
       group,

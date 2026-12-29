@@ -93,3 +93,9 @@ Open **Tissue → Tissue cameras** with the magnifier beside the caption. Follow
 Select **Nerves** or **Muscles** on the atlas and drag to inspect both sides. For a hands-free tour, choose **Settings → Cinematic observer**. Select **Exit observer** or press Escape to return. **Slow observation** runs at a quarter of the normal rate.
 
 **Reserves → Production and upkeep** shows hourly production and spending. With the Advanced interface you can queue up to four priorities. An active target takes capacity from other reserves until filled. Clear the queue to return to automatic distribution. Look in **Local signals** for matching cell populations, complement and antibody classes.
+
+### Life around Pinewater
+
+Sami can visit family, work indoors, swim, practice with teammates and attend routine checkups. The life summary includes a visit record, relationships and recent environmental conditions. A vaccination can give delayed, target-specific memory. Switching to a location never causes an infection.
+
+New events include fungal rashes, intestinal parasites, autoimmune flares and abnormal cells. Check **Local signals** before committing groups. Sterile inflammation can need regulation, while abnormal cells respond to surveillance. A high alert alone does not identify a pathogen.

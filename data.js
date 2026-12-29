@@ -5,7 +5,7 @@ export const sites = [
     color: 8734035,
     lesson:
       'Platelets and fibrin seal a cut. Neutrophils follow chemical signals out of nearby vessels to engulf bacteria.',
-    threats: ['staph'],
+    threats: ['staph','fungus'],
   },
   {
     name: 'Nose',
@@ -45,7 +45,7 @@ export const sites = [
     color: 9720893,
     lesson:
       'Mucus and epithelial junctions separate much of the gut microbiota from deeper tissue. Some E. coli strains cause disease, many do not.',
-    threats: ['coli', 'noro'],
+    threats: ['coli', 'noro','parasite'],
   },
 ]
 export const germs = {
@@ -112,6 +112,14 @@ export const germs = {
     32,
     1.12,
     'A non-enveloped virus that can inflame the stomach or intestine and cause vomiting and diarrhea.',
+  ],
+  fungus: [
+    'Skin fungus','f',0xe1bc88,44,.68,
+    'Branching filaments illustrate a superficial fungal infection. Phagocytes respond as the skin recovers.',
+  ],
+  parasite: [
+    'Intestinal worm','p',0xed94b2,68,.57,
+    'A large multicellular parasite can trigger eosinophil responses. Sustained gut illness costs nutrients.',
   ],
   infected: [
     'Infected host',

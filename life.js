@@ -1,3 +1,4 @@
+import { venues, extraWalker } from './venues.js'
 import { stride as paceOf } from './lifestyle.js'
 import { weather } from './climate.js'
 import { T, V, renderer, mesh, ball, flat, dispose, software, PI } from './graphics.js'
@@ -90,6 +91,9 @@ export function observe(el, report) {
   )
   scene.fog = new T.FogExp2(0xd8ebe0, 0.015)
   const terrain = makeTerrain(scene)
+  const activityStage=venues(scene)
+  const walkers=[]
+  const faceControls=[]
   if (!software) {
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = T.PCFShadowMap
@@ -172,6 +176,11 @@ export function observe(el, report) {
         if (dead) return
         if (name === 'hiker') {
           friend = g.scene
+          for(let i=0;i<(software?2:5);i++){
+            const walker=extraWalker(g,i)
+            walkers.push(walker)
+            scene.add(walker.clone)
+          }
           friend.visible = false
           scene.add(friend)
           friendMixer = new T.AnimationMixer(friend)
@@ -207,6 +216,12 @@ export function observe(el, report) {
     .then((g) => {
       if (dead) return
       model = g.scene
+      model.traverse(o=>{
+        if(!o.morphTargetDictionary) return
+        for(const [name,i] of Object.entries(o.morphTargetDictionary)) {
+          if(/blink|smile|frown/i.test(name))faceControls.push({o,name,i})
+        }
+      })
       actor.add(model)
       mixer = new T.AnimationMixer(model)
       actions = Object.fromEntries(g.animations.map((a) => [a.name, mixer.clipAction(a)]))
@@ -221,7 +236,7 @@ export function observe(el, report) {
     update(t, dt, s) {
       if (!loaded) return
       elapsed += dt
-      const walking = moving(s),
+      const walking = moving(s) && !s.inCare,
         asleep = s.routine === 'sleep',
         eating = s.routine === 'eat',
         rest = s.routine === 'rest'
@@ -229,30 +244,45 @@ export function observe(el, report) {
       let h = height(s.x, s.z) + 0.078
       const pace = paceOf(s)
       const stride = walking ? s.fraction * pace * (0.6 + 0.004 * s.body) : 0
-      const x = asleep ? 0 : s.x + Math.sin(s.face) * stride,
-        z = asleep ? 0 : s.z + Math.cos(s.face) * stride
-      if (asleep) h = 48
-      const facing = s.face
+      const swimming=s.routine==='swim' && !s.inCare
+      const visiting=s.routine==='family' && !s.inCare
+      const indoors=s.inCare || asleep || visiting || swimming || s.routine==='clinic' || s.routine==='work'
+      const x = indoors ? 0 : s.x + Math.sin(s.face) * stride,
+        z = indoors ? 0 : s.z + Math.cos(s.face) * stride
+      if (indoors) h = 48
+      const facing = indoors?0:s.face
       angle ??= facing
       angle += Math.atan2(Math.sin(facing - angle), Math.cos(facing - angle)) * Math.min(1, dt * 5)
       actor.position.set(x, h, z)
       actor.rotation.set(0, angle, 0)
-      room.visible = asleep
+      if(indoors) angle=0
+      activityStage(s,t,x,h,z,angle)
+      room.visible = (asleep || visiting) && !s.inCare
       room.position.set(x, h, z)
-      bed.visible = asleep && !cot
+      if (cot) cot.visible=asleep
+      bed.visible = asleep && (!cot || s.inCare)
       bed.position.set(x, h, z)
-      const talking = s.routine === 'meet'
+      const talking = !asleep && (visiting || s.inCare || ['clinic','sport','meet'].includes(s.routine))
+      walkers.forEach(({clone,mixer},i)=>{
+        clone.visible=!indoors && (talking || s.routine==='walk' || s.routine==='train')
+        if(!clone.visible)return
+        const phase=t*.21+2.4*i
+        const wx=x+(4+i*.83)*Math.sin(phase), wz=z+(4+i*.83)*Math.cos(phase)
+        clone.position.set(wx,height(wx,wz)+.08,wz)
+        clone.rotation.y=phase+PI/2
+        mixer.update(dt)
+      })
       if (friend) {
         friend.visible = talking
         if (talking) {
           const px = x + Math.sin(angle + 0.4) * 1.23,
             pz = z + Math.cos(angle + 0.4) * 1.23
-          friend.position.set(px, height(px, pz) + 0.08, pz)
+          friend.position.set(px, indoors?h:height(px, pz) + 0.08, pz)
           friend.rotation.y = angle + 0.4 + PI
           friendMixer.update(dt)
         }
       }
-      shadow.visible = !asleep
+      shadow.visible = !asleep && !swimming
       shadow.position.set(x, h + 0.005, z)
       picnic.visible = eating
       if (asleep) {
@@ -274,6 +304,10 @@ export function observe(el, report) {
         pose = anim
       }
       mixer.update(dt * (asleep ? 0.17 : s.routine === 'work' ? 0.66 : s.routine === 'train' ? 1.4 : 1))
+      for(const {o,name,i} of faceControls) {
+        const blink=Math.max(0,1-Math.abs((t%4.7)-.12)*10)
+        o.morphTargetInfluences[i]=/blink/i.test(name)?(asleep?1:blink):/smile/i.test(name)?(talking && s.alert<2?.52:0):Math.min(.8,s.alert*.18)
+      }
       if (walking && elapsed - step > (s.routine === 'work' ? 0.77 : s.routine === 'train' ? .37 : 0.52)) {
         step = elapsed
         sound('step')
@@ -291,6 +325,20 @@ export function observe(el, report) {
           const chest = model.getObjectByName('chest')
           chest.rotateX(gesture ? w * (0.16 + 0.13 * Math.sin(t * 13)) : 0.12)
           reach(actor, 'R', gesture ? [-0.07, 1.45, 0.24] : [0.03, 1.08, 0.21], gesture ? w : 0.92)
+        }
+        if (swimming) {
+          const stroke=t*3.5
+          actor.rotation.set(1.21,0,.08*Math.sin(stroke))
+          actor.position.set(0,h+.94+.045*Math.cos(stroke),.95*Math.sin(t*.41)-.65)
+          for(const [side,sign] of [['L',1],['R',-1]]) {
+            reach(actor,side,[.29*sign,1.39+.66*sign*Math.cos(stroke),.46*sign*Math.sin(stroke)],1)
+          }
+        } else if (s.routine==='work' && !s.inCare) {
+          reach(actor,'L',[.21,.97,.58],.88)
+          reach(actor,'R',[-.16,1.08+.14*Math.cos(t*4),.52],.94)
+        } else if (s.routine==='sport') {
+          const leg=model.getObjectByName('thigh_R')
+          if(leg) leg.rotateX(-.55*Math.max(0,Math.sin(t*3)))
         }
         if (eating) {
           const eat = 0.5 + 0.5 * Math.sin(t * 2.6)
@@ -349,6 +397,7 @@ export function observe(el, report) {
         friendMixer.stopAllAction()
         friend.removeFromParent()
       }
+      for(const walker of walkers)walker.dispose()
       if (cot) cot.removeFromParent()
       terrain.grain.dispose()
       handlers.abort()

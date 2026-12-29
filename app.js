@@ -228,7 +228,7 @@ const catalog = [
   ...Object.entries(germs).map(([k, g]) => [
     k,
     g[0],
-    { v: 'Virus', b: 'Bacterium', i: 'Host tissue' }[g[1]],
+    { v: 'Virus', b: 'Bacterium', f:'Fungus',p:'Parasite', i: 'Host tissue' }[g[1]],
     g[5],
   ]),
 ]
@@ -573,7 +573,7 @@ function draw() {
  ${
    a.organ
      ? `<p>${a.help}</p>`
-     : `<div class="agent">${r.key ? germs[r.key][0] + (r.latent ? ' · incubation' : germs[r.key][1] === 'v' ? ' · virus' : ' · bacteria') : r.wound > 0 ? 'Broken skin or lining' : 'No pathogen detected'}</div>
+     : `<div class="agent">${r.key ? germs[r.key][0] + (r.latent ? ' · incubation' : ' · '+({v:'virus',b:'bacteria',p:'parasite',f:'fungus'})[germs[r.key][1]]) : r.wound > 0 ? 'Broken skin or lining' : 'No pathogen detected'}</div>
  <div class="readings"><div>Load<b>${Math.ceil(r.load)}%</b></div><div>Inflamed<b>${Math.ceil(r.inflammation)}%</b></div><div>Damage<b>${Math.ceil(r.damage)}%</b></div></div>
  <div class="deployed">${onDuty.length ? '<button data-act="track">Follow</button>' : ''}${onDuty.filter((o) => o.arrive > s.time).length} in transit <span>·</span> ${onDuty.filter((o) => o.arrive <= s.time).length} on site</div>`
  }`,

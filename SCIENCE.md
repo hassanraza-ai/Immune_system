@@ -79,3 +79,9 @@ The nerve overlay uses an original branching diagram informed by [OpenStax, The 
 ### Matching activity
 
 [BSI on IgA](https://www.immunology.org/public-information/bitesized-immunology/receptors-molecules/immunoglobulin-iga) and [BSI on immune memory](https://www.immunology.org/sites/default/files/2022-08/BSI%20infographic%20-%20COVID19%2C%20long-term%20immunity%20and%20vaccines.pdf) informed the mucosal emphasis and delayed recall. Antibody classes overlap. The class curves, contributions to clearance, memory durations and shared production budget are fictional. Orders represent a group response. A queue redistributes readiness without simulating stem cell lineages.
+
+### Additional exposure and surveillance examples
+
+- [BSI on fungal responses](https://www.immunology.org/public-information/bitesized-immunology/pathogens-disease/immune-responses-fungal-pathogens) and [BSI on eosinophils](https://www.immunology.org/public-information/bitesized-immunology/cells/eosinophils) informed the different emphasis on phagocytes and eosinophils. Fungi and worms each stand for a broad family of organisms. Their models, timing and interactions are simplified.
+- [NIAMS on autoimmunity](https://www.niams.nih.gov/health-topics/autoimmune-diseases) and [NCI on natural killer cells](https://www.cancer.gov/publications/dictionaries/cancer-terms/def/natural-killer-cell) inform two processes independent of pathogen load. The flare and abnormal-cell meters are illustrative. They do not diagnose a disorder or predict cancer.
+- [CDC on vaccine responses](https://www.cdc.gov/vaccines/basics/explaining-how-vaccines-work.html) informs delayed learning without an active infection. Checkup frequency, vaccination choices and immune delay serve the game's compressed clock. They do not describe a vaccination schedule. Social ties, outdoor exposure, moisture, stress and all encounter rates are fictional.

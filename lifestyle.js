@@ -1,5 +1,6 @@
 // These are alternative timelines for the same fictional character. Calendar and
 // resource coefficients are play-balancing choices, not health measurements.
+import { restoreCommunity, communityReport } from './community.js'
 export const lifestyles = [
   { name: 'Pinewater', detail: 'Mixed days of work, trail walks and visits.',
     schedule: ['walk','walk','work','work','read','meet','meet'] },
@@ -11,6 +12,7 @@ export const lifestyles = [
 
 export function restoreLife(s, profile = 0) {
   if (!Number.isInteger(s.profile) || !lifestyles[s.profile]) s.profile = profile
+  restoreCommunity(s)
   s.stress ??= 22
   s.sleepQuality ??= 88
   s.sleepMinutes ??= 0
@@ -28,7 +30,7 @@ export function dailyRhythm(s) {
   const train = s.routine === 'train'
   if (sleep) {
     s.sleepMinutes++
-    s.sleepQuality = clamp(100 - s.stress * .5 - Math.max(0,s.temp-37)*10)
+    s.sleepQuality = clamp(100 - s.stress * .5 - s.exposure.strain * .13 - Math.max(0,s.temp-37)*10)
   } else if (s.sleepMinutes) {
     s.lastNight = s.sleepMinutes
     s.sleepMinutes = 0
@@ -46,7 +48,7 @@ export function dailyRhythm(s) {
   p.minutes++
   p.health += s.body
   if (s.alert >= 2) p.sick++
-  if (train) p.training++
+  if (train || ['sport','swim'].includes(s.routine)) p.training++
   if (sleep) p.sleep++
   if (s.inCare) p.care++
   if (p.minutes === 30*1440) {
@@ -72,6 +74,7 @@ export function lifeReport(s) {
     row('Average body health',p.minutes ? Math.round(p.health/p.minutes)+'/100' : '—')+
     row('Local response or higher',hours(p.sick))+row('Urgent support',hours(p.care))+
     row('Training',hours(p.training))+row('Time asleep',hours(p.sleep))+row('Your deployments',p.orders)+
+    communityReport(s)+
     (recorded ? '<h3>Earlier periods</h3><table class="outcomes"><tr><th>Start day</th><th>Health</th><th>Alert 2+</th><th>Orders</th></tr>'+recorded+'</table>' :
       '<p>The first summary is archived after 30 simulated days.</p>')
 }

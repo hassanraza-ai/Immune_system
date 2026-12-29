@@ -121,6 +121,28 @@ async function check(browser, phone) {
   await act('endTour')
   await wait()
   await page.waitForSelector('#endTour',{state:'hidden'})
+  if (!phone) {
+    // A separate viewer with the live app at its main menu. Only the fixture
+    // advances through these activity poses, never the saved host.
+    await act('home')
+    await page.evaluate(async()=>{
+      const { create }=await import('./simulation.js')
+      const { observe }=await import('./life.js')
+      const { model,dispose }=await import('./graphics.js')
+      const host=create(4,false)
+      const stage=document.createElement('div')
+      let viewer
+      await new Promise((resolve,reject)=>{
+        viewer=observe(stage,message=>message ? reject(Error(message)):resolve())
+      })
+      for (const routine of ['family','sport','work','swim','clinic','sleep','meet']) {
+        host.routine=routine
+        viewer.update(4,.08,host)
+      }
+      viewer.dispose()
+      for(const key of ['fungus','parasite']) dispose(model(key,true))
+    })
+  }
   assert.deepEqual(errors, [])
   console.log(phone ? 'Phone touch checks passed' : 'Desktop checks passed')
   await page.close()
