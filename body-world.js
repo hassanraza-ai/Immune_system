@@ -1,0 +1,69 @@
+import { T, renderer, lights, dispose } from './graphics.js'
+import { places, paths, along, distance, closest, orderPoint, worldPoint, margin } from './geography.js'
+import { navigation } from './navigation.js'
+import { country } from './country.js'
+import { cartography } from './cartography.js'
+import { population, lensPoint } from './population.js'
+import { coverage } from './intel.js'
+
+export function createWorld(stage,prefs,api){
+  const scene=new T.Scene()
+  scene.background=new T.Color(0x041623)
+  stage.dataset.scene=scene.uuid
+  const nav=navigation(stage,prefs,{...api,tap(q){
+    if(margin(...q)<-1)return
+    const i=closest(q)
+    if(distance(q,places[i])<Math.min(11,1.3+nav.N.d*.035))api.choose(i)
+    else nav.fly(q,Math.min(nav.pose().d,82*nav.scale()))
+  }})
+  const map=cartography(stage,nav,{seek(q,i){
+    if(api.trace(i))return
+    api.manual()
+    api.select(i)
+    nav.fly(q,Math.min(nav.pose().d,36*nav.scale()))
+  }})
+  lights(scene)
+  const terrain=country(scene),actors=population(scene)
+  let layer=0,current=4,lastFrame=''
+  function update(elapsed,delta,s,index,vessel,following,lens){
+    current=index
+    const t=prefs.motion?elapsed:0
+    const r=s.regions[index]
+    const point=following?orderPoint(following,s.time+s.fraction):lensPoint(index,r,lens,t)
+    const site=nav.update(point,following?(vessel?14:8)*nav.scale():3.5*Math.sqrt(nav.scale()))
+    const p=nav.view(),d=nav.N.d
+    if(!point && !nav.moving())api.locate(site,d/nav.scale(),distance(p,places[site]))
+    // Paused terrain has no changing textures. Keep DOM commands responsive
+    // while avoiding redraws of identical geometry on low-power devices.
+    const frame=[stage.dataset.center,innerWidth,innerHeight,renderer.getPixelRatio(),layer,index,lens,
+      s.time,s.fraction,t,s.energy,s.marrow,s.orders.length,s.directive?.site,s.directive?.mode,
+      s.regions.map(r=>r.boost).join('/'),following?.id,document.querySelector('#mini').clientWidth].join('|')
+    if(frame===lastFrame && !delta)return
+    lastFrame=frame
+    const watch=places.map((_,i)=>coverage(s,i))
+    terrain(p,d,t,s,layer,watch)
+    actors.update(p,d,t,s,index,lens)
+    map.update(s,site,index,layer,watch,point)
+    renderer.render(scene,nav.camera)
+  }
+  return {
+    country:true,update,pose:nav.pose,restore:nav.restore,siteAt:map.siteAt,
+    zoom(f){nav.zoom(f)},
+    fly:nav.goTo,
+    focus(level=1,i=api.index()){nav.goTo(i,Math.max(8,32/level))},
+    flow(i){nav.fly(along(paths[i],.88),12*nav.scale())},
+    layer(n){layer=n},
+    screen(o){const p=actors.positions.get(o);return p?nav.project(...p):null},
+    project:q=>nav.project(worldPoint(current,q)),
+    ground:q=>nav.local(current,...q),
+    dispose(){
+      map.dispose()
+      nav.dispose()
+      dispose(scene)
+      delete stage.dataset.scene
+      delete stage.dataset.center
+      delete stage.dataset.site
+      stage.replaceChildren()
+    }
+  }
+}

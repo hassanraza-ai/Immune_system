@@ -117,17 +117,10 @@ export function controls(stage, api) {
   function target(e) {
     const attr=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-act^="area:"]')?.dataset.act
     if(attr)return Number(attr.split(':')[1])
-    let closest=-1,distance=41
-    for(const g of stage.querySelectorAll('.routes g[data-act]')){
-      if(!g.getClientRects().length)continue
-      const rect=g.firstElementChild.getBoundingClientRect()
-      const d=Math.hypot(e.clientX-rect.x-rect.width/2,e.clientY-rect.y-rect.height/2)
-      if(d<distance){closest=Number(g.dataset.act.split(':')[1]);distance=d}
-    }
-    return closest
+    return api.world()?.siteAt?.(e.clientX,e.clientY)??-1
   }
   function down(e){
-    if(stroke || !e.isPrimary || e.button!==0)return
+    if(e.target.closest("button") || stroke || !e.isPrimary || e.button!==0)return
     if(!routing && panel.hidden)return
     let group
     if(!routing && !drawing && !boxing) {

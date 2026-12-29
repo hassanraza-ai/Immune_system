@@ -274,3 +274,7 @@ All 15 landmarks have a continuous ground position. Vessels share trunks and sta
 ### Build living organ terrain, circulation and resident populations
 
 Rendered the lung basin and a close-up of an active flu front with software WebGL in Chromium. The camera moved from air sacs and branching airways to individual particles in the same scene. Relief tiles follow the camera. Cells, blood traffic, breach repair and tissue responses share world coordinates. The organ terrain, marrow and lymph clusters are stylized, with schematic infrastructure. The next step is to connect the live controls to this renderer.
+
+### Unify camera, minimap and field commands across the body
+
+The live game now opens in the lung basin. Wheel, pinch, drag, keys, follow and zoom shortcuts all address the same scene. The minimap projects the camera footprint and heading, moving forces and local alerts. Drop targets use the same coordinates as combat. Added browser checks for camera identity, touch travel and returning from Sami’s life. Full desktop and touch validation continues in the release module.

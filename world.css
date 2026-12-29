@@ -1,0 +1,71 @@
+/* One full-viewport projection for terrain, paths, labels and touch. */
+#ui #shell:not([data-view=life]) #stage {
+  inset:0!important;max-width:none;margin:0;overflow:hidden;isolation:isolate
+}
+#leaders {position:absolute;inset:0;pointer-events:none}
+#shell #stage .pin,#stage .feature {
+  position:absolute;transform:translate(-50%,-50%);white-space:nowrap;line-height:1.1;
+  font-weight:650;letter-spacing:.025em;user-select:none
+}
+#shell #stage .pin {
+  border:1px solid color-mix(in srgb,var(--tone) 55%,transparent);
+  background:#051924e8;color:var(--tone);height:27px;min-height:0;
+  padding:0 10px;font-size:13px;border-radius:12px;box-shadow:0 3px 9px #03091666
+}
+#shell #stage .pin:is(.focus,:hover,.dropping,:focus-visible){background:var(--tone);color:#041923}
+#shell #stage .pin.dropping {outline:3px solid white;outline-offset:4px}
+#stage .feature {pointer-events:none;font-size:11px;text-transform:uppercase;letter-spacing:.13em;color:#fff;text-shadow:0 0 4px black,0 1px 2px #000;background:#03182888;padding:4px 7px;border-radius:6px}
+#shell #stage [hidden],#shell [data-act=untrack][hidden],#shell #caption[hidden],#shell[data-view=life] :is(#where,#navigator),#ui.wide #navigator,#ui.open #navigator,#navigator.collapsed :is(canvas,small) {display:none}
+#where {pointer-events:none;position:absolute;z-index:1;top:calc(var(--bar) + 14px);left:50%;transform:translateX(-50%);
+  font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#cafff7;
+  background:#071a25c9;padding:8px 13px;white-space:nowrap;border-radius:18px}
+#navigator {position:absolute;z-index:2;right:var(--edge);bottom:calc(88px + var(--gap));border-radius:16px;
+  background:radial-gradient(ellipse,#0e3444ee,#031423f5);border:1px solid #59939d99;
+  padding:5px 8px 8px;box-shadow:0 12px 36px #020b1388;text-align:center;user-select:none}
+#shell #navigator button {background:none;border:none;height:26px;min-height:0;width:100%;font-size:12px;
+  color:#b8f9f1;font-weight:700;letter-spacing:.045em;padding:0}
+#navigator small {font-size:11px;color:#bde8d0}
+#mini {display:block;touch-action:none;cursor:crosshair;height:clamp(155px,32vh,308px);margin:auto}
+#shell:not([data-view=life]) #caption {position:fixed;bottom:44px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:min(88vw,430px);overflow:hidden;text-overflow:ellipsis}
+#shell:not([data-view=life]) #mapTools {gap:5px;padding:4px;background:#031722e0;border:1px solid #365562;border-radius:13px}
+#shell:not([data-view=life]) #mapTools .selector select {background-color:#0c2636}
+#shell:is([data-view=tissue],[data-view=vessel]) #mobilePanel {display:none}
+#ui:not(.open):not(.advanced):not(.wide) #shell[data-view=map] #draft {left:var(--edge);bottom:var(--gap);right:auto}
+#ui:not(.open).advanced #shell[data-view=map] #draft {right:var(--edge);bottom:calc(var(--gap) + 71px)}
+#ui.advanced #navigator {bottom:calc(var(--gap) + 170px)}
+#shell #fieldHud {background:linear-gradient(90deg,#031321bb,transparent);border-radius:16px}
+#shell #situation {background:linear-gradient(95deg,#082433f5,#0a2435d9)}
+#shell #fieldHud #gauges {background:#061c29df;border-radius:12px}
+#shell #fieldHud #troops,#shell #fieldHud #posture {background:#041927e6}
+#ui:not(.open) #shell[data-view=tissue] #battle:not([hidden]) {bottom:82px}
+#ui.open #shell #command {pointer-events:auto}
+#ui.contrast #stage .pin {border-width:2px;filter:contrast(1.3)}
+@media(max-width:950px){
+  #shell #navigator,#ui.advanced #navigator {right:9px;bottom:auto;top:calc(var(--bar) + 103px);padding:2px 3px 4px;border-radius:12px}
+  #mini {height:clamp(112px,18vh,180px)}
+  #shell #navigator button {font-size:10px;height:21px}
+  #navigator small {display:none}
+  #where {top:calc(var(--bar) + 105px);left:10px;transform:none;font-size:10px;letter-spacing:.045em}
+  #shell #stage .pin {font-size:11px;padding:0 6px;height:25px}
+  #stage .feature {font-size:9px}
+  #ui:not(.open):not(.wide) #shell[data-view=map] #draft {bottom:8px;left:10px;right:auto}
+  #shell:not([data-view=life]) #mapTools {max-width:calc(100vw - 10px);padding:3px;gap:3px}
+  #shell #mapTools #overlay {max-width:25vw;font-size:12px;padding-left:4px}
+  #shell:not([data-view=life]) #mapTools .small {width:29px;padding:0}
+  #ui:not(.open) #shell[data-view=tissue] #battle:not([hidden]) {bottom:63px}
+  #shell:is([data-view=tissue],[data-view=vessel]) #mapTools {bottom:8px}
+  #ui.open #shell:not([data-view=life]) #mapTools {display:none}
+  #shell #plot {top:calc(var(--bar) + 113px);max-width:50vw;font-size:12px;padding:7px}
+}
+@media(max-width:440px){
+  #shell #mapTools:has(#stopFollow:not([hidden])) .selector {display:none}
+  #shell #mapTools #overlay {max-width:23vw}
+  #shell #stage .pin {max-width:112px;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-height:600px){
+  #shell #navigator,#ui.advanced #navigator {top:calc(var(--bar) + 82px);bottom:auto}
+  #mini {height:115px}
+  #shell #stage .pin {height:19px;font-size:10px}
+  #ui:not(.open) #shell[data-view=tissue] #battle:not([hidden]) {bottom:55px}
+  #where {display:none}
+}

@@ -1,18 +1,11 @@
 // Pointer capture keeps a drag alive as it crosses the map and its labels.
-export function recruit(dock,dispatch,notify){
+export function recruit(dock,dispatch,notify,siteAt){
   const ghost=document.querySelector('#dragCell')
   let drag=null
   function find(e){
     const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-act^="area:"]')
     if(target)return Number(target.dataset.act.split(':')[1])
-    let best=-1,dist=39
-    for(const point of document.querySelectorAll('.routes g[data-act]')){
-      if(!point.getClientRects().length)continue
-      const box=point.firstElementChild.getBoundingClientRect()
-      const d=Math.hypot(e.clientX-box.x-box.width/2,e.clientY-box.y-box.height/2)
-      if(d<dist){dist=d;best=Number(point.dataset.act.split(':')[1])}
-    }
-    return best
+    return siteAt?.(e.clientX,e.clientY)??-1
   }
   function clear(){
     drag=null

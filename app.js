@@ -22,9 +22,9 @@ import { symptoms } from './care.js'
 import { restoreSupplies, explanations, recruitment, supply } from './physiology.js'
 import { T, V, init, renderer, resize, model, lights, dispose } from './graphics.js'
 import { sites, cells, germs, pad } from './data.js'
-import { createAtlas } from './atlas.js'
+import { createWorld } from './body-world.js'
+import { concealed } from './intel.js'
 import { observe } from './life.js'
-import { microscope } from './microscope.js'
 import {
   create,
   day,
@@ -92,7 +92,7 @@ let mode,
   lens = 'field',
   lensKey = null,
   tour = null,
-  dive = null,
+  returnPose = null,
   bookmark = null,
   battle,
   transferId = 0
@@ -153,7 +153,7 @@ const settings = () =>
 function reset(target) {
   stopFocus()
   bannerUntil=0
-  tour = dive = bookmark = null
+  tour = returnPose = bookmark = null
   battle=null
   following = null
   dialog.close()
@@ -201,7 +201,7 @@ function home() {
  ${btn('life', 'eye', 'Observe Sami')}${btn('guide', 'book', 'Field guide')}
  </nav></section>
  <button class="specimen" data-act="neutro"><i class="target"></i><div class="leader"></div><div class="tag"><b>Neutrophil</b><span>White blood cell</span></div>${icon('right')}</button>
- <footer><div class="status"><i></i> ${lifestyles[prefs.profile].name}</div><privacy-settings></privacy-settings><span>V4.0</span></footer>`
+ <footer><div class="status"><i></i> ${lifestyles[prefs.profile].name}</div><privacy-settings></privacy-settings><span>V5.0</span></footer>`
 }
 function modal(title, content, back = null) {
   modalBack = back
@@ -357,9 +357,9 @@ function science() {
   )
 }
 const tabs = [
-  ['map', 'map', 'Body map'],
-  ['tissue', 'zoom', 'Tissue'],
-  ['vessel', 'pulse', 'Vessel'],
+  ['map', 'map', 'Overview'],
+  ['tissue', 'zoom', 'Close up'],
+  ['vessel', 'pulse', 'Flow'],
   ['life', 'eye', 'Sami’s life'],
 ]
 const metrics = [
@@ -376,10 +376,10 @@ function showGuide() {
   modal(
     'Running the body',
     `<p>Drag a responder onto a tissue or its name. Its number shows energy cost. Alternatively pick a flashing region or tap Respond. Choose a group to deploy. Open Policy for body-wide standing orders. Redirect moves a group that has already arrived. Tap the three resources for body details and History.</p><p>Sami lives independently. Open Local signals to choose surveillance, repair or regulation. Prioritize a site to give it first access to automatic recruitment. Reserves shows supply costs. Browse History for graphs and saved readings. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
- <p><b>Body map</b> shows the whole system. Drag to turn it, then zoom toward the selected region. Yellow marks exposure or repair. Red marks active infection. Moving lights trace the routes of your orders. Green arcs mark defenders. Zoom beyond 9× to enter tissue. Under Settings, Speed through quiet hours runs at 20× on a quiet 1× map and returns to normal on contact.</p>
- <p><b>Unknown disturbance</b> · Tap Investigate to direct Surveillance here. It costs energy, gathers evidence three times faster and continues after identification. Switch back to Balance under Local signals when you’re done. Matching defenses have a separate preparation time.</p>
+ <p><b>Move across the body</b> · Drag or use WASD. Wheel, pinch or hold R/F to zoom. Turn with right drag or Z/E. Home shows the whole body. Tap or drag on the inset to travel. The white arrow is your heading and the outline is your view. Green dots are groups. Amber means early signals or repair. Red means infection. Dim areas have limited coverage.</p>
+  <p><b>Unknown disturbance</b> · Tap Investigate to direct Surveillance here. It costs energy, gathers evidence three times faster and continues after identification. Switch back to Balance under Local signals when you’re done. Matching defenses have a separate preparation time.</p>
  <p><b>Tissue tactics</b> · Coral rings show uncovered pockets. Mint rings show contact. Tap a fighter, drag a box with Select or use All. Pursue follows moving targets. Line intercepts pressure across the tissue. Surround works once allies reach opposite sides. Drag a route or tap Move and a destination. Get close to threats for stronger attacks. Hold limits growth and closes wounds. Shield protects tissue. Surround uses two or more groups and builds fatigue. Orders cost 2 energy per group. Withdraw ends duty. Rally costs 9 energy and 5 recovery for 80 minutes of chemical attraction.</p>
- <p><b>Tissue</b> shows local activity. <b>Vessel</b> follows circulation. <b>Sami’s life</b> shows his routine. Tap his caption to open his diary. Switching views keeps the same clock running.</p>
+ <p><b>Close up</b> centers on the selected site. <b>Flow</b> flies to a vessel. Follow a group from Redirect to ride with it. <b>Sami’s life</b> shows his routine. Tap his caption to open his diary. Switching views keeps the same clock running.</p>
  <p>On an idle map, an emergency may briefly zoom in and slow time. Touch or press a key to take over. You can turn off emergency focus under Settings. Raise Adaptive music under Sound and alerts to hear the pulse.</p>
  <p>Use neutrophils against bacteria and macrophages for cleanup. Matching antibodies and killer T cells need time to develop. Select organs such as the marrow or brain to support the whole body.</p>
  <p>1× advances three simulated minutes per second. Press Space to pause. Press 1–4 to dispatch cells or Q for a local defense. Energy returns through rest and meals. Open the resource readings to see what limits recovery. On phones, tap the temperature.</p>
@@ -392,7 +392,7 @@ function live(view = 'map', fresh = false) {
   sim = (!fresh && load()) || create(undefined, true, prefs.profile)
   recordHistory(sim)
   startRecording(sim)
-  index = priorities(sim)[0] ?? 4
+  index = 4
   speed = 1
   paused = false
   elapsed = lastInput = 0
@@ -419,7 +419,13 @@ function live(view = 'map', fresh = false) {
  <svg id="ink" aria-hidden="true"></svg>
  <section id="battle" hidden aria-label="Cell commands"></section>
  <button id="plot" data-act="cancelTrace" hidden>Drag to another tissue or tap its name · Cancel ×</button>
- <div id="stage"></div><div id="mapTools"></div><div id="wait"></div>
+ <div id="stage"></div>
+ <div id="where"></div>
+ <div id="navigator" role="region" aria-label="Body minimap">
+  <button data-act="minimize" aria-label="Toggle minimap" aria-expanded="true"><span id="miniLabel">Body • N ↑</span></button>
+  <canvas width="356" height="740" id="mini" aria-label="Drag to travel across the body"></canvas>
+  <small>▲ You · ● Group</small>
+ </div><div id="mapTools"></div><div id="wait"></div>
  <aside id="monitor"><section><div class="overline">Host monitor ${icon('pulse')}</div>
  <div id="person"></div>
  ${metrics.map(([k, name, c]) => `<div class="meter" style="--tone:${c}"><div>${name}<strong id="${k}"></strong></div><div class="track"><i id="bar-${k}"></i></div></div>`).join('')}
@@ -437,18 +443,15 @@ function live(view = 'map', fresh = false) {
   ambience(true)
   ui.classList.toggle('contrast',prefs.contrast)
   ui.classList.toggle('advanced',prefs.advanced)
-  $('#stage').addEventListener('enterTissue',()=>{
-    if(tab==='map'&&!tour&&!dive&&!areas[index].organ&&!battle.tracing())action('view:tissue')
-  })
   recruit($('#draft'),(type,to=index)=>{
     const error=command(sim,'send',to,type)
     if(error){toast(error);return}
-    index=to
+    if(to!==index){manual();index=to;world.fly(to,30)}
     persist()
     sound('deploy')
     toast(cells[type].name+' → '+areas[to].name+' · '+(sim.orders.at(-1).arrive-sim.time)+' min')
     draw()
-  },toast)
+  },toast,(x,y)=>world?.siteAt?.(x,y)??-1)
   battle=controls($('#stage'),{
     sim:()=>sim, site:()=>index, world:()=>world, go:action, notify:toast, refresh:draw,
     order(p){
@@ -472,61 +475,88 @@ function markView(v) {
   $('#shell').dataset.view = v
   for (const [id] of tabs) $('[data-act="view:' + id + '"]').classList.toggle('chosen', v === id)
 }
-function switchView(v, follow = null) {
+function manual(){
+  following=null
+  lens='field'
+  bookmark=null
+  if(tour)stopTour(false)
+  if(tab==='vessel')markView('map')
+}
+function visiblePriorities(s){
+  return priorities(s).filter(i=>!concealed(s,i))
+}
+function switchView(v,follow=null){
   stopFocus()
   battle?.clear()
-  lens = 'field'
-  following = follow
-  world?.dispose()
-  world = null
-  if (v === 'tissue' && areas[index].organ) {
-    index = priorities(sim)[0] ?? 4
-    toast('Tissue view · ' + areas[index].name)
-  }
+  lens='field'
+  following=follow
+  const el=$('#stage'),wait=$('#wait'),tool=$('#mapTools')
+  const inside=world?.country
   markView(v)
-  const el = $('#stage'),
-    wait = $('#wait'),
-    tool = $('#mapTools')
-  el.innerHTML = ''
-  tool.innerHTML = ''
-  const report = (text) => {
-    wait.textContent = text
-    wait.hidden = !text
-  }
+  const report=text=>{wait.textContent=text;wait.hidden=!text}
   report('')
-  if (v === 'map') {
-    report('Loading anatomy…')
-    el.innerHTML = `<svg class="routes" width="100%" height="100%">${areas.map((a, i) => '<g><path/><g data-act="area:' + i + '"><circle r="4"/><circle r="10"/></g></g>').join('')}</svg>${areas.map((a, i) => `<button data-act="area:${i}" class="pin" style="${a.side === 1 ? 'right' : 'left'}:0;top:${a.y * 100}%">${a.name}</button>`).join('')}`
-    tool.innerHTML = `<div class="selector"><select id="overlay" aria-label="Map layer">${layers.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('')}</select>${small('legend','book','Layer legend')}</div>${small('expand','full','Toggle minimal map')}<div class="magnify"><button data-act="zoom:0.7" aria-label="Zoom out">−</button>${small('zoom:0', 'focus', 'Reset map')}<button data-act="zoom:1.45" aria-label="Zoom in">+</button></div>`
-    world = createAtlas(el, report, prefs)
-    selectLayer(layer)
-  } else {
-    tool.innerHTML = `<span id="caption"></span>${v==='life'?'':small('lenses','zoom','Tissue cameras')}<button id="stopFollow" data-act="untrack" hidden>Exit</button>${small('expand', 'full', 'Toggle wide view')}`
-    if (v === 'life') {
-      report('Loading Sami…')
-      world = observe(el, report, prefs)
-    } else world = microscope(el, prefs)
+  if(v==='life'){
+    if(inside)returnPose=world.pose()
+    world?.dispose()
+    el.replaceChildren()
+    tool.innerHTML=`<span id="caption"></span>${small('expand','full','Toggle wide view')}`
+    report('Loading Sami…')
+    world=observe(el,report,prefs)
+  }else{
+    if(!inside){
+      world?.dispose()
+      el.replaceChildren()
+      tool.innerHTML=`<span id="caption"></span><button id="stopFollow" data-act="untrack" hidden>Exit</button>
+        <div class="selector"><select id="overlay" aria-label="Map layer">${layers.map(([name],i)=>'<option value="'+i+'">'+name+'</option>').join('')}</select>${small('legend','book','Layer legend')}</div>
+        ${small('lenses','zoom','Track cells')}${small('expand','full','Toggle wide view')}
+        <div class="magnify"><button data-act="zoom:0.7" aria-label="Zoom out">−</button>${small('zoom:0', 'focus', 'Whole body')}<button data-act="zoom:1.45" aria-label="Zoom in">+</button></div>`
+      world=createWorld(el,prefs,{
+        index:()=>index,manual,
+        busy:()=>dialog.open||battle.tracing(),
+        choose:i=>action('area:'+i),
+        select(i){index=i;ui.classList.remove('open')},
+        trace(i){
+          if(!battle.tracing())return false
+          if(i<9)action('area:'+i)
+          return true
+        },
+        locate(i,d,range){
+          if(tour || shot || battle.tracing() || ui.classList.contains('open'))return
+          if(d<90 && range<14 && index!==i){index=i;bookmark=null}
+          if(tab==='vessel')return
+          const next=d<=22 && range<10 && i===index && i<9?'tissue':'map'
+          if(tab!==next)markView(next)
+        }
+      })
+      selectLayer(layer)
+      if(returnPose)world.restore(returnPose,true)
+    }
+    if(!follow){
+      if(v==='tissue')world.fly(index,15)
+      else if(v==='vessel')world.flow(index)
+      else if(inside)world.zoom(0)
+    }
   }
   draw()
 }
 const layers = [
-  ['Anatomy','Yellow marks exposure or healing. Red marks active infection. Drag to rotate, then pinch or zoom toward a selected region.'],
+  ['Territory','Drag to travel. Wheel or pinch to zoom. Yellow means exposure or healing, orange means a breach and red means infection.'],
   ['Blood flow','Lights trace circulation. Bright routes show groups traveling toward a region.'],
-  ['Lymph','Green pathways connect clusters of lymph nodes. These routes are schematic.'],
-  ['Illness','Pink rings show pathogen load. A dashed ring marks incubation.'],
-  ['Inflammation','Amber rings show local inflammatory activity. It can persist during recovery.'],
-  ['Damage','Violet rings show remaining tissue damage. A recovering site may still need repair.'],
-  ['Defenses','Green counts show groups on site. Dashed rings and + counts show incoming groups.'],
+  ['Lymph','Green marks the lymph corridor. Watch percentages estimate local coverage from sentinels, memory, lymph activity, patrols and surveillance.'],
+  ['Illness','Numbers estimate pathogen load. A question mark shows incomplete evidence.'],
+  ['Inflammation','Percentages show local inflammatory activity. It can persist during recovery.'],
+  ['Damage','Percentages show remaining damage. A recovering site may still need repair.'],
+  ['Defenses','The first count shows groups on site. The second shows groups in transit.'],
   ['Skeleton','The skeleton highlights the marrow reserve available for innate recruitment.'],
   ['Arteries','Outgoing vessels are highlighted. Moving lights are illustrative group paths.'],
   ['Veins','Return vessels are highlighted. Group paths are schematic and share a central heart waypoint.'],
-  ['Organs','Highlights available organ meshes and dims bones and vessels.'],
-  ['Oxygen','Whole-body oxygen delivery at the lungs, from 0 to 100. A dashed ring means below 45.'],
-  ['Nutrients','Whole-body nutrient reserve at the intestine, from 0 to 100. A dashed ring means below 45.'],
-  ['Temperature','Core temperature at the brain in °C. A dashed ring marks fever from 38 °C.'],
-  ['Hydration','Whole-body water reserve at the heart, from 0 to 100. A dashed ring means below 45.'],
+  ['Organs','Hides blood vessels so you can see organ terrain.'],
+  ['Oxygen','Whole-body oxygen delivery at the lungs, from 0 to 100. An exclamation mark means below 45.'],
+  ['Nutrients','Whole-body nutrient reserve at the intestine, from 0 to 100. An exclamation mark means below 45.'],
+  ['Temperature','Core temperature at the brain in °C. An exclamation mark marks fever from 38 °C.'],
+  ['Hydration','Whole-body water reserve at the heart, from 0 to 100. An exclamation mark means below 45.'],
   ['Nerves','Gold lines trace selected nerve pathways from the spinal cord into the limbs. Branches are schematic.'],
-  ['Muscles','Red bundles with pale tendons show major muscle groups. Rotate to see the back and calves.']
+  ['Muscles','Red bundles show the position of major muscle groups along the limbs.']
 ]
 function selectLayer(n) {
   layer = n
@@ -535,7 +565,7 @@ function selectLayer(n) {
   $('#overlay').title = layers[n][1]
 }
 document.addEventListener('change', e => {
-  if(e.target.id === 'overlay' && tab === 'map') selectLayer(Number(e.target.value))
+  if(e.target.id === 'overlay' && world?.country) selectLayer(Number(e.target.value))
 })
 dialog.addEventListener('input', e => {
   if (e.target.id==='alertFloor') {
@@ -557,7 +587,7 @@ dialog.addEventListener('input', e => {
   if(e.target.id === 'historyScrub') updateReplay(sim, e.target)
 })
 function lines(list) {
-  return list
+  return list.filter(o=>o.kind!=='incident'||o.at<0||!concealed(sim,o.at))
     .map(
       (o) =>
         `<button class="event ${o.kind}" data-act="${o.at >= 0 ? 'area:' + o.at : 'view:life'}"><time>${label(o.time)}</time><span>${safe(o.text)}</span></button>`,
@@ -613,11 +643,12 @@ function localSignals() {
 }
 function draw() {
   const s = sim
-  const r = s.regions[index],
+  const masked=concealed(s,index)
+  const r = masked?{...s.regions[index],key:null,latent:0,load:0}:s.regions[index],
     a = areas[index],
-    list = priorities(s)
+    list = visiblePriorities(s)
   set('#gauges',gauges(s))
-  if(tab==='map')document.querySelectorAll('#draft button').forEach((b,i)=>{
+  if(world?.country)document.querySelectorAll('#draft button').forEach((b,i)=>{
     b.querySelector('small').textContent='−'+costs(s,i)
     b.classList.toggle('short',s.energy<costs(s,i)||s.marrow<recruitment[i]||s.pools[i]<poolCosts[i])
   })
@@ -679,7 +710,7 @@ function draw() {
  ${
    a.organ
      ? `<p>${a.help}</p>`
-     : `<div class="agent">${!known(r) ? observed(r)+' · '+Math.floor(r.evidence*100/60)+'% scanned' : r.key ? observed(r) + (r.latent ? ' · incubation' : ' · '+({v:'virus',b:'bacteria',p:'parasite',f:'fungus'})[germs[r.key][1]]) : r.wound > 0 ? 'Broken skin or lining' : 'No pathogen detected'}</div>
+     : `<div class="agent">${!known(r) ? observed(r)+' · '+Math.floor(r.evidence*100/60)+'% scanned' : r.key ? observed(r) + (r.latent ? ' · incubation' : ' · '+({v:'virus',b:'bacteria',p:'parasite',f:'fungus'})[germs[r.key][1]]) : r.wound > 0 ? 'Broken skin or lining' : 'No confirmed threat'}</div>
  <div class="readings"><div>Load<b>${Math.ceil(r.load)}%</b></div><div>Inflamed<b>${Math.ceil(r.inflammation)}%</b></div><div>Damage<b>${Math.ceil(r.damage)}%</b></div></div>
   ${r.scar?'<div class="scar">Healed here · '+r.injuries+(r.injuries===1?' scar · ':' scars · ')+Math.round(.35*r.scar)+'% slower repair</div>':''}
  <div class="deployed">${onDuty.length ? '<button data-act="track">Follow</button>' : ''}${onDuty.filter((o) => o.arrive > s.time).length} in transit <span>·</span> ${onDuty.filter((o) => o.arrive <= s.time).length} on site</div>`
@@ -690,7 +721,7 @@ function draw() {
     (following ? btn('resumeTrack','eye','#'+following.id) : ''))
   $('#dispatch').hidden = a.organ
   const focus = localPolicy(s,index)
-  $('#scout').hidden=known(r)||localPolicy(s,index)===1
+  $('#scout').hidden=a.organ||localPolicy(s,index)===1
   const assigned = s.directive?.site === index
   set('#signals', icon('pulse')+'Local signals <b>'+(assigned && !focus ? 'Low supply' : strategies[focus][0])+'</b>')
   set('#advanced', prefs.advanced ? '<div class="advancedData">' + cells.map((c,i) =>
@@ -738,7 +769,7 @@ function draw() {
   }
   set(
     '#hint',
-    (r.pollen>0 && !r.key ? 'Pollen is irritating the lining. Clear it with local defenses or choose Regulate in Local signals.' : '') || (!known(r) ? (focus===1?'Surveillance active. Switch back in Local signals to conserve energy.':'Local defenses are investigating. Surveillance diverts energy here.') : pressureHint(r) || courseHint(s,index)) || (a.organ
+    (masked?'Surveillance can improve local coverage.':'') || (r.pollen>0 && !r.key ? 'Pollen is irritating the lining. Clear it with local defenses or choose Regulate in Local signals.' : '') || (!known(r) ? (focus===1?'Surveillance active. Switch back in Local signals to conserve energy.':'Local defenses are investigating. Surveillance diverts energy here.') : pressureHint(r) || courseHint(s,index)) || (a.organ
       ? r.boost > s.time
         ? 'Active throughout the body.'
         : index === 13
@@ -759,6 +790,7 @@ function draw() {
   if ($('#stopFollow')) $('#stopFollow').hidden = !following && lens==='field'
   const cameraName = lens==='resident' ? 'Resident macrophage' : lens==='field' ? '' :
     lens==='binding' ? 'Binding illustration · '+germs[r.key]?.[0] : germs[r.key]?.[0]
+  if($('#caption'))$('#caption').hidden=tab!=='life' && !following && !cameraName && tab!=='vessel'
   set(
     '#caption',
     following ? '#'+following.id+' · '+cells[following.type].name + ' · ' + (tab === 'vessel' ? trip(following,s.time+s.fraction).phase : a.name) :
@@ -769,29 +801,21 @@ function draw() {
         : 'Bloodstream · ' + a.name,
   )
 }
-function inspect(view, target) {
-  const session=sim
-  const move = () => {
-    if (mode !== 'live' || session!==sim) return
-    switchView(view, target && sim.orders.includes(target) ? target : null)
-    if(view==='tissue' && !following && bookmark?.index===index && validLens(sim.regions[index],bookmark.lens,bookmark.key)){
-      lens=bookmark.lens
-      lensKey=bookmark.key
-    }
-    world?.update(elapsed,0,sim,index,tab==='vessel',following,lens)
+function inspect(view,target){
+  switchView(view,target && sim.orders.includes(target)?target:null)
+  if(view==='tissue' && !following && bookmark?.index===index && validLens(sim.regions[index],bookmark.lens,bookmark.key)){
+    lens=bookmark.lens
+    lensKey=bookmark.key
   }
-  if (prefs.motion && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-    document.startViewTransition(move)
-  else move()
 }
 function nextShot() {
   const shot = tour.shot++ % 5
   tour.next = elapsed + (shot===0 ? 6 : 9)
   if (shot===0) {
-    index = priorities(sim)[0] ?? tour.index
+    index = visiblePriorities(sim)[0] ?? tour.index
     if (areas[index].organ) index=4
     switchView('map')
-    world.zoom(0)
+    world.restore({x:0,z:0,d:900,yaw:0})
   } else if (shot===1) {
     world.focus(6)
   } else if (shot===2) {
@@ -823,12 +847,11 @@ function stopTour(restore) {
 function action(act) {
   const [key, arg] = act.split(':'),
     n = Number(arg)
-  if (dive && !['pause','rate'].includes(key)) {
-    world.restore?.(dive.pose)
-    dive=null
-  }
   if (tour && !['pause','rate','endTour','audio'].includes(key)) stopTour(false)
   switch (key) {
+    case 'minimize':
+      $('[data-act=minimize]').setAttribute('aria-expanded',String(!$('#navigator').classList.toggle('collapsed')))
+      break
     case 'tour':
       dialog.close()
       tour = { index, tab, lens, key:lensKey, follow:following, shot:0, paused, speed, pose:world.pose?.() }
@@ -870,7 +893,7 @@ function action(act) {
       battle.press(key,key==='pick'?n:arg)
       break
     case 'respond': {
-      const front=priorities(sim)[0]
+      const front=visiblePriorities(sim)[0]
       action(front===undefined?'view:life':'area:'+front)
       break
     }
@@ -936,10 +959,7 @@ function action(act) {
       if(tab==='tissue' && !following) bookmark={index,lens,key:lensKey}
       dialog.close()
       ui.classList.remove('open', 'wide')
-      if (arg==='tissue' && tab==='map' && !areas[index].organ && prefs.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        dive = {end:performance.now()+380,pose:world.pose()}
-        world.focus(8)
-      } else inspect(arg, arg==='map' || (arg==='tissue' && following?.arrive<=sim.time) ||
+      inspect(arg, (arg==='tissue' && following?.arrive<=sim.time) ||
         (arg==='vessel' && following?.arrive>sim.time) ? following : null)
       break
     case 'help':
@@ -1055,13 +1075,13 @@ function action(act) {
       dialog.close()
       following = null
       if (tab !== 'tissue') switchView('tissue')
+      if(arg==='field')world.fly(index,15)
       lens = arg
       lensKey = sim.regions[index].key
       break
     case 'untrack':
-      bookmark=null
-      lens = 'field'
-      following = null
+      manual()
+      world.fly(index,15)
       break
     case 'signals':
       localSignals()
@@ -1113,7 +1133,7 @@ function action(act) {
         btn('area:12','shield','Inspect marrow')+btn('area:13','map','Inspect lymph nodes'))
       break
     case 'legend':
-      modal(layers[layer][0],'<p>'+layers[layer][1]+'</p><p>Larger rings mean higher scores. Percentages represent relative game values.</p>')
+      modal(layers[layer][0],'<p>'+layers[layer][1]+'</p><p>The minimap points north. The white arrow shows your heading. Green dots are deployed groups. Numbers and distances are game estimates.</p>')
       break
     case 'history':
       modal('Host history',btn('report','book','Life summary')+btn('compare','pulse','Compare decisions')+btn('replay','play','Browse hourly readings')+btn('export','book','Download history (JSON)')+historyHTML(sim))
@@ -1174,7 +1194,9 @@ function action(act) {
       dialog.close()
       ui.classList.remove('wide')
       index = n
-      if (tab === 'life' || (tab === 'tissue' && areas[index].organ)) switchView('map')
+      if(tab==='life')switchView('map')
+      if(tab==='vessel')markView('map')
+      world.fly(index,tab==='tissue' && !areas[index].organ?15:32)
       ui.classList.add('open')
       $('#command').scrollTop = 0
       break
@@ -1182,6 +1204,7 @@ function action(act) {
       selectLayer(n)
       break
     case 'zoom':
+      manual()
       world.zoom(n)
       break
     case 'rate':
@@ -1311,24 +1334,25 @@ for(const name of ['pointerup','pointercancel'])document.addEventListener(name,e
 for(const name of ['keydown','wheel'])document.addEventListener(name,interrupt,true)
 window.addEventListener('blur',()=>{held.clear();interrupt()})
 function present(event,before) {
+  if(event.type==='incident' && event.at>=0 && concealed(sim,event.at))return
   const banner=$('#moment')
   const pose=world?.pose?.()
   if(!shot && allowFocus(event,prefs,{
     view:tab, idle:elapsed-lastInput, zoom:pose?.zoom,
     reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
-    busy:tour||dive||following||held.size||battle?.tracing()||ui.matches('.open,.wide')||
+    busy:tour||following||held.size||battle?.tracing()||ui.matches('.open,.wide')||
       dialog.open||paused||!$('#wait').hidden||layer!==0
   })){
     shot={pose,at:event.at,end:elapsed+3.2}
-    world.focus(3.2)
+    world.focus(3.2,event.at)
   }
   if(!shot && arrivalShot(event,prefs,{
     view:tab,idle:elapsed-lastInput,zoom:pose?.zoom,follow:following,before,
     reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
-    busy:tour||dive||held.size||battle?.tracing()||ui.matches('.open,.wide')||paused||dialog.open
+    busy:tour||held.size||battle?.tracing()||ui.matches('.open,.wide')||paused||dialog.open
   })){
     shot={at:event.at,end:elapsed+1.55,arrival:true}
-    if(tab==='map' && !following){shot.pose=pose;world.focus(2.3)}
+    if(tab==='map' && !following){shot.pose=pose;world.focus(2.3,event.at)}
   }
   if(event.type==='incident' && sim.alert<2 && elapsed<bannerUntil)return
   if(shot && event.type!=='critical' && event.type!=='recovery' && !(event.type==='arrival' && shot.arrival))return
@@ -1400,13 +1424,6 @@ function loop(ms) {
         lastSave = t
         persist()
       }
-    }
-    if (dive && ms>=dive.end) {
-      // Store the original target before disposing this map. The temporary
-      // approach to the tissue must never become the user's return framing.
-      world.restore?.(dive.pose)
-      dive=null
-      inspect('tissue',following?.arrive<=sim.time ? following : null)
     }
     if (tour && delta && elapsed>=tour.next) nextShot()
     if (t - lastPaint > 0.2) {

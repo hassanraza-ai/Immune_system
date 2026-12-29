@@ -1,0 +1,176 @@
+import { areas } from './simulation.js'
+import { places, districts, shapes, paths, branches, orderPoint, closest, distance, fromMini, clamp } from './geography.js'
+import { resourcePin } from './lenses.js'
+import { report, colors, concealed } from './intel.js'
+
+const names=[
+  [[-12,-94],'Bronchial tree'],[[-23,-80],'Air sacs'],[[-12,-79],'Pulmonary vessels'],
+  [[-34,-96],'Shoulder'],[[34,-96],'Shoulder'],[[3,-97],'Lymphatic trunk'],
+  [[0,-122],'Throat'],[[3,-63],'Aorta'],[[3,0],'Pelvic fork'],[[-17,48],'Femoral vessels'],
+  [[17,83],'Knee'],[[0,-9],'Intestinal folds'],[[54,-35],'Forearm'],[[-66,10],'Palm'],
+  [[-18,150],'Ankle'],[[15,119],'Shin'],[[18,-86],'Air sacs'],[[0,-36],'Abdominal vessels']
+]
+const threats={breach:'Breach',infection:'Infection',signal:'?',repair:'Repair'}
+const percent=n=>Math.ceil(n||0)+'%'
+function caption(s,i,layer,intel){
+  const r=s.regions[i],signal=report(s,i),supply=resourcePin(layer,i,s)
+  if(supply)return supply.label+(supply.dashed?' !':'')
+  if(layer===3 && !concealed(s,i))return signal==='signal'?'?':percent(r.load)
+  if(layer===4)return percent(r.inflammation)
+  if(layer===5)return percent(r.damage)
+  if(layer===6){
+    const allies=s.orders.filter(o=>o.to===i)
+    const here=allies.filter(o=>o.arrive<=s.time).length
+    return here+' +'+(allies.length-here)
+  }
+  if(layer===7 && i===12)return percent(s.marrow)
+  if(layer===2 && i<9)return Math.round(intel[i]*100)+'% watch'
+  return threats[signal] || (r.boost>s.time?'Active':'')
+}
+
+export function cartography(stage,nav,api){
+  const controller=new AbortController()
+  const mini=document.querySelector('#mini'),where=document.querySelector('#where')
+  const label=document.querySelector('#miniLabel'),ctx=mini.getContext('2d')
+  const links=document.createElement('canvas')
+  links.id='leaders'
+  stage.append(links)
+  const pin=(act,name)=>{
+    const el=document.createElement(act?'button':'span')
+    el.className=act?'pin':'feature'
+    if(act)el.dataset.act=act
+    el.textContent=name
+    stage.append(el)
+    return el
+  }
+  const pins=areas.map((a,i)=>pin('area:'+i,a.name))
+  const features=names.map(([,n])=>pin('',n))
+  const point=(x,y)=>{
+    const box=mini.getBoundingClientRect()
+    if(!box.width||x<box.x||y<box.y||x>box.right||y>box.bottom)return null
+    return fromMini([(x-box.x)/box.width,(y-box.y)/box.height])
+  }
+  function siteAt(x,y){
+    const q=point(x,y)||nav.worldAt(x,y)
+    const i=closest(q)
+    return distance(q,places[i])<Math.max(10,Math.min(19,nav.N.d*.037))?i:-1
+  }
+  let pointer=null
+  const on=(type,fn)=>mini.addEventListener(type,fn,{signal:controller.signal})
+  function seek(e){
+    const q=point(e.clientX,e.clientY)
+    if(!q)return
+    const i=closest(q)
+    label.textContent=areas[i].name
+    if(e.pointerId!==pointer)return
+    const snap=distance(q,places[i])<10
+    api.seek(snap?places[i]:q,i)
+  }
+  on('pointerdown',e=>{
+    pointer=e.pointerId
+    mini.setPointerCapture(pointer)
+    seek(e)
+  })
+  on('pointermove',seek)
+  on('lostpointercapture',()=>{pointer=null})
+  on('pointerleave',()=>label.textContent='Body • N ↑')
+  function inset(s,intel){
+    if(!mini.clientWidth)return
+    ctx.setTransform(2,0,0,2,178,376)
+    ctx.clearRect(-89,-188,178,370)
+    const path=(points,color,w,fill)=>{
+      ctx.beginPath()
+      for(const [x,z] of points)ctx.lineTo(x,z)
+      ctx.strokeStyle=color
+      ctx.lineWidth=w
+      if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+      ctx.stroke()
+    }
+    const dot=([x,z],r,c)=>{
+      ctx.beginPath()
+      ctx.arc(x,z,r,0,Math.PI*2)
+      ctx.fillStyle=c
+      ctx.fill()
+    }
+    ctx.lineCap='round'
+    for(const outer of [true,false])for(const [x,z,u,v,r] of shapes)
+      path([[x,z],[u,v]],outer?'#65aaa9':'#174151',r*2+(outer?3:0))
+    for(const p of [...paths,...branches])path(p.points,'#be647a',1.8)
+    for(const [i,q] of places.entries()){
+      const state=report(s,i)
+      dot(q,6,'#082532')
+      dot(q,4.3,i>=9?'#68ffcb':intel[i]<.6?'#78a6b4':'#ddfffc')
+      if(state){
+        dot(q,9,colors[state]+'72')
+        dot(q,6.8,colors[state])
+        ctx.fillStyle='#100a19'
+        ctx.font='bold 13px sans-serif'
+        ctx.fillText(state==='signal'?'?':state==='repair'?'+':'!',q[0]-3.8,q[1]+4.4)
+      }
+    }
+    for(const o of s.orders)dot(orderPoint(o,s.time+s.fraction),4.1,'#afff56')
+    const footprint=[[0,0],[innerWidth,0],[innerWidth,innerHeight],[0,innerHeight]].map(([x,y])=>nav.worldAt(x,y,false))
+    path(footprint,'#96fff4',2,'#8affff29')
+    ctx.save()
+    ctx.translate(...nav.view())
+    ctx.rotate(-nav.N.yaw)
+    dot([0,0],9,'#081d2c')
+    path([[0,-12],[7,7],[0,4],[-7,7]],'#092935',1.5,'#ffffff')
+    ctx.restore()
+  }
+  function update(s,site,index,layer,intel,tracking){
+    inset(s,intel)
+    const w=innerWidth,h=innerHeight,d=nav.N.d,portrait=w<700
+    const far=d>245
+    const whereText=d>410?'Whole body':distance(nav.view(),places[site])>14?'Near '+areas[site].name:districts[site]
+    const title=whereText+'  ·  '+Math.max(1,Math.round(545/d))+'×'
+    if(where.textContent!==title)where.textContent=title
+    if(links.width!==w||links.height!==h){links.width=w;links.height=h}
+    const c=links.getContext('2d')
+    c.clearRect(0,0,w,h)
+    const low=portrait?145:68,high=h-(portrait?126:72)
+    const occupied=[]
+    const order=places.map((q,i)=>i).sort((a,b)=>nav.project(places[a])[1]-nav.project(places[b])[1])
+    const prev=[low-26,low-26]
+    for(const i of order){
+      const el=pins[i],[x,y]=nav.project(places[i])
+      const show=x>5 && x<w-5 && y>low-36 && y<high+50 && (d>9 || !tracking && d>6)
+      el.hidden=!show
+      if(!show)continue
+      const state=report(s,i),text=caption(s,i,layer,intel)
+      const title=areas[i].name+(text?' · '+text:'')
+      if(el.textContent!==title)el.textContent=title
+      el.classList.toggle('focus',index===i)
+      const tone=colors[state] || (index===i?'#8dffdf':i>8?'#85e6f3':'#d4ebef')
+      el.style.setProperty('--tone',tone)
+      const side=Number(areas[i].side===1)
+      let u=x,v=y-clamp(1300/d,34,95)
+      if(far){
+        u=w/2+(side?1:-1)*Math.min(w*.31,portrait?125:206)
+        v=Math.max(prev[side]+(h<570?20:30),y)
+        const left=order.slice(order.indexOf(i)+1).filter(j=>areas[j].side===areas[i].side).length
+        v=Math.min(v,high-left*(h<570?20:30))
+        prev[side]=v
+      }else{
+        u=clamp(u,63,w-63)
+        v=clamp(v,low+21,high)
+        if(occupied.some(([a,b])=>Math.abs(u-a)<111 && Math.abs(v-b)<30))v+=34
+      }
+      occupied.push([u,v])
+      el.style.left=u+'px';el.style.top=v+'px'
+      c.strokeStyle=tone+'ab';c.fillStyle=tone;c.lineWidth=1.25
+      c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+      c.beginPath();c.arc(x,y,state?5:3,0,Math.PI*2);c.fill()
+    }
+    for(const [i,[q]] of names.entries()){
+      const el=features[i],[x,y]=nav.project(q)
+      el.hidden=d<14 || d>144 || x<68 || x>w-68 || y<low+24 || y>high-18 ||
+        occupied.some(([a,b])=>Math.abs(x-a)<120 && Math.abs(y-b)<35)
+      if(!el.hidden){
+        occupied.push([x,y])
+        el.style.left=x+'px';el.style.top=y+'px'
+      }
+    }
+  }
+  return {update,siteAt,dispose:()=>controller.abort()}
+}
