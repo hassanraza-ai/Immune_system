@@ -1,0 +1,69 @@
+// Small, local-only QA fixtures. The test server runs on the GitHub runner.
+// Each browser context gets a fresh profile. No production account or save is used.
+const assert=require('node:assert/strict')
+module.exports=async function visuals(browser) {
+  const page=await browser.newPage({viewport:{width:1180,height:774},reducedMotion:'no-preference'})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',message=>{
+    if(message.type()==='error' && /SHADER|WebGLProgram/.test(message.text())) errors.push(message.text())
+  })
+  const click=a=>page.locator('button[data-act="'+a+'"]').first().click()
+  async function frame(name) {
+    await page.waitForTimeout(420)
+    const data=await page.screenshot({type:'jpeg',quality:72})
+    const small=await page.evaluate(async bytes=>{
+      const pic=new Image()
+      pic.src='data:image/jpeg;base64,'+bytes
+      await pic.decode()
+      const canvas=document.createElement('canvas')
+      canvas.width=Math.min(innerWidth,760)
+      canvas.height=Math.round(canvas.width*innerHeight/innerWidth)
+      const ctx=canvas.getContext('2d')
+      ctx.drawImage(pic,0,0,canvas.width,canvas.height)
+      return canvas.toDataURL('image/jpeg',.56).split(',')[1]
+    },data.toString('base64'))
+    assert.ok(small.length>2500,'Unexpected blank frame')
+    console.log('FRAME_'+name+' '+small)
+  }
+  await page.goto('http://127.0.0.1:8188/')
+  const rig=await page.evaluate(async()=>{
+    const {create,expose}=await import('./simulation.js')
+    const s=create(888,false)
+    s.routine='meet'
+    s.next=1400
+    s.time=800
+    expose(s,4,'flu','Respiratory particles reach the lungs.')
+    Object.assign(s.regions[4],{load:48,inflammation:48,latent:0,prime:0})
+    localStorage.setItem('immune-continuous-v3',JSON.stringify(s))
+    const b=await (await fetch('./assets/sami.glb')).arrayBuffer()
+    const length=new DataView(b).getUint32(12,true)
+    const asset=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,length)))
+    return [asset.nodes.map(n=>n.name),asset.meshes.map(m=>[m.name,m.extras?.targetNames]),asset.materials.map(m=>m.name)]
+  })
+  console.log('RIG',JSON.stringify(rig))
+  await click('start')
+  await click('pause')
+  const wait=()=>page.waitForFunction(()=>document.querySelector('#wait')?.hidden)
+  await wait()
+  await click('area:4')
+  await frame('body')
+  await click('view:tissue')
+  await page.waitForSelector('#shell[data-view=tissue]')
+  await frame('tissue')
+  await click('lenses')
+  await click('lens:binding')
+  await page.waitForSelector('#caption:has-text("Binding")')
+  await click('view:life')
+  await page.waitForSelector('#shell[data-view=life]')
+  await wait()
+  await click('expand')
+  await frame('life')
+  await click('view:map')
+  await page.waitForSelector('#shell[data-view=map]')
+  await wait()
+  await page.setViewportSize({width:390,height:844})
+  await frame('phone')
+  assert.deepEqual(errors,[])
+  await page.close()
+}

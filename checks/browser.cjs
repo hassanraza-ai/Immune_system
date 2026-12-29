@@ -168,6 +168,7 @@ async function run() {
     args: ['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']
   })
   try {
+    await require('./visual.cjs')(browser)
     await check(browser, false)
     await check(browser, true)
   } finally { await browser.close() }

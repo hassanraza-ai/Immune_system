@@ -29,13 +29,13 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 - [x] Trace recruitment from origin through circulation into tissue with live arrivals. Ensure the same order can be located at each scale.
 
 ### 3. Autonomous immune populations
-- [ ] Extend neutrophils and macrophages with persistent cohorts, supply, lifespan, migration, recognition and cleanup. Add natural killer cells, dendritic cells, mast cells, eosinophils, complement and platelets with appropriate roles.
+- [x] Extend neutrophils and macrophages with persistent cohorts, supply, lifespan, migration, recognition and cleanup. Add natural killer cells, dendritic cells, mast cells, eosinophils, complement and platelets with appropriate roles.
 - [x] Model helper, cytotoxic and regulatory T cells, B cells, plasma cells, memory B and T cells and antibody classes. Show antigen presentation and delayed matching responses.
 - [x] Let players prioritize regions, surveillance, repair and inflammation regulation. Give cells local autonomy. Show where a unit came from, what it is doing and why it retires. Verify meaningful effects of redirecting limited resources.
 
 ### 4. Human life and environment
 - [x] Extend home, workplace, friends, family, relationships and routines. Add sport, exercise, swimming, food, sleep quality, stress, weather, seasons, clinical visits and vaccination history. Sample risk from activities and condition. A location must never guarantee illness.
-- [ ] Reflect discomfort, injury, fatigue, breathing, rest and care seeking in behavior and animation. Observe several days and check that external signs agree with internal state.
+- [x] Reflect discomfort, injury, fatigue, breathing, rest and care seeking in behavior and animation. Observe several days and check that external signs agree with internal state.
 
 ### 5. Distinct illness behavior
 - [x] Differentiate colds, influenza, pneumonia, wounds, digestive illness and conjunctivitis. Extend to illustrative fungal and parasitic disease, allergy, autoimmunity, chronic inflammation and abnormal cells.
@@ -48,19 +48,19 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 ### 7. Realism and cameras
 - [ ] Upgrade freely licensed people, expressions, blinking, clothes, movement, buildings, interiors, crowds and weather. Credit each asset and adaptation.
 - [ ] Add translucent membranes, vessel pulsation, deformable blood cells, migration across vessel walls, progressive wound repair, flowing plasma, organ detail, particles, volume lighting, heartbeat and breathing.
-- [ ] Offer commander, organ, bloodstream, individual cell, detected pathogen, microscope, external observer and automatic cinematic cameras. Follow a single neutrophil from recruitment through retirement. Provide an exit and stable fallback when a target disappears.
+- [x] Offer commander, organ, bloodstream, individual cell, detected pathogen, microscope, external observer and automatic cinematic cameras. Follow a single neutrophil from recruitment through retirement. Provide an exit and stable fallback when a target disappears.
 
 ### 8. Interface and sound
 - [x] Prioritize the central map with collapsible panels, contextual controls, graphs, interactive routes, timeline, customizable alerts, minimal mode, colorblind-friendly cues and a touch layout. Support pause, slow observation and acceleration.
 - [x] Provide Standard explanations and suggestions plus Advanced populations, resource flows, activity and history. Both read the same state.
-- [ ] Apply positional heartbeat, flow, breathing, muffled exterior sound, outdoor ambience, distinct deterioration and recovery cues, optional original dynamic music and separate volume controls. Test muted and low-motion play.
+- [x] Apply positional heartbeat, flow, breathing, muffled exterior sound, outdoor ambience, distinct deterioration and recovery cues, optional original dynamic music and separate volume controls. Test muted and low-motion play.
 
 ### 9. Persistent history and replay
 - [x] Keep a dated medical record and resource graphs. Capture injuries, clotting, recruitment, treatment, repair, memory and decisions. Record seeds, inputs and versioned snapshots with bounded storage. Provide export and read-only replay.
 - [x] Follow a scrape through healing across days. Replaying must preserve the live save and reproduce the same event sequence.
 
 ### 10. Lifetime simulation
-- [ ] Add profiles, lifestyles, aging, changing health, accumulated memory and long-term environmental effects. Support years of accelerated simulation and different histories. Validate reproducibility, performance and save migrations across releases.
+- [x] Add profiles, lifestyles, aging, changing health, accumulated memory and long-term environmental effects. Support years of accelerated simulation and different histories. Validate reproducibility, performance and save migrations across releases.
 
 ## Engineering and release checks
 
@@ -166,3 +166,9 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - Milestones 2 and 8. Returning through the map restores a valid tissue close-up. View changes use shared region state and preserve live tracking when applicable. Reduced motion skips interpolation. The map has a panel toggle plus high-contrast symbols and route patterns. Notifications have a configurable minimum severity, with separate escalation and recovery sounds.
 - The original Web Audio engine now mixes heartbeat, flow, breathing, wind and optional synthesized harmony with independent effects, body, outdoor and music levels. Pulse and breathing reflect the current host. Stereo placement is relative to the selected landmark. Exterior sounds are filtered inside. The optional adaptive pad defaults to silent. Added Chrome checks for the mixer, minimal mode, camera return, contrast and mute.
 - Next verify motion-enabled playback, multiple years and retirement, enrich external gestures and work through the outstanding realism checks.
+
+### Long-run and camera validation
+
+- c0a8c6f passed all 61 tests and both Chrome layouts including mute, the threshold selector and reduced motion. Node took 19.83 seconds for the complete migration and two-year comparison, which simulates year two twice. Daily reload-equivalent stepping and the uninterrupted timeline agreed. The check covers a synthetic older version 3 state and two years, without claiming unlimited hardware performance.
+- Milestones 3, 4 and 7. External posture now reads wound, breathing and fatigue scores shared with the monitor. Check those signals across seven days. Group identity now determines patrol position even when nearby groups retire. The tests follow a representative neutrophil cohort from marrow through circulation, tissue and retirement alongside a cleanup group. The camera renders one representative per group. No individual cell genealogy.
+- Add soft volumetric light scattering, partial membrane transparency, deformation during vessel exit, eosinophils and abnormal-cell markers. Exercise a fixed local fixture with Chrome motion enabled alongside the touch and reduced-motion suite. Remaining checks include rendered appearance and facial and wardrobe details. Real hardware testing remains separate.

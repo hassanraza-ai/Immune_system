@@ -35,5 +35,7 @@ export function orderWork(o, r, time) {
   if (o.target && o.target !== r.key) return 'Target cleared'
   if (o.type === 1 && (r.damage > .5 || r.wound > .5)) return 'Clearing debris'
   if (!r.key) return 'Patrolling'
+  if (o.type===0 && (r.key==='fungus' || ['staph','coli','pneumo','strep'].includes(r.key)))
+    return r.key==='fungus'?'Containing fungi':'Engulfing bacteria'
   return ['Patrolling', 'Engulfing debris', 'Binding particles', 'Removing infected cells'][o.type]
 }

@@ -21,8 +21,22 @@ export function careStep(s, note) {
   }
 }
 
+export function posture(s) {
+  const grade=n=>Math.max(0,Math.min(1,n))
+  return {
+    breath:grade((75-s.oxygen)/30),
+    cold:grade(s.temp-37.7),
+    tired:grade((34-s.recovery)/30),
+    limp:grade(Math.max(s.regions[7].wound,s.regions[8].wound)/40),
+    protect:grade(Math.max(s.regions[0].wound,s.regions[6].wound)/36),
+  }
+}
+
 export function symptoms(s) {
   const signs = []
+  const {limp,protect}=posture(s)
+  if(limp>.28)signs.push('Sore leg')
+  if(protect>.28)signs.push('Sore arm')
   if (s.inCare) signs.push('Under urgent care')
   if (s.oxygen < 65) signs.push('Breathless')
   if (s.temp >= 38) signs.push('Fever')

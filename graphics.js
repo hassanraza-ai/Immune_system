@@ -347,6 +347,8 @@ export function membrane(c, style = 0) {
     'mem' + color.getHex() + ':' + style,
     () =>
       new T.ShaderMaterial({
+        transparent:style===2,
+        depthWrite:style!==2,
         uniforms: {
           pigment: { value: color },
           grain: { value: shared('grain', grain) },
@@ -389,7 +391,7 @@ export function membrane(c, style = 0) {
     color+=vec3(1.,.16,.083)*edge*(.38+.6*bounce)+gloss*vec3(.34,.17,.15);
    }
    color=mix(color,vec3(.007,.009,.025),smoothstep(27.,46.,length(v))*.68);
-   gl_FragColor=vec4(max(color,vec3(0.)),1.);
+   gl_FragColor=vec4(max(color,vec3(0.)),style>1.5 ? .62+.34*edge : 1.);
    #include <colorspace_fragment>
   }`,
       }),

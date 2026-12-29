@@ -1,3 +1,4 @@
+import { posture } from './care.js'
 import { venues, extraWalker } from './venues.js'
 import { stride as paceOf } from './lifestyle.js'
 import { weather } from './climate.js'
@@ -303,7 +304,8 @@ export function observe(el, report) {
         } else actions[anim].reset().play()
         pose = anim
       }
-      mixer.update(dt * (asleep ? 0.17 : s.routine === 'work' ? 0.66 : s.routine === 'train' ? 1.4 : 1))
+      const signs=posture(s)
+      mixer.update(dt * (1-.23*signs.tired-.14*signs.limp) * (asleep ? 0.17 : s.routine === 'work' ? 0.66 : s.routine === 'train' ? 1.4 : 1))
       for(const {o,name,i} of faceControls) {
         const blink=Math.max(0,1-Math.abs((t%4.7)-.12)*10)
         o.morphTargetInfluences[i]=/blink/i.test(name)?(asleep?1:blink):/smile/i.test(name)?(talking && s.alert<2?.52:0):Math.min(.8,s.alert*.18)
@@ -313,10 +315,11 @@ export function observe(el, report) {
         sound('step')
       }
       if (!asleep) {
-        const distress = Math.max(0, Math.min(1, (75 - s.oxygen) / 30))
-        const chills = Math.max(0, Math.min(1, s.temp - 37.7))
-        actor.rotation.x = distress * .105 + Math.sin(t * (2 + distress * 3)) * (.004 + distress * .024)
-        actor.rotation.z = chills * .012 * Math.sin(t * 19)
+        const {breath:distress,cold:chills,limp,tired,protect}=signs
+        actor.rotation.x = tired*.089 + distress * .105 + Math.sin(t * (2 + distress * 3)) * (.004 + distress * .024)
+        actor.rotation.z = chills*.012*Math.sin(t*19) + (walking ? limp*.059*Math.max(0,Math.cos(t*6.4)):0)
+        if(protect && !gesture && !swimming && !rest && !eating)
+          reach(actor,'R',[.11,1.01,.2],protect*.8)
         const f = (s.gestureEnd - s.time - s.fraction) / 9
         const w = Math.min(1, Math.max(0, Math.min(f, 1 - f)) * 6)
         if (gesture === 'scratch') reach(actor, 'L', [-0.186, 1.04 + 0.042 * Math.sin(t * 14), 0.19], w)

@@ -204,6 +204,24 @@ function environment(scene, index) {
     ]),
   )
   debris.frustumCulled = false
+  // Smooth scattering lobes. Integrate a Gaussian density along the
+  // camera ray through each sphere instead of drawing a flat glow sprite.
+  for (const [x,y,z,r,color] of [[-3,2,-3.7,4.4,0x5389be],[2,.8,3.5,3.4,0xbc4049]]) {
+    const scatter = new T.ShaderMaterial({
+      uniforms:{hue:{value:new T.Color(color)}},
+      transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.BackSide,
+      vertexShader:`varying vec3 local;varying vec3 eye;
+        void main(){local=position;eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader:`varying vec3 local;varying vec3 eye;uniform vec3 hue;
+        void main(){vec3 d=normalize(local-eye);float nearPoint=max(0.,-dot(eye,d));
+        vec3 p=eye+d*nearPoint;float density=exp(-3.*dot(p,p));
+        float span=max(0.,length(local-eye)-nearPoint);
+        gl_FragColor=vec4(hue,.16*density*min(1.,span));}`,
+    })
+    const haze=ball(tissue,scatter,x,y,z,r,r,r,16)
+    haze.renderOrder=3
+  }
   const dust = particles(scene)
   return (t, inside, region, lensX) => {
     tissue.visible = vessel.visible = !inside
@@ -236,6 +254,8 @@ function environment(scene, index) {
 const sentinels = {
   pollen: [0xffbf45, .52, 12],
   mast: [0xe290ff, .95, 19],
+  eosinophil: [0xff946f, .92, 24],
+  atypical: [0x9de47b, .92, 8],
   nk: [0x95d8fa, .91, 7],
   dendritic: [0xffd4b4, .7, 8],
   platelet: [0xffbd9f, .78, 0],
@@ -246,6 +266,7 @@ function specimen(key) {
   const group = new T.Group()
   const shell = membrane(color, 2)
   mesh(group, roughSphere(n + 1, 16), shell).scale.set(r, key === 'platelet' ? .26 : r, r)
+  if(key==='eosinophil') for(const side of [-1,1]) ball(group,0x904292,.32*side,.42,.48,.34)
   for (let j=0;j<n;j++) {
     const y=1-2*(j+.5)/n, a=2.39996*j, radial=Math.sqrt(1-y*y)
     const x=radial*Math.cos(a), z=radial*Math.sin(a)
@@ -386,6 +407,10 @@ export function microscope(el, prefs = {}) {
       )
       if (region.key && region.prime>0 && region.presentation<25)
         actor('sentinel','dendritic',.55,2.45,.84,-2+region.presentation*.16,t*.32)
+      if (region.eosinophils>4)
+        actor('eos','eosinophil',.61,1.42*Math.sin(t*.38),.66,-1.45+Math.cos(t*.36),t*.39)
+      if (region.atypical>0)
+        actor('atypical','atypical',.72,0,.34,-2.35,t*.14)
       if (region.nk>4)
         actor('nk','nk',.57,1.34*Math.sin(t*.55),.83,-2.35+Math.cos(t*.55),t*.62)
       if (region.mast>2)
@@ -429,8 +454,8 @@ export function microscope(el, prefs = {}) {
         actor(order, key, 0.38, x, 0.65, channel(x) + 0.38 * Math.sin(t + n), t)
       } else {
         const f = clamp((sim.time + sim.fraction - arrive) / Math.min(2, (until - arrive) * 0.22), 0, 1)
-        const a = n * 2.4 + t * 0.24,
-          r = 1.65 + 0.88 * Math.sin(n + t * 0.37)
+        const a = order.id * 2.4 + t * 0.24,
+          r = 1.65 + 0.88 * Math.sin(order.id + t * 0.37)
         actor(
           order,
           key,
@@ -438,8 +463,12 @@ export function microscope(el, prefs = {}) {
           r * Math.cos(a),
           .68 + .12 * Math.cos(a*3) + Math.sin(f*PI)*.79,
           3.5 + f * (r * Math.sin(a) - 4.8),
-          t + n,
+          t + order.id,
         )
+        const cell=actors.get(order)
+        const squeeze=Math.sin(f*PI)
+        cell.scale.x*=1-.35*squeeze
+        cell.scale.z*=1+.46*squeeze
       }
       n++
     }
