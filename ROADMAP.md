@@ -302,3 +302,7 @@ Added inspectable tissue sections for all nine combat regions, tied to the exist
 ### Refine branching airways, layer transitions and section labels
 
 The lungs now have tapered bronchi, breathing air sacs and a fine capillary pattern controlled by the blood vessel layer. Terrain landmarks fade with the layers. Section labels adapt to phone framing. The guide covers the controls, model credits and compressed scale. Run [52527726241](https://github.com/hassanraza-ai/Immune_system/actions/runs/52527726241) passed 99 tests plus desktop, touch and missing-asset checks on the preceding revision. Added a further test of two-sided airway geometry and capillary fading. Publish only after the complete run passes on this revision.
+
+### Plan The Living Battlefield in ten modules
+
+[The Living Battlefield](plan/living-battlefield/README.md) extends the layered map from direct cell orders through persistent injury history and release checks. Preserve existing saves, independent daily life and the continuous camera.
