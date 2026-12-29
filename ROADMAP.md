@@ -336,3 +336,11 @@ Event messages and order confirmations share one non-interactive corner slot. Co
 ### Build rolling watches, command charges and replayable field powers
 
 The mission director selects eight objective types from visible conditions, rotates quiet watches, measures continuous holds, grants bounded charges and records the latest twelve results. Reserve pledges, accelerated arrivals and relief are replayable under rules 14. A shared pocket trajectory supports tactical forecasts. Seven focused tests passed including the unchanged-host comparison, as did fourteen existing command, planning and replay checks. The director remains dormant until the play interface starts it in the next module.
+
+### Launch The Endless Watch with field missions and reactive tissue
+
+Version 7 implements the [five-part plan](plan/endless-watch.md). A ninth objective asks players to shield tissue when pressure persists. The gold control, minimap diamond, paused briefing and compact mode share one continuous map. Dotted paths forecast mobile pockets. Injury, inflammation, contact, shadows and relief have local visual effects. Existing hosts join on entry and use rules 14 for new replays.
+
+Nine mission tests passed. A Chromium phone playthrough completed a patrol with Rapid response and a reserve pledge, earned 45 XP, then resumed with the same win. Desktop and emulated touch checks covered a contested lung, target navigation and Relief. Added automated browser coverage for the briefing and compact mode.
+
+In a controlled 120-minute comparison using seed 5127, a resting host began with a 30-point forearm opening and 42 load. Natural defenses ended with 47.6 load and 100 energy. Immediate barrier use closed the opening by minute 40 and ended with 42.0 load and 93.5 energy. An accelerated macrophage patrol ended with 36.0 load and 83.2 energy. These game outcomes illustrate the choice between closure, clearance and reserve. Publish the tested revision after the full browser suite passes.

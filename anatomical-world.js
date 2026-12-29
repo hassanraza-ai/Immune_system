@@ -1,7 +1,8 @@
 import { T,mesh,dispose } from './graphics.js'
 import { landmarks } from './anatomy.js'
 import { toWorld,emphasis } from './depth.js'
-import { clamp,floorY,closest } from './geography.js'
+import { concealed } from './intel.js'
+import { places,clamp,floorY,closest } from './geography.js'
 import { surfaceIndex } from './surface-index.js'
 import { tissueLight } from './tissue-light.js'
 
@@ -156,11 +157,11 @@ export function localWindow(g){
     visible.needsUpdate=true
   }
 }
-function glaze(name){
+function glaze(name,signals){
   const [id,color]=parts[name]
   return new T.ShaderMaterial({
     transparent:true,depthWrite:false,
-    uniforms:{micro:{value:0},clock:{value:0},watch:{value:1},tint:{value:new T.Color(color)},alpha:{value:1},cut:{value:0},span:{value:1},origin:{value:new T.Vector2()},pulse:{value:0}},
+    uniforms:{signals:{value:signals},micro:{value:0},clock:{value:0},watch:{value:1},tint:{value:new T.Color(color)},alpha:{value:1},cut:{value:0},span:{value:1},origin:{value:new T.Vector2()},pulse:{value:0}},
     defines:{TISSUE:id===3&&name!=='airway'?1:0,HEART:name==='heart'?1:0,BRONCHUS:name==='airway'?1:0,GUT:name==='gut'?1:0,BRAIN:name==='brain'?1:0,SHELL:id===0?1:0,OUTER:id<2?1:0,THREAD:id>=4?1:0,MUSCLE:id===1?1:0,LUNG:name==='lung'?1:0},
     vertexShader:`
       varying vec3 n,p,eye;varying float line;
@@ -233,6 +234,7 @@ function glaze(name){
 }
 export function anatomyWorld(scene){
   const root=new T.Group(),objects=[]
+  const signals=places.slice(0,9).map(([x,z])=>new T.Vector4(x,z,0,0))
   scene.add(root)
   let dead=false
   const state={status:'loading',outline:null,index:null,dispose(){dead=true}}
@@ -246,7 +248,7 @@ export function anatomyWorld(scene){
       h[k]=floorY(p.getX(k),p.getZ(k))+base+p.getY(k)*(id===3?.068:.041)
     }
     g.setAttribute('localHeight',new T.BufferAttribute(h,1))
-    const o=mesh(root,g,glaze(name))
+    const o=mesh(root,g,glaze(name,signals))
     o.renderOrder=parts[name][2]
     // Hide posterior vessels behind a solid organ. Keep the bronchial tree
     // visible as a cutaway within the lung envelopes.
@@ -274,7 +276,13 @@ export function anatomyWorld(scene){
     console.warn('Using the local terrain fallback',e)
     dispose(root)
   })
-  state.update=(p,d,scale,t,layer,depth,coverage)=>{
+  state.update=(p,d,scale,t,layer,depth,coverage,sim)=>{
+    for(let i=0;i<signals.length;i++){
+      const r=sim?.regions[i],v=signals[i]
+      if(!r||concealed(sim,i)){v.z=0;v.w=0;continue}
+      v.z=clamp((r.inflammation+.35*r.wound)/65,0,1)
+      v.w=clamp((r.damage+.44*r.wound)/25,0,1)
+    }
     const amount=emphasis(depth,layer)
     const close=d/Math.sqrt(scale)
     const k=state.status==='ready'?clamp((close-49)/53,0,1):0

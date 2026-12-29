@@ -1,3 +1,5 @@
+import { briefing,watchChip } from './watch-panel.js'
+import { startWatch,abilities } from './watch.js'
 import { pressureHint } from './pressure.js'
 import { runClock, quiet } from './pace.js'
 import { recruit } from './recruit.js'
@@ -204,7 +206,7 @@ function home() {
  ${btn('life', 'eye', 'Observe Sami')}${btn('guide', 'book', 'Field guide')}
  </nav></section>
  <button class="specimen" data-act="neutro"><i class="target"></i><div class="leader"></div><div class="tag"><b>Neutrophil</b><span>White blood cell</span></div>${icon('right')}</button>
- <footer><div class="status"><i></i> ${lifestyles[prefs.profile].name}</div><privacy-settings></privacy-settings><span>V6.0<span class="edition"> · The Living Battlefield</span></span></footer>`
+ <footer><div class="status"><i></i> ${lifestyles[prefs.profile].name}</div><privacy-settings></privacy-settings><span>V7.0<span class="edition"> · The Endless Watch</span></span></footer>`
 }
 function modal(title, content, back = null) {
   modalBack = back
@@ -392,10 +394,14 @@ function showGuide() {
  ${btn('science', 'book', 'Behind the biology')}${btn('guide', 'zoom', 'Browse the field guide')}<p><a href="https://github.com/hassanraza-ai/Immune_system/blob/main/THIRD_PARTY.md" target="_blank" rel="noopener">Model credits and licenses ↗</a></p>`,
   )
 }
+let lastWatch=0,showResultUntil=0
 function live(view = 'map', fresh = false) {
   if (!reset('live')) return
   sim = (!fresh && load()) || create(undefined, true, prefs.profile)
   recordHistory(sim)
+  startWatch(sim)
+  lastWatch=sim.watch.recent[0]?.id||0
+  showResultUntil=0
   startRecording(sim)
   index = 4
   speed = 1
@@ -415,6 +421,7 @@ function live(view = 'map', fresh = false) {
  <button id="humanStory" data-act="diary"></button>
  <section id="fieldHud" aria-label="Command">
   <button id="gauges" data-act="summary" aria-label="Body status and history"></button>
+  <button id="mission" data-act="watch" title="Open mission briefing"></button>
   <button id="situation" data-act="respond"></button>
   <button id="posture" data-act="policies"></button>
   <button id="troops" data-act="forces"></button>
@@ -659,6 +666,14 @@ function draw() {
     a = areas[index],
     list = visiblePriorities(s)
   set('#gauges',gauges(s))
+  $('#mission').classList.toggle('folded',!!prefs.watchFold)
+  const result=s.watch.recent[0]
+  if(result&&result.id!==lastWatch){
+    lastWatch=result.id
+    showResultUntil=performance.now()+3400
+    if(result.outcome==='won'&&!lapse)sound('heal')
+  }
+  set('#mission',watchChip(s,prefs.watchFold,performance.now()<showResultUntil))
   if(world?.country)document.querySelectorAll('#draft button').forEach((b,i)=>{
     b.querySelector('small').textContent='−'+costs(s,i)
     b.classList.toggle('short',s.energy<costs(s,i)||s.marrow<recruitment[i]||s.pools[i]<poolCosts[i])
@@ -902,7 +917,7 @@ function action(act) {
       break
     case 'fieldGuide':
       modal('Field orders',`<p>Tap an arrived defender to open its wheel. Tap more cells to add them, use Select to draw a box, or press All. Drag a defender to move the group.</p>
-      <h3>Cover the field</h3><p>Tap a coral pocket to intercept it. Mint shows contact. Sweep splits groups among pockets. Pursue concentrates on the leading pocket. Flank needs two allies on opposite sides. Shield protects tissue.</p>
+      <h3>Cover the field</h3><p>With defenders selected, gold dots show where moving pockets are heading in the next 30 minutes. Tap a coral pocket to intercept it. Mint shows contact. Sweep splits groups among pockets. Pursue concentrates on the leading pocket. Flank needs two allies on opposite sides. Shield protects tissue.</p>
       <h3>Shape a route</h3><p>Draw a Loop for a repeating patrol. With two or more groups, drag Rank across a lane to post a line. More opens the full list, including withdrawal. Follow on the single-cell wheel rides with that group.</p>
       <h3>Choose the cost</h3><p>Field maneuvers use 2 energy per group. Surge costs 5 energy and 3 recovery each. It increases force for 18 minutes, adds fatigue and can injure tissue. It recharges in 75 minutes. Mend spends recovery at the breach and stops attacks. Macrophages repair fastest and weaken biofilm.</p>
       <p>Deploy sends reinforcements at the displayed energy price. Tap a dim option to see what it needs. Details opens local signals. Rally draws natural patrols for 9 energy and 5 recovery.</p>`+btn('slow','play','Play at ¼×'))
@@ -1048,6 +1063,33 @@ function action(act) {
       lapse = { start:sim.time, end:key==='birthday'?(Math.floor(sim.time/525600)+1)*525600:sim.time+n*1440, saved:sim.time,auto:key==='birthday' }
       modal('Time lapse','<p id="passage">Starting…</p><progress id="passed" max="'+(lapse.end-sim.time)+'" value="0"></progress>'+btn('close','pause','Stop here'))
       break
+    case 'watch':
+      modal('The Endless Watch',briefing(sim,index,prefs.watchFold))
+      dialog.scrollTop=0
+      break
+    case 'watchFold':
+      prefs.watchFold=!prefs.watchFold
+      save()
+      dialog.close()
+      break
+    case 'watchGo':
+      action('revisit:'+sim.watch.current.site)
+      selectLayer(0)
+      break
+    case 'rush':
+    case 'relief':
+    case 'pledge':
+    case 'watchSend':
+    case 'watchSignal': {
+      const site=key==='rush'||key==='relief'?n:sim.watch.current.site
+      const kind=key==='watchSend'?'send':key==='watchSignal'?'directive':'ability'
+      const error=command(sim,kind,site,kind==='ability'?key:n)
+      const text=kind==='send'?(n===4?areas[site].tool+' active':cells[n].name+' arriving in '+(sim.orders.at(-1)?.arrive-sim.time)+'m'):
+        kind==='directive'?strategies[n][0]+' active':abilities[key]+' active'
+      if(!error){persist();sound(key==='relief'?'heal':'deploy')}
+      modal('The Endless Watch',briefing(sim,index,prefs.watchFold,error||areas[site].name+' · '+text))
+      break
+    }
     case 'revisit':
       if(!Number.isInteger(n)||n<0||n>8)return
       dialog.close()

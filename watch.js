@@ -9,6 +9,7 @@ export const missions={
   patrol:['Stand watch','Deploy a macrophage here. Keep a player group on site for the full watch.'],
   identify:['Trace the signal','Set Surveillance or send a scout. Identification and priming have separate clocks.'],
   breach:['Seal the breach','Use the local barrier or send a macrophage and order Mend.'],
+  shield:['Protect the tissue','Select an arrived group, tap More and choose Shield. Protect healthy tissue until the hold ends or the threat subsides.'],
   split:['Close the gaps','Use Sweep to divide your groups. Cover every pocket or reduce the colony to one.'],
   contain:['Turn the tide','Intercept the leading pocket. Use the dotted path to anticipate movement.'],
   calm:['Cool the flare','Use Regulate. Extra attackers can make inflammation worse.'],
@@ -25,6 +26,7 @@ function value(s,m){
   const r=s.regions[m.site]
   switch(m.kind){
     case 'patrol':return onSite(s,m.site).length?0:1
+    case 'shield':return !candidate(s,m.site)||onSite(s,m.site).some(o=>o.tactic==='guard'&&o.xy?.[1]>.1&&fatigue(o,s.time)<85)?0:1
     case 'identify':return known(r)?0:60-r.evidence
     case 'calm':return Math.max(r.inflammation,r.pollen||0,r.flare||0)
     case 'split':return !r.key||r.fronts?.length<=1?0:(r.fronts||[]).filter(f=>f.pressure<.1).length
@@ -51,8 +53,8 @@ function priority(s,w){
     if(!c)continue
     const [kind,score]=c
     const last=w.recent[0]
-    if(last?.site===i&&last.kind===kind&&s.time-last.end<60)continue
-    if(!top||score>top.score)top={kind,site:i,score}
+    const follow=last?.site===i&&last.kind===kind&&s.time-last.end<60
+    if(!top||score>top.score)top={kind:follow?'shield':kind,site:i,score}
   }
   return top
 }
@@ -67,7 +69,7 @@ function start(s,w,target){
   const m={kind,site,start:s.time,id:++w.serial,hold:0,pledge:0,acted:false}
   m.initial=value(s,m)
   m.goal=0
-  const span={patrol:240,identify:115,split:205,breach:210,contain:360,repair:360,growth:300,calm:240}
+  const span={shield:200,patrol:240,identify:115,split:205,breach:210,contain:360,repair:360,growth:300,calm:240}
   m.duration=(kind==='patrol'?35:kind==='split'?8:14)+tier*2
   if(fields[kind]||kind==='calm'){
     const maxChange={breach:38,contain:20,repair:6,growth:6,calm:22}[kind]
@@ -84,15 +86,18 @@ export function startWatch(s){
   }
   return s.watch
 }
+export function reward(w){
+  return (w.current.kind==='patrol'?25:40)+(w.current.pledge===1?20:0)+Math.min(15,w.streak*3)
+}
 export function objective(s){
   const m=s.watch.current
   const v=value(s,m)
   const title=missions[m.kind][0]
   const achieved=v<=m.goal
   const label={contain:'Load',repair:'Damage',breach:'Opening',calm:'Reaction',growth:'Growth'}
-  const first=m.kind==='patrol'?'Station a group':m.kind==='identify'?'Identify contact':
+  const first=m.kind==='shield'?'Shield the tissue':m.kind==='patrol'?'Station a group':m.kind==='identify'?'Identify contact':
     m.kind==='split'?'Cover all pockets':label[m.kind]+' ≤ '+m.goal
-  const detail=m.kind==='identify'?(60-v)+'/60 evidence':m.kind==='split'?v+' open':
+  const detail=m.kind==='shield'?(achieved?'Protected':'Unprotected'):m.kind==='identify'?(60-v)+'/60 evidence':m.kind==='split'?v+' open':
     m.kind==='patrol'?(achieved?'On site':'Awaiting patrol'):Math.ceil(v)+' → '+m.goal
   const ratio=achieved?.5+.5*m.hold/m.duration:.5*clamp((m.initial-v)/Math.max(.01,m.initial-m.goal))
   return {title,first,detail,ratio,achieved,left:m.end-s.time,step:achieved?'Hold '+m.hold+'/'+m.duration+'m':first}
@@ -106,7 +111,7 @@ export function watchOrder(s,kind,site,value){
 }
 function finish(s,w,outcome){
   const m=w.current,won=outcome==='won'
-  const xp=won?((m.kind==='patrol'?25:40)+(m.pledge===1?20:0)+Math.min(15,w.streak*3)):0
+  const xp=won?reward(w):0
   if(won){
     w.wins++;w.streak++;w.best=Math.max(w.best,w.streak)
     w.charges=Math.min(3,w.charges+1)

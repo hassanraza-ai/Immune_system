@@ -1,3 +1,4 @@
+import { contactLight } from './contact-light.js'
 import { defender,messengers } from './cell-motion.js'
 import { recall } from './adaptive.js'
 import { T,ring,ball,flat,dispose,software,tier } from './graphics.js'
@@ -15,7 +16,7 @@ export function lensPoint(i,r,lens,t){
 }
 export function population(scene){
   const pool=new Map(),positions=new Map()
-  const signals=messengers(scene)
+  const signals=messengers(scene),light=contactLight(scene)
   let frame=0,clock=0
   const xyz=(q,h=.92)=>[q[0],floorY(...q)+h,q[1]]
   function place(id,key,[x,z],size,h,angle=0){
@@ -42,6 +43,7 @@ export function population(scene){
   function update(p,d,t,s,index,lens,scale=1){
     frame++
     clock=t
+    light.begin(t,d/scale)
     positions.clear()
     const time=s.time+s.fraction
     const near=q=>distance(p,q)<d*1.3+9
@@ -51,6 +53,7 @@ export function population(scene){
       if(signal && d/scale>24)place('alarm'+i,colors[signal],q,Math.max(4.4,d*.016)*(1+.065*Math.sin(t*4)),.58)
       if(i>=9 || d>91)continue
       const local=(id,k,size,a,b,h=.73,rot=t*.42)=>place(i+'-'+id,k,worldPoint(i,[a,b]),size,h,rot)
+      light.shadow(patrol(i,t),.69)
       place('resident'+i,'macro',patrol(i,t),.69,.81,t*.41)
       if(r.wound>0 || r.scar>0){
         const width=.2+Math.min(1.65,(r.wound||0)/42)
@@ -91,6 +94,7 @@ export function population(scene){
       const hidden=viral && r.hiddenCells && !(s.directive?.site===i && s.directive.mode===1 && s.energy>=1)
       for(const [k,f] of fronts(r).entries()){
         const [x,z]=f.p
+        if(!r.latent)light.pocket(worldPoint(i,f.p),f)
         if(f.film>.08 && known(r))local('film'+k,'film',.86+1.04*f.film,x,z,.65)
         if(viral && !r.latent)local('infected'+k,'infected',.67,x,z,.25)
         const count=key==='parasite'||hidden||key==='mystery'?1:clamp(Math.ceil(f.mass*.22),1,software?9:22)
@@ -142,6 +146,8 @@ export function population(scene){
       const h=.84+.61*clamp((o.arrive+1.6-time)/1.6,0,1)
       positions.set(o,[q,floorY(...q)+h])
       const radius=Math.max(.57,d*.009)
+      light.shadow(q,radius)
+      if(time>=o.arrive&&r.relief>time)light.relief(q,h,radius,o.id)
       const actor=place('unit'+o.id,d<83?unit.key:'@'+color,q,radius,h,angle)
       actor.userData.live?.({time:t+o.id,hit,burst})
       if(d<42){
@@ -159,6 +165,7 @@ export function population(scene){
       place('ally'+o.id,color,q,radius*1.38,h-.23)
     }
     signals.finish()
+    light.finish()
     for(const [name,obj] of pool){
       if(obj.userData.used===frame)continue
       obj.visible=false

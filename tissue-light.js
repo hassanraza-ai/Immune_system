@@ -2,6 +2,7 @@
 // even when the camera turns or the anatomical relief changes height.
 export const tissueLight=`
   uniform float micro,clock,watch;
+  uniform vec4 signals[9];
   vec2 tissueSeed(vec2 p){
     vec3 a=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
     a+=dot(a,a.yzx+33.33);
@@ -69,6 +70,23 @@ export const tissueLight=`
     cytoplasm+=ink*(.26*border-.24*(1.-wall));
     float wave=sin(.85*x.y+.47*x.x+1.6*sin(x.x+clock*.23)+clock*.47);
     cytoplasm+=vec3(.016,.012,.021)*pow(max(0.,wave),8.);
-    return mix(ink,cytoplasm,detail)*(.68+.32*watch);
+    // Subsurface scattering along cell walls and a thin wet film.
+    float film=pow(max(0.,dot(normal,normalize(vec3(.42,.26,.89)))),22.);
+    float fringe=exp(-gap*11.)*(.62+.38*sin(x.y*9.+x.x*6.+clock*.6));
+    cytoplasm+=vec3(.035,.046,.055)*film+vec3(.05,.015,.012)*fringe;
+    vec3 color=mix(ink,cytoplasm,detail)*(.58+.32*watch);
+    vec2 response=vec2(0.);
+    for(int i=0;i<9;i++){
+      vec4 s=signals[i];
+      vec2 d=x-s.xy+.27*sin(x.yx*2.+seed*2.);
+      response+=s.zw*(1.-smoothstep(1.,85.,dot(d,d)));
+    }
+    float beat=.5+.5*sin(7.*clock-x.y*.9+sin(x.x));
+    float flare=min(1.,response.x);
+    float lesion=smoothstep(.18,.86,response.y*(.53+.56*seed+.17*wave));
+    color*=vec3(1.+flare*(.26+.17*beat),1.-.36*flare,1.-.29*flare);
+    color+=vec3(.15,.022,.006)*fringe*flare;
+    color=mix(color,vec3(.07,.012,.036)*(.56+.71*light),lesion*.83);
+    return color;
   }
 `

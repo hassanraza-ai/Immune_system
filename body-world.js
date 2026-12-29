@@ -57,11 +57,11 @@ export function createWorld(stage,prefs,api){
     // while avoiding redraws of identical geometry on low-power devices.
     const frame=[atlas.status,version,stage.dataset.center,prefs.tier,innerWidth,innerHeight,renderer.getPixelRatio(),layer,index,lens,
       s.time,s.fraction,t,s.energy,s.marrow,s.orders.length,s.directive?.site,s.directive?.mode,
-      s.regions.map(r=>r.boost).join('/'),following?.id,document.querySelector('#mini').clientWidth].join('|')
+      s.regions.map(r=>[r.boost,r.relief]).join('/'),following?.id,document.querySelector('#mini').clientWidth].join('|')
     if(frame===lastFrame && !delta)return
     lastFrame=frame
     const watch=places.map((_,i)=>coverage(s,i))
-    const strata=atlas.update(p,d,nav.scale(),t,layer,depth,watch)
+    const strata=atlas.update(p,d,nav.scale(),t,layer,depth,watch,s)
     stage.dataset.anatomy=atlas.status
     stage.dataset.detail=strata.blend>.5?'regional':'local'
     panel.status(strata.blend<.5,atlas.status,index)

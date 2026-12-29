@@ -6,6 +6,34 @@ Sami lives his own life. You direct the immune response. Follow him through a da
 
 See the [development roadmap and handoff](ROADMAP.md) for current progress, tests and remaining work.
 
+## The Endless Watch · version 7
+
+**Open the gold Watch control** beside the resource gauges. Each mission comes from Sami's current condition. The briefing pauses the clock. Tap **Go to** to reach the tissue marked with a gold diamond on the minimap, or send help directly from the briefing. If you prefer to free-play, minimize the control at the bottom of the briefing. The world keeps running either way.
+
+1. Reach the target shown on the first line. A quiet watch asks for a group on site. A visible threat can interrupt it without costing your streak.
+2. Keep the target met for the displayed hold time. Losing control restarts that timer. Use the clock controls to slow play or speed up the wait for a group.
+3. Intervene at the target or have a player group stationed there to earn credit. A natural recovery is recorded without points. Expiry resets the streak and leaves the body alone. The next watch starts automatically.
+
+| Watch | Try this |
+| --- | --- |
+| Stand watch | Send a macrophage and keep it on site. |
+| Trace the signal | Activate Surveillance to identify a contact. |
+| Seal the breach | Trigger the barrier or order Mend near the opening. |
+| Turn the tide | Lower local load. Select defenders to see a dotted 30-minute projection of moving pockets. |
+| Close the gaps | Split groups with Sweep or collapse the threat to one pocket. |
+| Protect the tissue | Select an arrived player group, choose **More → Shield** and hold the line. |
+| Cool the flare | Use Regulate to reduce inflammation. |
+| Rebuild tissue | Try Repair and direct a macrophage to Mend. |
+| Stop expansion | Choose Surveillance against abnormal growth. |
+
+Patrols award 25 XP and other wins award 40 XP. Each consecutive prior win adds 3 XP up to 15. Within the first 30 simulated minutes, before the hold begins, pledge to keep at least 40 energy for an extra 20 XP. Spending below 40 forfeits only that bonus. Each 100 XP advances your rank. Difficulty increases through rank six. Ranks and new watches continue indefinitely. The briefing keeps the last twelve results for this profile.
+
+You start with one charge and earn one per win, up to three. Each power costs one. Use **Rapid response** to halve the remaining travel of your next eligible group without extending its duty. **Relief** takes up to 30 fatigue off each stationed player group and protects tissue for 60 simulated minutes. Both powers are game mechanics. Open the briefing while at another tissue to use a power there.
+
+Watch the tissue react as a fight develops. Warmer pulses mark inflammation, darker patches reflect injury, amber ripples mark contested pockets and a cyan shell signals relief. The layered atlas and minimap stay registered across zoom levels. Existing hosts keep their saves. A fresh decision replay window starts under rules 14.
+
+[Update plan](plan/endless-watch.md) · [Mission tests](test/watch.test.mjs)
+
 ## The Living Battlefield
 
 Start or resume, tap **Close up**, then **Deploy**. Send a neutrophil or macrophage. A group takes time to arrive. Select an arrived defender directly or press **All → Orders**. The **?** in the field bar explains the tradeoffs and offers quarter speed. **Details** opens the full region controls. The simulation runs continuously while you move around.

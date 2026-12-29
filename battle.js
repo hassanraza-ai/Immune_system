@@ -1,6 +1,6 @@
 import { woundPhase } from './encounters.js'
 import { concealed } from './intel.js'
-import { pattern } from './skirmish.js'
+import { pattern,drift } from './skirmish.js'
 import { cells } from './data.js'
 import { costs,unavailable,areas } from './simulation.js'
 import { tactics, fatigue } from './commanders.js'
@@ -146,6 +146,11 @@ export function controls(stage, api) {
         const [x,y]=w.project(f.p)
         if(!Number.isFinite(x+y))continue
         const radius=Math.round(Math.max(18,Math.min(95,Math.hypot(...w.project([f.p[0]+1,f.p[1]]).map((v,i)=>v-[x,y][i])))))
+        if(selected.size && r.key && !concealed(api.sim(),home) && Number.isFinite(f.phase)){
+          const path=[0,6,12,18,24,30].map(t=>w.project(drift(r,f,t-1)))
+          const end=path.at(-1)
+          if(Math.hypot(x-end[0],y-end[1])>9)html+='<path class="forecast" d="M'+path.map(q=>q.join(' ')).join(' L')+'"/><circle class="future" cx="'+end[0]+'" cy="'+end[1]+'" r="5"/>'
+        }
         html+='<ellipse class="front '+(f.pressure>.1?'engaged':'free')+'" cx="'+x+'" cy="'+(y+radius*.3)+'" rx="'+radius+'" ry="'+radius*.49+'"/>'
       }
       for(const o of ready()) {

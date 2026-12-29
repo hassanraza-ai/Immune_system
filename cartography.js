@@ -114,6 +114,10 @@ export function cartography(stage,nav,api){
         ctx.fillText(state==='signal'?'?':state==='repair'?'+':'!',q[0]-3.8,q[1]+4.4)
       }
     }
+    if(s.watch){
+      const [x,z]=places[s.watch.current.site]
+      path([[x,z-15],[x+15,z],[x,z+15],[x-15,z],[x,z-15]],'#ffda87',3.3)
+    }
     for(const o of s.orders)dot(orderPoint(o,s.time+s.fraction),4.1,'#afff56')
     const footprint=[[0,0],[innerWidth,0],[innerWidth,innerHeight],[0,innerHeight]].map(([x,y])=>nav.worldAt(x,y,false))
     path(footprint,'#96fff4',2,'#8affff29')
@@ -137,7 +141,7 @@ export function cartography(stage,nav,api){
     if(links.width!==w||links.height!==h){links.width=w;links.height=h}
     const c=links.getContext('2d')
     c.clearRect(0,0,w,h)
-    const low=portrait?158:68,high=h-(portrait?126:72)
+    const low=w<=950&&h>600?215:portrait?158:68,high=h-(portrait?126:72)
     const occupied=[]
     // The moving symbol and remaining route use the same clock as combat.
     for(const o of s.orders){
@@ -163,7 +167,8 @@ export function cartography(stage,nav,api){
       }
     }
     const order=places.map((q,i)=>i).sort((a,b)=>nav.project(places[a])[1]-nav.project(places[b])[1])
-    const prev=[low-26,low-26]
+    const spacing=Math.max(20,Math.min(h<570?20:30,(high-low)/8))
+    const prev=[low-spacing,low-spacing]
     for(const i of order){
       const el=pins[i],[x,y]=nav.project(places[i])
       const show=!section && !(i===site && d/nav.scale()<=22 && layer===0) && x>5 && x<w-5 && y>(far?50:low-36) && y<high+50 && (d>9 || !tracking && d>6)
@@ -179,9 +184,9 @@ export function cartography(stage,nav,api){
       let u=x,v=y-clamp(1300/d,34,95)
       if(far){
         u=w/2+(side?1:-1)*Math.min(w*.31,portrait?125:206)
-        v=Math.max(prev[side]+(h<570?20:30),y)
+        v=Math.max(prev[side]+spacing,y)
         const left=order.slice(order.indexOf(i)+1).filter(j=>areas[j].side===areas[i].side).length
-        v=Math.min(v,high-left*(h<570?20:30))
+        v=Math.min(v,high-left*spacing)
         prev[side]=v
       }else{
         u=clamp(u,63,w-63)
