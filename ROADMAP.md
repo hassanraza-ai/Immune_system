@@ -46,8 +46,8 @@ Start with the first unfinished slice below. Read the latest progress entry and 
 - [x] Compare consequences of different orders from identical saved states. Give users visible feedback before spending a scarce resource.
 
 ### 7. Realism and cameras
-- [ ] Upgrade freely licensed people, expressions, blinking, clothes, movement, buildings, interiors, crowds and weather. Credit each asset and adaptation.
-- [ ] Add translucent membranes, vessel pulsation, deformable blood cells, migration across vessel walls, progressive wound repair, flowing plasma, organ detail, particles, volume lighting, heartbeat and breathing.
+- [x] Upgrade freely licensed people, expressions, blinking, clothes, movement, buildings, interiors, crowds and weather. Credit each asset and adaptation.
+- [x] Add translucent membranes, vessel pulsation, deformable blood cells, migration across vessel walls, progressive wound repair, flowing plasma, organ detail, particles, volume lighting, heartbeat and breathing.
 - [x] Offer commander, organ, bloodstream, individual cell, detected pathogen, microscope, external observer and automatic cinematic cameras. Follow a single neutrophil from recruitment through retirement. Provide an exit and stable fallback when a target disappears.
 
 ### 8. Interface and sound
@@ -172,3 +172,9 @@ Run node --test with Node 22.18+ and serve locally with python3 -m http.server 8
 - c0a8c6f passed all 61 tests and both Chrome layouts including mute, the threshold selector and reduced motion. Node took 19.83 seconds for the complete migration and two-year comparison, which simulates year two twice. Daily reload-equivalent stepping and the uninterrupted timeline agreed. The check covers a synthetic older version 3 state and two years, without claiming unlimited hardware performance.
 - Milestones 3, 4 and 7. External posture now reads wound, breathing and fatigue scores shared with the monitor. Check those signals across seven days. Group identity now determines patrol position even when nearby groups retire. The tests follow a representative neutrophil cohort from marrow through circulation, tissue and retirement alongside a cleanup group. The camera renders one representative per group. No individual cell genealogy.
 - Add soft volumetric light scattering, partial membrane transparency, deformation during vessel exit, eosinophils and abnormal-cell markers. Exercise a fixed local fixture with Chrome motion enabled alongside the touch and reduced-motion suite. Remaining checks include rendered appearance and facial and wardrobe details. Real hardware testing remains separate.
+
+### Render review and character detail
+
+- Revision df3ece4 passed 63 Node tests, desktop Chrome, a phone-sized touch context and a motion-enabled renderer check. Inspected the actual desktop map, tissue, outdoor and phone frames. The map was retaining its temporary 8× zoom after the approach to tissue. Restore the previous map pose before disposal and check that all 15 anchors are back in view on the phone fixture. The cinematic observer also restores the user's map pose.
+- Inspected the CC0 Casual Walker rig. It has named eye and jaw joints and no face morphs. Replaced the conditional morph path with joint-based blinks, eye narrowing, speech and discomfort. Restore procedural joint offsets before mixing each frame to prevent drift during pause. Add winter and sports hats, rain and snow, house trim and porticos. These are stylized adaptations of freely licensed assets. Hiker copies are variants of the same model.
+- This completes the ten milestone feature checklist at the game's representative scale. A checked item describes an implemented gameplay feature. Real phone GPU performance, native mobile browsers and the subjective quality of every animation remain separate validation work. The final build must pass Game checks and Pages deployment before publication is confirmed.

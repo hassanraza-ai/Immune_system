@@ -208,6 +208,20 @@ export function makeTerrain(scene) {
     for (let k = 0; k < 11; k++) box(paint, x, y + 3.31 + k * 0.148, z, 5.94 - k * 0.512, 0.16, 4.59)
     box(timber, x, y + 1.49, z + 2.37, 1.32, 2.12, 0.14)
     box(0xc6a780, x, y + 0.44, z + 2.77, 1.65, 0.31, 0.78)
+    // Timber portico, louvered shutters, door panels and a house light.
+    box(timber,x,y+2.78,z+2.81,2.51,.16,1.25,.14)
+    box(0xfad48a,x+.83,y+2.15,z+2.47,.18,.31,.17)
+    box(0xe0b361,x+.42,y+1.44,z+2.49,.09,.09,.07)
+    for(const side of [-1,1]){
+      box(timber,x+1.04*side,y+1.56,z+3.29,.115,2.3,.115)
+      box(0x905536,x+.28*side,y+1.52,z+2.458,.42,1.55,.039)
+      for(const j of [-1,1]) {
+        box(0x24474e,x+1.82*side+.78*j,y+1.94,z+2.39,.29,1.36,.1)
+        for(let k=0;k<5;k++) box(0x416c70,x+1.82*side+.78*j,y+1.44+k*.25,z+2.45,.26,.08,.045)
+      }
+      box(timber,x+1.82*side,y+1.17,z+2.57,1.4,.24,.31)
+      for(let k=-2;k<=2;k++)rock(k%2===0?0x668233:0xd65f42,x+1.82*side+k*.26,y+1.33,z+2.59,.19,.16,.21)
+    }
     box(0x7b4e42, x - 1.7, y + 4.37, z - 0.78, 0.73, 2.13, 0.73)
     box(0xb19e8b, x - 1.7, y + 5.45, z - 0.78, 0.94, 0.23, 0.94)
     for (let k = -2; k <= 2; k++) box(timber, x + k * 1.32, y + 1, z - 2.32, 0.14, 1.6, 0.17)

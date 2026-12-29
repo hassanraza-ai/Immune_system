@@ -149,9 +149,10 @@ async function check(browser, phone) {
       await new Promise((resolve,reject)=>{
         viewer=observe(stage,message=>message ? reject(Error(message)):resolve())
       })
-      for (const routine of ['family','sport','work','swim','clinic','sleep','meet']) {
+      for (const routine of ['family','sport','work','swim','clinic','sleep','meet','train']) {
         host.routine=routine
         viewer.update(4,.08,host)
+        viewer.update(4,0,host)
       }
       viewer.dispose()
       for(const key of ['fungus','parasite']) dispose(model(key,true))

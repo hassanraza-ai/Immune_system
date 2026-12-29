@@ -1,3 +1,4 @@
+import { appearance, precipitation } from './appearance.js'
 import { posture } from './care.js'
 import { venues, extraWalker } from './venues.js'
 import { stride as paceOf } from './lifestyle.js'
@@ -65,7 +66,7 @@ function reach(root, side, target, weight) {
   aim(elbow, hand, end)
 }
 
-export function observe(el, report) {
+export function observe(el, report, prefs={motion:true}) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(52, 1, 0.055, 215)
   const hemi = new T.HemisphereLight(0xfffaff, 0x8ca087, 1.56)
@@ -94,7 +95,10 @@ export function observe(el, report) {
   const terrain = makeTerrain(scene)
   const activityStage=venues(scene)
   const walkers=[]
-  const faceControls=[]
+  let expression
+  const joints=[]
+  const restoreJoints=()=>{for (const [joint,rest] of joints)joint.quaternion.copy(rest)}
+  const rain=precipitation(scene,software)
   if (!software) {
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = T.PCFShadowMap
@@ -217,12 +221,11 @@ export function observe(el, report) {
     .then((g) => {
       if (dead) return
       model = g.scene
-      model.traverse(o=>{
-        if(!o.morphTargetDictionary) return
-        for(const [name,i] of Object.entries(o.morphTargetDictionary)) {
-          if(/blink|smile|frown/i.test(name))faceControls.push({o,name,i})
-        }
-      })
+      expression=appearance(model)
+      for(const name of ['head','chest','upperarm_L','upperarm_R','forearm_L','forearm_R','thigh_R']){
+        const joint=model.getObjectByName(name)
+        if(joint)joints.push([joint,joint.quaternion.clone()])
+      }
       actor.add(model)
       mixer = new T.AnimationMixer(model)
       actions = Object.fromEntries(g.animations.map((a) => [a.name, mixer.clipAction(a)]))
@@ -304,12 +307,11 @@ export function observe(el, report) {
         } else actions[anim].reset().play()
         pose = anim
       }
+      restoreJoints()
       const signs=posture(s)
       mixer.update(dt * (1-.23*signs.tired-.14*signs.limp) * (asleep ? 0.17 : s.routine === 'work' ? 0.66 : s.routine === 'train' ? 1.4 : 1))
-      for(const {o,name,i} of faceControls) {
-        const blink=Math.max(0,1-Math.abs((t%4.7)-.12)*10)
-        o.morphTargetInfluences[i]=/blink/i.test(name)?(asleep?1:blink):/smile/i.test(name)?(talking && s.alert<2?.52:0):Math.min(.8,s.alert*.18)
-      }
+
+      for(const [joint,rest] of joints)rest.copy(joint.quaternion)
       if (walking && elapsed - step > (s.routine === 'work' ? 0.77 : s.routine === 'train' ? .37 : 0.52)) {
         step = elapsed
         sound('step')
@@ -357,6 +359,8 @@ export function observe(el, report) {
         Math.min(1, (Math.sin((((s.time % 1440) - 370) * PI) / 750) + 0.08) * 2.8),
       )
       const conditions = weather(s)
+      expression.pose(s,t,conditions,indoors,signs,talking)
+      rain(t,conditions,indoors,x,h,z,prefs.motion)
       const cloudy = conditions.sky === 'Overcast'
       const warm = conditions.sky === 'Hot'
       sky.material.uniforms.top.value.set(0x08132b).lerp(new T.Color(cloudy ? 0x899ca8 : 0x468fcc), day)
@@ -393,7 +397,9 @@ export function observe(el, report) {
     dispose() {
       dead = true
       if (model) {
-        mixer.stopAllAction()
+        restoreJoints()
+        expression?.dispose()
+        mixer?.stopAllAction()
         model.removeFromParent()
       }
       if (friend) {

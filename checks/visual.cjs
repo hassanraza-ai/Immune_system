@@ -24,7 +24,13 @@ module.exports=async function visuals(browser) {
       return canvas.toDataURL('image/jpeg',.56).split(',')[1]
     },data.toString('base64'))
     assert.ok(small.length>2500,'Unexpected blank frame')
-    console.log('FRAME_'+name+' '+small)
+    if (name==='phone'||name==='life') console.log('FRAME_'+name+' '+small)
+    const timing=await page.evaluate(async()=>{
+      const samples=[]
+      for(let i=0;i<8;i++) samples.push(await new Promise(ok=>requestAnimationFrame(ok)))
+      return Math.round(7000/(samples[7]-samples[0]))
+    })
+    console.log(name+' sampled software WebGL frame rate '+timing+' fps')
   }
   await page.goto('http://127.0.0.1:8188/')
   const rig=await page.evaluate(async()=>{
@@ -32,7 +38,8 @@ module.exports=async function visuals(browser) {
     const s=create(888,false)
     s.routine='meet'
     s.next=1400
-    s.time=800
+    s.time=42*1440+800
+    s.next=s.time+600
     expose(s,4,'flu','Respiratory particles reach the lungs.')
     Object.assign(s.regions[4],{load:48,inflammation:48,latent:0,prime:0})
     localStorage.setItem('immune-continuous-v3',JSON.stringify(s))
@@ -41,7 +48,7 @@ module.exports=async function visuals(browser) {
     const asset=JSON.parse(new TextDecoder().decode(new Uint8Array(b,20,length)))
     return [asset.nodes.map(n=>n.name),asset.meshes.map(m=>[m.name,m.extras?.targetNames]),asset.materials.map(m=>m.name)]
   })
-  console.log('RIG',JSON.stringify(rig))
+  for (const bone of ['jaw','head','eye_L','eye_R']) assert.ok(rig[0].includes(bone))
   await click('start')
   await click('pause')
   const wait=()=>page.waitForFunction(()=>document.querySelector('#wait')?.hidden)
@@ -63,6 +70,8 @@ module.exports=async function visuals(browser) {
   await page.waitForSelector('#shell[data-view=map]')
   await wait()
   await page.setViewportSize({width:390,height:844})
+  await page.waitForFunction(()=>document.querySelectorAll('.pin').length===15 &&
+    Array.from(document.querySelectorAll('.pin')).every(pin=>pin.style.opacity==='1'))
   await frame('phone')
   assert.deepEqual(errors,[])
   await page.close()

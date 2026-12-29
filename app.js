@@ -442,7 +442,7 @@ function switchView(v, follow = null) {
     tool.innerHTML = `<span id="caption"></span>${v==='life'?'':small('lenses','zoom','Tissue cameras')}<button id="stopFollow" data-act="untrack" hidden>Exit</button>${small('expand', 'full', 'Toggle wide view')}`
     if (v === 'life') {
       report('Loading Sami…')
-      world = observe(el, report)
+      world = observe(el, report, prefs)
     } else world = microscope(el, prefs)
   }
   draw()
@@ -738,6 +738,7 @@ function stopTour(restore) {
   index=old.index
   const target=sim.orders.includes(old.follow)?old.follow:null
   switchView(target && old.tab==='vessel' && sim.time>=target.arrive ? 'tissue' : old.tab,target)
+  world.restore?.(old.pose,true)
   lens=old.lens
   lensKey=old.key
   paused=old.paused
@@ -747,12 +748,15 @@ function stopTour(restore) {
 function action(act) {
   const [key, arg] = act.split(':'),
     n = Number(arg)
-  if (dive && !['pause','rate'].includes(key)) dive=null
+  if (dive && !['pause','rate'].includes(key)) {
+    world.restore?.(dive.pose)
+    dive=null
+  }
   if (tour && !['pause','rate','endTour','audio'].includes(key)) stopTour(false)
   switch (key) {
     case 'tour':
       dialog.close()
-      tour = { index, tab, lens, key:lensKey, follow:following, shot:0, paused, speed }
+      tour = { index, tab, lens, key:lensKey, follow:following, shot:0, paused, speed, pose:world.pose?.() }
       paused=false
       speed=1
       ambience(true)
@@ -794,8 +798,8 @@ function action(act) {
       dialog.close()
       ui.classList.remove('open', 'wide')
       if (arg==='tissue' && tab==='map' && !areas[index].organ && prefs.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        dive = {end:performance.now()+380,pose:world.pose()}
         world.focus(8)
-        dive = performance.now()+380
       } else inspect(arg, arg==='map' || (arg==='tissue' && following?.arrive<=sim.time) ||
         (arg==='vessel' && following?.arrive>sim.time) ? following : null)
       break
@@ -1191,7 +1195,10 @@ function loop(ms) {
         persist()
       }
     }
-    if (dive && ms>=dive) {
+    if (dive && ms>=dive.end) {
+      // Store the original target before disposing this map. The temporary
+      // approach to the tissue must never become the user's return framing.
+      world.restore?.(dive.pose)
       dive=null
       inspect('tissue',following?.arrive<=sim.time ? following : null)
     }

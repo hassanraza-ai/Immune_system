@@ -321,3 +321,5 @@ The outdoor view uses four more [tevy CC0 1.0 models](https://tevy.dev/models), 
 ### Activity scenes
 
 The new venue geometry, nerve and muscle overlays, fungal branches and worm model are original procedural assets. Additional walkers use runtime rig copies, scales and material tints of the existing CC0 Hiker listed above. Workshop and swimming poses adapt the existing CC0 Casual Walker rig at runtime.
+
+The runtime joint animation and original procedural hats in appearance.js attach to the Casual Walker head, jaw and eye rig. The underlying CC0 asset remains unchanged. Precipitation, architectural details and the light-scattering shader are original game code.

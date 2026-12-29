@@ -408,6 +408,13 @@ export function createAtlas(el, report, prefs = {}) {
         targetZoom = 1
       }
     },
+    pose() { return {angle, zoom:targetZoom} },
+    restore(pose, instant=false) {
+      if (!pose) return
+      angle=pose.angle
+      targetZoom=pose.zoom
+      if (instant) zoom=targetZoom
+    },
     focus(level = 4.5) { targetZoom = level },
     update(t, dt, s, index, vessel, tracking) {
       const b = el.getBoundingClientRect()
