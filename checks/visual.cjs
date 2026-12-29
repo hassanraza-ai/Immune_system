@@ -1,6 +1,8 @@
 // Small, local-only QA fixtures. The test server runs on the GitHub runner.
 // Each browser context gets a fresh profile. No production account or save is used.
 const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const path=require('node:path')
 module.exports=async function visuals(browser) {
   const page=await browser.newPage({viewport:{width:1180,height:774},reducedMotion:'no-preference'})
   const errors=[]
@@ -24,7 +26,18 @@ module.exports=async function visuals(browser) {
       return canvas.toDataURL('image/jpeg',.56).split(',')[1]
     },data.toString('base64'))
     assert.ok(small.length>2500,'Unexpected blank frame')
-    if (name==='phone'||name==='life') console.log('FRAME_'+name+' '+small)
+    if(process.env.RUNNER_TEMP) {
+      const out=path.join(process.env.RUNNER_TEMP,'scene-checks')
+      fs.mkdirSync(out,{recursive:true})
+      fs.writeFileSync(path.join(out,name+'.jpg'),data)
+    }
+    const stats=await page.evaluate(async()=>{
+      const {renderer}=await import('./graphics.js')
+      const {calls,triangles}=renderer.info.render
+      return {calls,triangles}
+    })
+    assert.ok(stats.calls>0 && stats.triangles>0,'Missing scene geometry')
+    console.log(name+' WebGL workload',stats)
     const timing=await page.evaluate(async()=>{
       const samples=[]
       for(let i=0;i<8;i++) samples.push(await new Promise(ok=>requestAnimationFrame(ok)))
@@ -55,6 +68,7 @@ module.exports=async function visuals(browser) {
   await wait()
   await click('area:4')
   await frame('body')
+  const clock=await page.locator('#clock').innerText()
   await click('view:tissue')
   await page.waitForSelector('#shell[data-view=tissue]')
   await frame('tissue')
@@ -73,6 +87,11 @@ module.exports=async function visuals(browser) {
   await page.waitForFunction(()=>document.querySelectorAll('.pin').length===15 &&
     Array.from(document.querySelectorAll('.pin')).every(pin=>pin.style.opacity==='1'))
   await frame('phone')
+  assert.equal(await page.locator('#clock').innerText(),clock)
+  await page.keyboard.press('Space')
+  await page.waitForFunction(()=>document.querySelector('[data-act="pause"]').title==='Pause simulation')
+  await page.keyboard.press('Space')
+  await page.waitForFunction(()=>document.querySelector('[data-act="pause"]').title==='Resume simulation')
   assert.deepEqual(errors,[])
   await page.close()
 }

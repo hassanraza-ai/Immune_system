@@ -1,4 +1,4 @@
-import { T, V, mesh, flat, ball, dispose, PI } from './graphics.js'
+import { T, V, mesh, flat, ball, dispose, PI, software } from './graphics.js'
 import { stops, trails, lake, distance } from './land.js'
 
 export const water = (x, z) => ((x - lake.x) / lake.rx) ** 2 + ((z - lake.z) / lake.rz) ** 2 < 1.06
@@ -245,7 +245,7 @@ export function makeTerrain(scene) {
     solids.push({ x, z, w: 0.41, d: 0.41 })
     trees.push({ x, y: y - 0.12, z, h, angle: rnd(0, PI * 2), fruit: orchard || i % 9 === 1 })
   }
-  for (let i = 0; i < 3800; i++) {
+  for (let i = 0; i < (software?1050:3800); i++) {
     let x = rnd(-44, 44),
       z = rnd(-44, 44),
       y = height(x, z)

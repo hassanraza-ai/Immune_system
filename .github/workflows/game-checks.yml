@@ -31,3 +31,11 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry 6 --retry-connrefused -sf http://127.0.0.1:8188/ >/dev/null
           NODE_PATH="$RUNNER_TEMP/qa/node_modules" CHROME="$(command -v google-chrome)" node checks/browser.cjs
+      - name: Keep the four rendered test scenes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scene-checks
+          path: ${{ runner.temp }}/scene-checks/*.jpg
+          retention-days: 7
+          if-no-files-found: warn

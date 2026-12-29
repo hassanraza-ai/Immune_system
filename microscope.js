@@ -1,6 +1,7 @@
 import {
   T,
   renderer,
+  software,
   mesh,
   mat,
   flat,
@@ -50,7 +51,7 @@ function environment(scene, index) {
       tile.push([x, -0.48, z, rand(0.96, 1.21), rand(0.41, 0.55), rand(0.91, 1.16), 0, rand(0, 6)])
       nuclei.push([x + 0.1, -0.15, z, 0.43, 0.13, 0.33])
     }
-  batch(tissue, roughSphere(2, 10), membrane(base), tile)
+  batch(tissue, roughSphere(2, software?7:10), membrane(base), tile)
   batch(tissue, sphere(8), membrane(base.clone().multiplyScalar(0.44)), nuclei)
   for (let i = -40; i <= 40; i++) {
     const x = i * 0.42
@@ -69,7 +70,7 @@ function environment(scene, index) {
       else if (index === 4) layer.push([x, h * 0.58, z, h * 0.76, h * 0.76, h * 0.76])
       else layer.push([x, h * 0.46, z, 0.74, h * 0.61, 0.82])
       if (index === 1 || index === 4)
-        for (let k = 0; k < 6; k++)
+        for (let k = 0; k < 6; k+=software?2:1)
           cilia.push([
             x + 0.09 * k,
             h * 1.16,
@@ -83,7 +84,7 @@ function environment(scene, index) {
           ])
     }
   }
-  batch(wall, roughSphere(3, 12), membrane(base.clone().multiplyScalar(1.8)), cliffs)
+  batch(wall, roughSphere(3, software?8:12), membrane(base.clone().multiplyScalar(1.8)), cliffs)
   const seal = batch(wall, roughSphere(3, 12), membrane(base.clone().multiplyScalar(1.8)), seam)
   const brush = cilia.length && batch(wall, sphere(6), 0xeeadc6, cilia)
   if (index === 2) {
@@ -150,7 +151,7 @@ function environment(scene, index) {
       95,
     )
   }
-  const reds = new T.InstancedMesh(erythrocyte(), membrane(0xbc1029, 1), 76)
+  const reds = new T.InstancedMesh(erythrocyte(), membrane(0xbc1029, 1), software?56:76)
   scene.add(reds)
   reds.frustumCulled = false
   for (let i = 0; i < reds.count; i++)

@@ -92,7 +92,42 @@ export function observe(el, report, prefs={motion:true}) {
     }),
   )
   scene.fog = new T.FogExp2(0xd8ebe0, 0.015)
-  const terrain = makeTerrain(scene)
+  const landscape = new T.Group()
+  scene.add(landscape)
+  const terrain = makeTerrain(landscape)
+  const forest=[]
+  const viewVolume=new T.Frustum(),projection=new T.Matrix4(),bounds=new T.Sphere()
+  // Only send visible tree transforms to the GPU. Near trees use the
+  // licensed meshes. Distant trees share small crown and trunk batches.
+  function updateTrees() {
+    camera.updateMatrixWorld()
+    viewVolume.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    for(const {items,near,crowns,trunks} of forest) {
+      let n=0,f=0
+      for(const item of items) {
+        bounds.center.copy(item.center)
+        bounds.radius=item.radius
+        if(!viewVolume.intersectsSphere(bounds)) continue
+        const distance=camera.position.distanceToSquared(item.center)
+        if(distance<(software?11:25)**2) {
+          for(const part of near)part.mesh.setMatrixAt(n,part.poses[item.i])
+          n++
+        } else {
+          crowns.setMatrixAt(f,item.crown)
+          trunks.setMatrixAt(f,item.trunk)
+          f++
+        }
+      }
+      for(const part of near) {
+        part.mesh.count=n
+        part.mesh.instanceMatrix.needsUpdate=true
+      }
+      for(const group of [crowns,trunks]){
+        group.count=f
+        group.instanceMatrix.needsUpdate=true
+      }
+    }
+  }
   const activityStage=venues(scene)
   const walkers=[]
   let expression
@@ -196,21 +231,44 @@ export function observe(el, report, prefs={motion:true}) {
           room.add(cot)
         } else {
           const list = terrain.trees.filter((o) => o.fruit === (name === 'apple-tree'))
+          const fruit=name==='apple-tree'
+          const proxy=(geometry,color)=>{
+            const group=new T.InstancedMesh(geometry,new T.MeshLambertMaterial({color,flatShading:true}),list.length)
+            group.frustumCulled=false
+            group.count=0
+            landscape.add(group)
+            return group
+          }
+          const crowns=proxy(fruit?new T.DodecahedronGeometry(.5):new T.ConeGeometry(.5,1,6),fruit?0x75914a:0x285a42)
+          const trunks=proxy(new T.CylinderGeometry(.03,.046,1,4),0x563727)
+          const near=[]
+          const items=list.map(({x,y,z,h,angle},i)=>{
+            const width=h*(fruit?.79:.54)
+            const crown=new T.Matrix4().makeRotationY(angle).scale(V(width,h*.84,width))
+            crown.setPosition(x,y+h*.59,z)
+            const trunk=new T.Matrix4().makeScale(h,h*.46,h).setPosition(x,y+h*.23,z)
+            return {i,center:V(x,y+.5*h,z),radius:h*.79,crown,trunk}
+          })
+          forest.push({items,near,crowns,trunks})
           g.scene.updateMatrixWorld()
           g.scene.traverse((source) => {
             if (!source.isMesh) return
             const geo = source.geometry.clone()
             const tree = new T.InstancedMesh(geo, source.material.clone(), list.length)
+            const poses=[]
+            tree.frustumCulled=false
+            tree.count=0
+            near.push({mesh:tree,poses})
             const temp = new T.Object3D()
             list.forEach(({ x, y, z, h, angle, fruit }, i) => {
               temp.position.set(x, y, z)
               temp.rotation.y = angle
               temp.scale.setScalar(h / (fruit ? 5.13 : 3.62))
               temp.updateMatrix()
-              tree.setMatrixAt(i, temp.matrix.multiply(source.matrixWorld))
+              poses.push(temp.matrix.clone().multiply(source.matrixWorld))
             })
             tree.castShadow = tree.receiveShadow = true
-            scene.add(tree)
+            landscape.add(tree)
           })
           renderer.shadowMap.needsUpdate = true
         }
@@ -391,7 +449,11 @@ export function observe(el, report, prefs={motion:true}) {
         .add(V(0, 1, 0))
       camera.lookAt(target)
       sky.position.copy(camera.position)
-      terrain.update(t)
+      landscape.visible=!indoors
+      if(!indoors){
+        updateTrees()
+        terrain.update(t)
+      }
       renderer.render(scene, camera)
     },
     dispose() {

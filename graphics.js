@@ -21,7 +21,7 @@ export function init() {
     !!ext && /llvmpipe|SwiftShader|software/i.test(ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL))
 }
 export function resize(quality) {
-  const budget = software ? (quality ? 510000 : 280000) : quality ? 2400000 : 980000
+  const budget = software ? (quality ? 345000 : 190000) : quality ? 2400000 : 980000
   renderer.setPixelRatio(
     Math.min(devicePixelRatio, quality ? 1.7 : 1, Math.sqrt(budget / (innerWidth * innerHeight))),
   )
@@ -160,7 +160,7 @@ export function roughSphere(seed = 0, n = 30) {
 }
 export function erythrocyte() {
   return shared('rbc', () => {
-    const g = sphere(18).clone(),
+    const g = sphere(software?12:18).clone(),
       p = g.attributes.position
     for (let i = 0; i < p.count; i++) {
       const y = p.getY(i)

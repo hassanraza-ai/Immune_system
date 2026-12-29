@@ -105,3 +105,7 @@ New events include fungal rashes, intestinal parasites, autoimmune flares and ab
 **Settings → Sound and alerts** controls effects, body sounds, the outdoor environment, optional adaptive music and the minimum incident level. The score starts at zero. Enable **Pattern and text cues** to add warning symbols and different line patterns. The expand button beside the layer selector collapses the map panels. Select a region to restore the controls.
 
 The outdoor observer reflects exertion, discomfort, conversation, seasonal clothing and precipitation. Select Tissue, then return to the map to resume your previous framing. The 3D models are illustrative. A followed cell represents its cohort, and the cutaway scenes change scale without changing the timeline.
+
+### Release checks
+
+[Game checks](https://github.com/hassanraza-ai/Immune_system/actions/workflows/game-checks.yml) runs the simulation suite and local Chrome fixtures for each push to main. The scene-checks artifact keeps four synthetic test screenshots for seven days. No production save is read. Software WebGL uses a reduced detail budget. For smoother movement, enable browser hardware acceleration and try Standard render resolution.
