@@ -3,7 +3,7 @@
 Start with f744f873. The game belongs on one connected internal landscape. The human silhouette is the navigator. The player commands immune infrastructure and forces. Sami lives independently. Keep the existing host and biology. No encounters triggered by navigation, scripted missions or compulsory events.
 
 - [x] [One connected body](01-geography.md)
-- [ ] [Living terrain and infrastructure](02-terrain.md)
+- [x] [Living terrain and infrastructure](02-terrain.md)
 - [ ] [One camera across scales](03-camera.md)
 - [ ] [Minimap and labels](04-navigation.md)
 - [ ] [Command in the field](05-command.md)
@@ -19,3 +19,7 @@ The geography compresses biological scale for strategy play. Track implementatio
 ### Join the body, circulation and tactical positions in one world
 
 All 15 landmarks have a continuous ground position. Vessels share trunks and stay inside the body. Transfers leave from the current position, pass through the heart and arrive in local coordinates. Existing slots retain their host and history. Rules 12 starts a new replay window. Six geography and tactical checks passed, including position continuity from lung to hand and replay after arrival.
+
+### Build living organ terrain, circulation and resident populations
+
+Rendered the lung basin and a close-up of an active flu front with software WebGL in Chromium. The camera moved from air sacs and branching airways to individual particles in the same scene. Relief tiles follow the camera. Cells, blood traffic, breach repair and tissue responses share world coordinates. The organ terrain, marrow and lymph clusters are stylized, with schematic infrastructure. The next step is to connect the live controls to this renderer.

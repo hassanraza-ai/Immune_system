@@ -270,3 +270,7 @@ All 13 targeted tactical, age, pressure and cue checks passed. The 96-day compar
 ### Join the body, circulation and tactical positions in one world
 
 All 15 landmarks have a continuous ground position. Vessels share trunks and stay inside the body. Transfers leave from the current position, pass through the heart and arrive in local coordinates. Existing slots retain their host and history. Rules 12 starts a new replay window. Six geography and tactical checks passed, including position continuity from lung to hand and replay after arrival.
+
+### Build living organ terrain, circulation and resident populations
+
+Rendered the lung basin and a close-up of an active flu front with software WebGL in Chromium. The camera moved from air sacs and branching airways to individual particles in the same scene. Relief tiles follow the camera. Cells, blood traffic, breach repair and tissue responses share world coordinates. The organ terrain, marrow and lymph clusters are stylized, with schematic infrastructure. The next step is to connect the live controls to this renderer.
