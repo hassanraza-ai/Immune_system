@@ -198,3 +198,9 @@ The previous release felt like administrative work. Committed a modular design c
 The standard layout now hides both permanent report columns. Select a region to open contextual orders. Three gauges cover energy, marrow and recovery. A policy controls containment or protection and standing patrols continue independently. A transfer preserves the group's identity and duty deadline. The confirmation shows the original site's coverage and the travel cost. Time and stamina limit redeployment.
 
 Eleven targeted JavaScript tests passed including two-front outcomes, replay and fatigue. Chrome also exercises policy switching. Tactical orders have a simulation implementation. The interactive battlefield controls follow next.
+
+### Direct tissue commands
+
+Select arrived representatives by pointer or by group, drag a stroke or tap Move and a destination. The ground projection feeds the minute simulation. Hold the barrier, shield tissue, surround with two groups, rally patrols or withdraw for a local cooldown. Macrophages visibly close around particles. Recognition, duty, costs and simulation time stay independent of rendering. On the atlas, trace or select a destination for a transfer. Blood flow constrains the trip through the heart. The trace chooses an endpoint, not a custom vessel through arbitrary anatomy.
+
+Four deterministic tactics tests passed, including group replay and the clearance versus damage tradeoff. The hosted browser suite now tries a mouse stroke, touch positioning, route targeting and cancellation.

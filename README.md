@@ -113,3 +113,9 @@ The outdoor observer reflects exertion, discomfort, conversation, seasonal cloth
 ### Release checks
 
 [Game checks](https://github.com/hassanraza-ai/Immune_system/actions/workflows/game-checks.yml) runs the simulation suite and local Chrome fixtures for each push to main. The scene-checks artifact keeps four synthetic test screenshots for seven days. No production save is read. Software WebGL uses a reduced detail budget. For smoother movement, enable browser hardware acceleration and try Standard render resolution.
+
+### Direct a response
+
+Open **Tissue**. Select a fighter on the ground or its name. Select more than one or choose **All**. Drag a fighter to draw a course. On touchscreens, **Move** followed by a tap also works. Hold slows spread at the barrier, Shield reduces tissue damage, and Surround needs at least two groups. Each order uses two energy per group. Groups tire, and withdrawing them ends their duty. Rally spends nine energy and five recovery on a local signal.
+
+**Redirect → group → Trace a route** highlights circulation. Drag toward a tissue or tap its name. Review what the origin will lose before sending anyone. The route follows the vessel network through the heart. The clock continues during tactical play unless you pause.

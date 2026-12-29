@@ -67,3 +67,20 @@ test('move paths are replayable, fatigue gates orders, withdrawal and rally are 
   assert.equal(act('rally'),'')
   assert.ok(act('rally'))
 })
+
+test('shielding sacrifices clearance, encirclement coordinates both fighters and replays',()=>{
+  const s=conflict()
+  command(s,'send',0,1)
+  progress(s,48)
+  const ids=s.orders.filter(o=>o.to===0&&!o.auto).map(o=>o.id)
+  const other=structuredClone(s)
+  assert.equal(command(s,'tactic',0,{kind:'surround',ids}),'')
+  assert.equal(command(other,'tactic',0,{kind:'guard',ids}),'')
+  progress(s,36)
+  progress(other,36)
+  assert.ok(s.regions[0].load<other.regions[0].load)
+  assert.ok(other.regions[0].damage<s.regions[0].damage)
+  const replay=reconstruct(JSON.parse(JSON.stringify(s)),s.time).body
+  assert.deepEqual(replay.regions,s.regions)
+  assert.deepEqual(replay.orders,s.orders)
+})

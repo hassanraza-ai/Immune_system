@@ -1,3 +1,4 @@
+import { position } from './commanders.js'
 import {
   T,
   renderer,
@@ -467,11 +468,27 @@ export function microscope(el, prefs = {}) {
           t + order.id,
         )
         const cell=actors.get(order)
+        const dest=position(order,sim.time+sim.fraction)
+        if(dest)cell.position.set(dest[0],.66,dest[1])
         const squeeze=Math.sin(f*PI)
         cell.scale.x*=1-.35*squeeze
         cell.scale.z*=1+.46*squeeze
       }
       n++
+    }
+    // A representative engulfment cycle. Only active phagocytes close on
+    // the target. The shared simulation, never the renderer, clears the load.
+    if(!vessel && region.key && !region.latent && region.load>0){
+      const victim=actors.get(region.key+'0')
+      const hunter=sim.orders.find(o=>o.type===1 && o.arrive<=sim.time && o.to===index && !o.course)
+      const cell=actors.get(hunter||'resident')
+      if(cell?.visible && victim?.visible){
+        const phase=(t*.23)%1
+        const pull=clamp((phase-.08)*2.8,0,1)*(1-clamp((phase-.68)*3.5,0,1))
+        cell.position.lerp(victim.position,pull*.85)
+        cell.scale.multiplyScalar(1+.16*pull)
+        victim.scale.multiplyScalar(1-.97*clamp((phase-.38)*6,0,1)*(1-clamp((phase-.84)*7,0,1)))
+      }
     }
     // Follow the same order through vessel exit and into the tissue.
     const target = lens==='resident' ? 'resident' : lens==='pathogen' ? region.key+'0' : null
@@ -510,8 +527,24 @@ export function microscope(el, prefs = {}) {
     }
     renderer.render(scene, camera)
   }
+  function project(v){
+    const p=v.clone().project(camera)
+    return [Math.round((p.x+1)*innerWidth/2),Math.round((1-p.y)*innerHeight/2)]
+  }
   return {
     update,
+    screen(o){
+      const actor=actors.get(o)
+      return actor?.visible?project(actor.position):null
+    },
+    project([x,z]){return project(new T.Vector3(x,.66,z))},
+    ground([x,y]){
+      const ray=new T.Raycaster()
+      ray.setFromCamera({x:x*2/innerWidth-1,y:1-y*2/innerHeight},camera)
+      const point=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-.66),new T.Vector3())
+      if(!point)return null
+      return [point.x,point.z].map(n=>Math.round(clamp(n,-6,6)*10)/10)
+    },
     dispose() {
       orientations.set(el, { yaw, pitch })
       events.abort()

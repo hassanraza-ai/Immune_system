@@ -1104,3 +1104,26 @@ dialog .cohort {display:flex;align-items:center;justify-content:space-between;ma
  #shell #fieldHud :is(#troops,#posture){min-height:25px;height:26px}
  #shell[data-view=map] #stage {top:calc(var(--bar) + 77px)}
 }
+
+#ink {position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;fill:none;stroke:#7affd5;stroke-width:2;filter:drop-shadow(0 1px 4px #032a3d)}
+#ink polyline {stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:7 4;stroke-width:3}
+#ink circle[r="4"] {fill:#6affde;stroke:#153843}
+#shell #plot {position:absolute;top:calc(var(--bar) + 32px);left:50%;transform:translateX(-50%);z-index:4;background:#092f3d;border-color:var(--cyan);height:auto;padding:12px;color:#d2fffb;max-width:440px}
+#shell #plot[hidden],#battle[hidden] {display:none}
+#battle {position:absolute;left:50%;bottom:72px;max-width:min(660px,calc(100% - 30px));transform:translateX(-50%);z-index:2;background:#03111cea;border:1px solid #497b87;border-radius:15px;padding:10px;box-shadow:0 8px 45px #02091699}
+.battleTitle {font-size:13px;color:#c1dbe6;text-align:center;margin:0 0 6px}
+.battleRow {display:flex;overflow:auto;gap:5px;scrollbar-width:thin}
+.battleRow+.battleRow {margin-top:5px}
+#shell .battleRow button {padding:0 11px;flex:1;font-size:13px;min-width:max-content;color:#dcffff}
+#shell .battleRow button[aria-pressed=true] {color:#06151b;background:#79efd2}
+#shell .battleRow button[data-act="order:withdraw"] {color:#ffae98}
+@media(max-width:950px){
+ #battle {bottom:120px;min-width:min(96%,390px);max-width:96%}
+ #shell .battleRow button {padding:0 8px;min-height:36px}
+ #shell #plot {top:158px;width:75%}
+}
+@media(max-height:580px) {
+ #battle {bottom:55px;left:8px;transform:none;max-width:calc(100vw - 164px);min-width:0;padding:4px}
+ #shell #plot {top:105px}
+ #shell .battleRow button {height:28px;min-height:28px}
+}

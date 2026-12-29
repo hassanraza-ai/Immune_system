@@ -1,5 +1,6 @@
+import { controls } from './battle.js'
 import { gauges, situation, forces, stanceCards, routeCard, crossing } from './field.js'
-import { stances } from './commanders.js'
+import { stances, tactics } from './commanders.js'
 import { validLens, lensOptions } from './lenses.js'
 import { previewHTML, observeUntil } from './planning.js'
 import { lifestyles, restoreLife, lifeReport } from './lifestyle.js'
@@ -85,6 +86,7 @@ let mode,
   tour = null,
   dive = null,
   bookmark = null,
+  battle,
   transferId = 0
 const keySave = 'immune-continuous-v3'
 const slot = profile => profile === 0 ? keySave : keySave + '-' + profile
@@ -142,6 +144,7 @@ const settings = () =>
   '</div>'
 function reset(target) {
   tour = dive = bookmark = null
+  battle=null
   following = null
   dialog.close()
   modalBack = null
@@ -359,6 +362,7 @@ function showGuide() {
     'Running the body',
     `<p>Pick a flashing region or tap Respond. Choose a group to deploy. Open Policy for body-wide standing orders. Redirect moves a group that has already arrived. Tap the three resources for body details and History.</p><p>Sami lives independently. Open Local signals to choose surveillance, repair or regulation. Prioritize a site to give it first access to automatic recruitment. Reserves shows supply costs. Browse History for graphs and saved readings. He may get hurt, encounter microbes or feel unwell. Inflammation recruits a small natural response automatically. Select a region or an event to intervene.</p>
  <p><b>Body map</b> shows the whole system. Drag to turn it, then zoom toward the selected region. Yellow marks exposure or repair. Red marks active infection. Moving lights trace the routes of your orders.</p>
+ <p><b>Tissue tactics</b> · Select an arrived cell or use All. Drag a route or tap Move and a destination. Get close to threats for stronger attacks. Hold limits growth and closes wounds. Shield protects tissue. Surround uses two or more groups and builds fatigue. Orders cost 2 energy per group. Withdraw ends duty. Rally costs 9 energy and 5 recovery for 80 minutes of chemical attraction.</p>
  <p><b>Tissue</b> shows local activity. <b>Vessel</b> follows circulation. <b>Sami’s life</b> shows his routine. Switching views keeps the same clock running.</p>
  <p>Use neutrophils against bacteria and macrophages for cleanup. Matching antibodies and killer T cells need time to develop. Select organs such as the marrow or brain to support the whole body.</p>
  <p>1× advances three simulated minutes per second. Press Space to pause. Press 1–4 to dispatch cells or Q for a local defense. Energy returns through rest and meals. Open the resource readings to see what limits recovery. On phones, tap the temperature.</p>
@@ -391,6 +395,9 @@ function live(view = 'map', fresh = false) {
   <button id="posture" data-act="policies"></button>
   <button id="troops" data-act="forces"></button>
  </section>
+ <svg id="ink" aria-hidden="true"></svg>
+ <section id="battle" hidden aria-label="Cell commands"></section>
+ <button id="plot" data-act="cancelTrace" hidden>Drag to another tissue or tap its name · Cancel ×</button>
  <div id="stage"></div><div id="mapTools"></div><div id="wait"></div>
  <aside id="monitor"><section><div class="overline">Host monitor ${icon('pulse')}</div>
  <div id="person"></div>
@@ -408,6 +415,15 @@ function live(view = 'map', fresh = false) {
   ambience(true)
   ui.classList.toggle('contrast',prefs.contrast)
   ui.classList.toggle('advanced',prefs.advanced)
+  battle=controls($('#stage'),{
+    sim:()=>sim, site:()=>index, world:()=>world, go:action, notify:toast, refresh:draw,
+    order(p){
+      const error=command(sim,'tactic',index,p)
+      if(!error){persist();sound('deploy')}
+      toast(error || tactics[p.kind]+' · '+areas[index].name)
+      return error
+    }
+  })
   switchView(view)
 }
 function set(selector, html) {
@@ -423,6 +439,7 @@ function markView(v) {
   for (const [id] of tabs) $('[data-act="view:' + id + '"]').classList.toggle('chosen', v === id)
 }
 function switchView(v, follow = null) {
+  battle?.clear()
   lens = 'field'
   following = follow
   world?.dispose()
@@ -569,6 +586,7 @@ function draw() {
   set('#posture',icon('shield')+stances[s.stance||0][0]+' · Policy')
   set('#troops',icon('pulse')+s.orders.length+' groups · Redirect')
   $('#shell').dataset.alert=s.alert
+  battle?.refresh(tab==='tissue'&&!following&&lens==='field'&&!tour&&!ui.classList.contains('open')&&!ui.classList.contains('wide'))
   const hot = r.load && !r.latent,
     illness = condition(r)
   const mood = s.alert >= 3 ? 'hot' : s.alert ? 'warn' : ''
@@ -798,6 +816,17 @@ function action(act) {
     case 'home':
       home()
       break
+    case 'trace':
+      dialog.close()
+      ui.classList.remove('wide','open')
+      switchView('map')
+      world.zoom(0)
+      selectLayer(1)
+      battle.press('trace')
+      break
+    case 'pick': case 'all': case 'move': case 'clear': case 'order': case 'cancelTrace':
+      battle.press(key,key==='pick'?n:arg)
+      break
     case 'respond': {
       const front=priorities(sim)[0]
       action(front===undefined?'view:life':'area:'+front)
@@ -823,7 +852,7 @@ function action(act) {
       modal(cells[o.type].name+' #'+o.id,btn('join:'+n,'eye','Follow group')+
         '<p>'+areas[o.to].name+' · '+orderWork(o,sim.regions[o.to],sim.time)+'</p>'+
         (o.type>=2?'<p>This response is matched to its current target.</p>':o.arrive>sim.time?'<p>Redirect after arrival.</p>':
-        '<h3>Redirect to</h3>'+areas.slice(0,9).map((_,i)=>i===o.to?'':routeCard(sim,o,i)).join('')))
+        btn('trace','map','Trace a route on the map')+'<h3>Redirect to</h3>'+areas.slice(0,9).map((_,i)=>i===o.to?'':routeCard(sim,o,i)).join('')))
       dialog.scrollTop=0
       break
     }
@@ -834,7 +863,7 @@ function action(act) {
     }
     case 'route': {
       const o=sim.orders.find(x=>x.id===transferId)
-      if(!o || n<0 || n>=9)break
+      if(!o || n<0 || n>=9||n===o.to){toast('Choose another tissue');break}
       modal('Move this group?',crossing(sim,o,n)+btn('transfer:'+n,'play','Commit transfer')+btn('close','back','Cancel'))
       dialog.scrollTop=0
       break
@@ -1088,6 +1117,11 @@ function action(act) {
       ui.classList.toggle('wide')
       break
     case 'area':
+      if(battle.tracing()){
+        battle.clear()
+        action('route:'+n)
+        break
+      }
       bookmark=null
       lens = 'field'
       following = null
@@ -1168,7 +1202,8 @@ document.addEventListener('keydown', (e) => {
       action('pause')
     }
     if (e.key === 'Escape') {
-      if (tour) action('endTour')
+      if (battle?.tracing()) action('cancelTrace')
+      else if (tour) action('endTour')
       else if (ui.classList.contains('open')) action('panel')
       else options()
     }
@@ -1292,6 +1327,7 @@ function loop(ms) {
       draw()
     }
     if (!dialog.open) world?.update(elapsed, delta, sim, index, tab === 'vessel', following, lens)
+    battle?.paint()
   } else world?.update(t, dt)
   requestAnimationFrame(loop)
 }
