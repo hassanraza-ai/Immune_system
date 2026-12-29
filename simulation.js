@@ -1,3 +1,4 @@
+import { routineFor, milestone, healHistory, repairRate, yearsOld } from './lifetime.js'
 import { resistance } from './pressure.js'
 import { fieldStep } from './skirmish.js'
 import { readyPlan, tired, postpone, storyStep } from './story.js'
@@ -97,6 +98,7 @@ export const areas = [
 export const activity = {
   walk: 'Walking the trails',
   train: 'Training on the trail',
+  school: 'In the school workshop',
   work: 'Working at the workshop',
   family: 'Visiting family',
   clinic: 'At the clinic',
@@ -273,7 +275,7 @@ export function moving(s) {
 }
 function plan(s) {
   const m = s.time % 1440
-  const bedtime = s.profile === 2 ? 1410 : 1350
+  const bedtime = yearsOld(s)<18 ? 1260 : s.profile === 2 ? 1410 : 1350
   if (m >= bedtime || m < 390) {
     if (s.from !== 6 || s.to !== 6) {
       s.routine = 'home'
@@ -294,7 +296,7 @@ function plan(s) {
     s.routine = 'rest'
     s.next = s.time + 50
   } else {
-    s.routine = readyPlan(s) || chooseActivity(s,choose(s, lifestyles[s.profile].schedule),note)
+    s.routine = readyPlan(s) || chooseActivity(s,routineFor(s,choose(s, lifestyles[s.profile].schedule)),note)
     const meal = [410, 755, 1125, bedtime].find((t) => t > m)
     s.next = s.time + Math.min(meal - m, 33 + Math.floor(random(s) * 65))
   }
@@ -415,7 +417,7 @@ function tissue(s, r, i, rest) {
   if(policy===2)s.recovery=bound(s.recovery-.018)
   const [n, m, a, t] = units
   const innate = 0.55 + 0.0045 * s.immune
-  const repair = (policy===2?1.45:1)*(1+Math.min(2,wall)*.45)*Math.max(.76, 1 - Math.floor(s.time / (365*1440)) * .003) * signals.repair * supply(s) * (0.35 + 0.0065 * s.recovery) * (rest ? 1.6 : 1)
+  const repair = (policy===2?1.45:1)*(1+Math.min(2,wall)*.45)*repairRate(s,r) * signals.repair * supply(s) * (0.35 + 0.0065 * s.recovery) * (rest ? 1.6 : 1)
   r.wound = bound(r.wound - (0.14 + (boosted ? 0.4 : 0)) * repair)
   if (r.key) {
     const viral = germs[r.key][1] === 'v'
@@ -488,6 +490,7 @@ function tissue(s, r, i, rest) {
       (burden*.00155+Math.max(0,r.inflammation-55)*.00105)*(policy===2?.7:1)/(1+guard*1.3) -
       (0.023 + Math.min(1,m) * 0.042 + guard*.026) * repair,
   )
+  healHistory(s,r)
   return burden
 }
 export const levels = [
@@ -500,6 +503,7 @@ export const levels = [
 ]
 function tick(s) {
   s.time++
+  milestone(s,note)
   life(s)
   communityStep(s,note,expose)
   hazards(s)

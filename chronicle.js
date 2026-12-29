@@ -4,7 +4,7 @@ import { cells } from './data.js'
 
 // Increment this whenever the rules that advance the body change.
 // A segment is a JSON-safe snapshot followed by actions at integer minute boundaries.
-const rules = 10
+const rules = 11
 const clone = value => JSON.parse(JSON.stringify(value))
 function checkpoint(s) {
   const { history, tape, ...state } = s

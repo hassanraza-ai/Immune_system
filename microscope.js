@@ -35,6 +35,13 @@ function environment(scene, index) {
     wall = new T.Group()
   scene.add(tissue)
   tissue.add(wall)
+  const healed=new T.Group()
+  tissue.add(healed)
+  for(let j=-1;j<=1;j++){
+    const points=Array.from({length:13},(_,k)=>[(k-6)*.22,.31+.025*Math.sin(k+j),.09*Math.cos(k*1.4)+.11*j])
+    tube(healed,points,.046,mat(0xffccbd,{transparent:true,opacity:.77}),22)
+  }
+  healed.position.set(-.5,.09,-3.6)
   let base = new T.Color(site.color).multiplyScalar(0.48).add(new T.Color(0x110f25))
   scene.background = base.clone().multiplyScalar(0.09)
   scene.fog = new T.FogExp2(0x150c22, 0.009)
@@ -230,6 +237,8 @@ function environment(scene, index) {
   return (t, inside, region, lensX) => {
     tissue.visible = vessel.visible = !inside
     lumen.visible = inside
+    healed.visible=!!region.scar
+    if(healed.visible)healed.scale.x=Math.min(1.5,.32+region.scar*.025)
     breach.scale.setScalar(0.08 * region.wound)
     injury.scale.setScalar(0.16 * region.inflammation)
     debris.count = Math.round(region.damage * 0.8)

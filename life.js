@@ -1,3 +1,4 @@
+import { stature,yearsOld } from './lifetime.js'
 import { homePrint } from './juniper.js'
 import { appearance, precipitation } from './appearance.js'
 import { posture } from './care.js'
@@ -318,13 +319,15 @@ export function observe(el, report, prefs={motion:true}) {
       const stride = walking ? s.fraction * pace * (0.6 + 0.004 * s.body) : 0
       const swimming=s.routine==='swim' && !s.inCare
       const visiting=s.routine==='family' && !s.inCare
-      const indoors=s.inCare || asleep || visiting || swimming || s.routine==='clinic' || s.routine==='work'
+      const indoors=s.inCare || asleep || visiting || swimming || s.routine==='clinic' || s.routine==='work' || s.routine==='school'
       const x = indoors ? 0 : s.x + Math.sin(s.face) * stride,
         z = indoors ? 0 : s.z + Math.cos(s.face) * stride
       if (indoors) h = 48
       const facing = indoors?0:s.face
       angle ??= facing
       angle += Math.atan2(Math.sin(facing - angle), Math.cos(facing - angle)) * Math.min(1, dt * 5)
+      const growth=stature(s)
+      actor.scale.setScalar(growth)
       actor.position.set(x, h, z)
       actor.rotation.set(0, angle, 0)
       if(indoors) angle=0
@@ -354,7 +357,7 @@ export function observe(el, report, prefs={motion:true}) {
             if(family)o.material.color.multiply(new T.Color(0xffbb84)).offsetHSL(.075,.14,.02)
             if(s.routine==='clinic')o.material.color.offsetHSL(0,-.45,.26)
           }
-          friend.scale.setScalar(family?.94:1)
+          friend.scale.setScalar((family?.94:1)*(family||s.inCare||s.routine==='clinic'?1:growth))
           const px = s.inCare?1.05:x + Math.sin(angle + 0.4) * 1.23,
             pz = s.inCare?.48:z + Math.cos(angle + 0.4) * 1.23
           friend.position.set(px, indoors?h:height(px, pz) + 0.08, pz)
@@ -394,7 +397,7 @@ export function observe(el, report, prefs={motion:true}) {
       }
       if (!asleep) {
         const {breath:distress,cold:chills,limp,tired,protect}=signs
-        actor.rotation.x = tired*.089 + distress * .105 + Math.sin(t * (2 + distress * 3)) * (.004 + distress * .024)
+        actor.rotation.x = Math.min(.105,Math.max(0,yearsOld(s)-59)*.004)+tired*.089 + distress * .105 + Math.sin(t * (2 + distress * 3)) * (.004 + distress * .024)
         actor.rotation.z = chills*.012*Math.sin(t*19) + (walking ? limp*.059*Math.max(0,Math.cos(t*6.4)):0)
         if(protect && !gesture && !swimming && !rest && !eating)
           reach(actor,'R',[.11,1.01,.2],protect*.8)
@@ -414,7 +417,7 @@ export function observe(el, report, prefs={motion:true}) {
           for(const [side,sign] of [['L',1],['R',-1]]) {
             reach(actor,side,[.29*sign,1.39+.66*sign*Math.cos(stroke),.46*sign*Math.sin(stroke)],1)
           }
-        } else if (s.routine==='work' && !s.inCare) {
+        } else if ((s.routine==='work'||s.routine==='school') && !s.inCare) {
           reach(actor,'L',[.21,.97,.58],.88)
           reach(actor,'R',[-.16,1.08+.14*Math.cos(t*4),.52],.94)
         } else if (s.routine==='sport') {
@@ -445,8 +448,8 @@ export function observe(el, report, prefs={motion:true}) {
       hemi.intensity = 1 + 1.36 * day
       sun.intensity = 0.25 + (cloudy ? .54 : 1.88) * day
       scene.fog.density = cloudy ? .029 : .015
-      const phase = asleep ? 1.68 + orbit : angle + orbit - (talking ? 0.42 : 0) + (s.routine==='work'?1.1:0)
-      const target = V(x, h + (asleep ? 0.52 : 1), z)
+      const phase = asleep ? 1.68 + orbit : angle + orbit - (talking ? 0.42 : 0) + (s.routine==='work'||s.routine==='school'?1.1:0)
+      const target = V(x, h + (asleep ? 0.52 : growth), z)
       const pitch = asleep ? Math.max(0.48, tilt) : tilt
       camera.position
         .copy(target)

@@ -1,3 +1,4 @@
+import { yearsOld } from './lifetime.js'
 // Personal milestones read the same minute clock as the body. No extra
 // random draws and no rewards or forced infections for hitting a milestone.
 const work = ['apprentice boatbuilder','boatbuilder','lead boatbuilder','workshop mentor']
@@ -8,9 +9,10 @@ const projects = [
   'The canoe is ready. He wants Lina there for the launch.',
   'Lina and Sami launch Juniper together.',
 ]
-const activities={work:'the workshop',train:'trail training',sport:'team practice',swim:'the pool',
+const activities={school:'woodshop class',work:'the workshop',train:'trail training',sport:'team practice',swim:'the pool',
   family:'a visit with Lina',meet:'coffee with Noor'}
 const lines={
+  school:'Noor holds the template while Sami traces the first rib of a model boat.',
   train:'He takes the long hill to train for the club relay.',
   sport:'Noor runs the next leg of their relay.',
   swim:'A few lengths before the trails get busy.',
@@ -78,6 +80,10 @@ export function storyStep(s) {
       keep(s,'Feeling better, Sami makes it back to '+activities[a]+'.')
       p.pending=null
     }
+    if(a==='school'){
+      p.school=(p.school||0)+1
+      if(p.school===180)keep(s,'His model canoe floats. Lina takes a picture.')
+    }
     if(a==='work') {
       p.craft++
       const stage=Math.min(3,Math.floor(p.craft/300))
@@ -105,13 +111,15 @@ export function caption(s) {
   if(s.inCare) return p.visitUntil>s.time?'Lina stays at his bedside.':'Lina is keeping the workshop posted.'
   if(p.pending) return 'He still hopes to get back to '+activities[p.pending]+'.'
   if(s.routine==='rest')return 'He sets his plans aside for a little while.'
+  if(yearsOld(s)<18 && (s.routine==='meet'||s.routine==='work'))return 'Noor sketches a new boat for their next school project.'
   if(p.stage===4 && (s.routine==='walk'||s.routine==='work'))return 'A new hull takes shape in the workshop.'
   return lines[s.routine] || projects[p.stage]
 }
 export function storyReport(s) {
   const p=s.story
   const clean=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-  return '<h3>Sami · '+work[p.rank]+'</h3><p>'+projects[p.stage]+
+  const title=yearsOld(s)<18?'student':work[p.rank]
+  return '<h3>Sami · '+title+'</h3><p>'+projects[p.stage]+
     ' His friend Noor trains with him for the club relay.</p><p>'+Math.floor(p.craft/60)+
     ' hours in the workshop · '+p.relays+' relays together</p>'+
     (p.admissions?'<p>'+p.admissions+' hospital stays · '+(p.missed||0)+' club runs missed</p>':'')+

@@ -250,3 +250,9 @@ Twenty paired tests passed. With checks/balance.mjs at this checkpoint, 32 first
 Juniper’s curved frame, cedar strips and seats are built into Sami’s workshop. His bench now has drawings, tools and a lamp. A print, model boat and relay keepsake furnish the home. Eye movement, glances, wrist detail and a pencil are attached to the existing rig. Color and stature distinguish visitors using the same licensed companion base. Hospital care puts Sami in a bed with rails, an animated monitor and family visits. Missing a club run affects his team relationship. His contacts affect invitations after discharge and later club activities.
 
 Fourteen lifestyle, community, diary and care relationship tests passed. A former test assumed that simulated sleep totals always reflect bedtime even with different illnesses and walks home. A paired check now holds health, location and time constant at bedtime, alongside the two-day save comparison. Visual testing includes the workshop and a visit in care. The rig and environments are still stylized.
+
+### Childhood through later life
+
+Growing up uses a fourth browser slot beginning at age ten. School, social time, stature, bedtime and reserve renewal change with age. The adult schedule begins at 18. In later life repair and reserve turnover slow. A deep injury records one scar on recovery and can affect later repair. The tissue view and region panel show this history. An optional birthday observation can continue through urgent care. Ordinary time lapse still stops for a severe event. Each year retains 365 simulated days. Old slots still begin at 26.
+
+Thirteen life, relationship, production and age checks passed together. The new Chrome flow opens the childhood save, starts and cancels birthday observation and returns to the original save. Life stages are stylized with scaled rig proportions and postural changes.

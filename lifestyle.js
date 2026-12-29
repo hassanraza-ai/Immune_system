@@ -1,3 +1,4 @@
+import { stage, yearsOld } from './lifetime.js'
 import { storyReport, restoreStory } from './story.js'
 // These are alternative timelines for the same fictional character. Calendar and
 // resource coefficients are play-balancing choices, not health measurements.
@@ -9,6 +10,8 @@ export const lifestyles = [
     schedule: ['train','walk','work','train','train','read','meet'] },
   { name: 'Community hub', detail: 'Busy social days, longer shifts and later nights.',
     schedule: ['meet','work','meet','meet','walk','work','meet','read'] },
+  { name: 'Growing up', detail: 'Begin at ten. Follow school days, adolescence, work and later life in a separate save.',
+    schedule: ['walk','work','work','work','train','read','meet','family'] },
 ]
 
 export function restoreLife(s, profile = 0) {
@@ -23,7 +26,7 @@ export function restoreLife(s, profile = 0) {
   s.period ??= { start: s.time, minutes:0, sick:0, training:0, sleep:0, health:0, orders:0, care:0 }
   return s
 }
-export const age = s => 26 + Math.floor(s.time / (365*1440))
+export const age=yearsOld
 export const stride = s => s.routine === 'train' ? .68 : s.routine === 'work' ? .23 : .47
 const clamp = x => Math.min(100, Math.max(0,x))
 
@@ -69,6 +72,8 @@ export function lifeReport(s) {
     '<tr><th>'+ (1+Math.floor(a.start/1440))+'</th><td>'+a.mean+'</td><td>'+hours(a.sick)+'</td><td>'+a.orders+'</td></tr>'
   ).join('')
   return '<p>'+lifestyles[s.profile].name+' · Age '+age(s)+' · Day '+ (Math.floor(s.time/1440)+1)+'</p>'+
+    row('Life stage',stage(s))+
+    row('Healed injuries',s.regions.reduce((n,r)=>n+(r.injuries||0),0))+
     row('Stress', Math.round(s.stress)+'/100') +
     row('Last completed sleep',s.lastNight ? hours(s.lastNight) : 'No record yet')+
     row('Sleep quality',s.sleepMinutes || s.lastNight ? Math.round(s.sleepQuality)+'/100' : 'No record yet')+

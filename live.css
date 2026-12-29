@@ -1175,3 +1175,5 @@ dialog .cohort {display:flex;align-items:center;justify-content:space-between;ma
  #shell[data-view=map] #mobilePanel :is(span,svg,b) {display:none}
 }
 @media(max-height:600px){#ui:not(.open):not(.wide) #shell[data-view=map] #draft {display:none}}
+
+.scar {color:#ffd4c5;line-height:1.4;font-size:13px;margin:5px 0}

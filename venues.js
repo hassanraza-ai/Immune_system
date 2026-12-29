@@ -83,15 +83,16 @@ export function venues(scene) {
   const football=ball(sport,0xf39542,0,.12,.74,.122,.122,.122)
   for(let j=0;j<5;j++)ball(football,0x41342a,Math.cos(j*1.26)*.91,.22,Math.sin(j*1.26)*.91,.24,.25,.24,7)
   return function(s,t,x,h,z,facing) {
-    const active=s.inCare?'clinic':s.routine
+    const active=s.inCare?'clinic':s.routine==='school'?'work':s.routine
+    work.scale.setScalar(s.routine==='school'?.81:1)
     for (const name in groups) groups[name].visible=name===active
     stage.position.set(x,h,z)
     stage.rotation.y=facing
     ward.visible=!!s.inCare
     monitor.position.x=-1.77+.68*((t*.6)%1)
     monitor.position.y=1.25+.16*([0,0,.2,-.5,1,-.6,0,.25,0][Math.floor((monitor.position.x+1.77)/.021)%9])
-    project.hull.visible=s.story.stage>=1
-    project.skin.visible=s.story.stage>=2
+    project.hull.visible=s.story.stage>=1||s.routine==='school'
+    project.skin.visible=s.story.stage>=2||(s.routine==='school'&&s.story.school>=180)
     plane.position.x=-.12+.16*Math.sin(t*4)
     water.position.y=1.37+.025*Math.sin(t*3.2)
     football.position.z=.63+.49*(1-Math.cos(t*3))

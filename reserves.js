@@ -1,3 +1,4 @@
+import { renewal } from './lifetime.js'
 // Readiness out of 100 for each response in data.js order. Regional support
 // has no pool cost. Marrow is a separate shared constraint on innate orders.
 export const poolCosts = [24, 28, 30, 32, 0]
@@ -42,7 +43,7 @@ export function enqueue(s, type) {
 }
 export function production(s) {
   const fuel = Math.min(1, s.oxygen / 80, s.water / 55, s.nutrition / 55)
-  const capacity = (0.44 + 0.56 * fuel) * (0.55 + 0.0045 * s.immune)
+  const capacity = renewal(s) * (0.44 + 0.56 * fuel) * (0.55 + 0.0045 * s.immune)
   const next = rates.map((rate,i)=>Math.min(100-s.pools[i],
     rate * capacity * (s.regions[i<2?12:13].boost>s.time ? 4 : 1)))
   // Reassign some capacity from other active lines, without creating supply.

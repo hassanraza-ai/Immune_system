@@ -9,7 +9,7 @@ import { gauges, situation, forces, stanceCards, routeCard, crossing } from './f
 import { stances, tactics } from './commanders.js'
 import { validLens, lensOptions } from './lenses.js'
 import { previewHTML, observeUntil } from './planning.js'
-import { lifestyles, restoreLife, lifeReport } from './lifestyle.js'
+import { age, lifestyles, restoreLife, lifeReport } from './lifestyle.js'
 import { command, startRecording, progress, decisionHTML, decisionFrame } from './chronicle.js'
 import { localPolicy, immuneReadout, strategies } from './network.js'
 import { weather } from './climate.js'
@@ -201,7 +201,7 @@ function home() {
  ${btn('life', 'eye', 'Observe Sami')}${btn('guide', 'book', 'Field guide')}
  </nav></section>
  <button class="specimen" data-act="neutro"><i class="target"></i><div class="leader"></div><div class="tag"><b>Neutrophil</b><span>White blood cell</span></div>${icon('right')}</button>
- <footer><div class="status"><i></i> ${lifestyles[prefs.profile].name}</div><privacy-settings></privacy-settings><span>V3.0</span></footer>`
+ <footer><div class="status"><i></i> ${lifestyles[prefs.profile].name}</div><privacy-settings></privacy-settings><span>V4.0</span></footer>`
 }
 function modal(title, content, back = null) {
   modalBack = back
@@ -629,7 +629,7 @@ function draw() {
   const onDuty = s.orders.filter((o) => o.to === index)
   acoustics(tab,areas[shot?.at ?? index].point[0],s)
   const sky = weather(s)
-  if(tab==='life')set('#humanStory','<b>Sami · '+activity[s.routine]+' ↗</b><span>'+safe(caption(s))+'</span>')
+  if(tab==='life')set('#humanStory','<b>Sami, '+age(s)+' · '+activity[s.routine]+' ↗</b><span>'+safe(caption(s))+'</span>')
   const current = [activity[s.routine], ...symptoms(s)].join(' · ')
   set('#person', `<div><b>Sami</b><strong>${s.temp.toFixed(1)}°C</strong></div><span>${current}</span><small class="weather">${sky.season} · ${sky.sky}${sky.pollen?" · Pollen":""}</small>`)
   for (const [k] of metrics) {
@@ -678,6 +678,7 @@ function draw() {
      ? `<p>${a.help}</p>`
      : `<div class="agent">${!known(r) ? observed(r)+' · '+Math.floor(r.evidence*100/60)+'% scanned' : r.key ? observed(r) + (r.latent ? ' · incubation' : ' · '+({v:'virus',b:'bacteria',p:'parasite',f:'fungus'})[germs[r.key][1]]) : r.wound > 0 ? 'Broken skin or lining' : 'No pathogen detected'}</div>
  <div class="readings"><div>Load<b>${Math.ceil(r.load)}%</b></div><div>Inflamed<b>${Math.ceil(r.inflammation)}%</b></div><div>Damage<b>${Math.ceil(r.damage)}%</b></div></div>
+  ${r.scar?'<div class="scar">Healed here · '+r.injuries+(r.injuries===1?' scar · ':' scars · ')+Math.round(.35*r.scar)+'% slower repair</div>':''}
  <div class="deployed">${onDuty.length ? '<button data-act="track">Follow</button>' : ''}${onDuty.filter((o) => o.arrive > s.time).length} in transit <span>·</span> ${onDuty.filter((o) => o.arrive <= s.time).length} on site</div>`
  }`,
   )
@@ -970,10 +971,10 @@ function action(act) {
       close()
       break
     case 'profiles':
-      modal('Lifestyles', '<p>Each routine has a separate timeline on this browser. Only the open timeline advances.</p>' +
+      modal('Lifestyles', '<p>Choose Growing up to start at age ten. Each routine has a separate timeline on this browser. Only the open timeline advances.</p>' +
         lifestyles.map((p,i) => {
           const saved = i === sim?.profile ? sim : load(i)
-          const status = saved ? 'Day ' + day(saved) + ' · ' + label(saved.time) : 'New'
+          const status = saved ? 'Age '+age(saved)+' · Day ' + day(saved) + ' · ' + label(saved.time) : 'New'
           return '<button class="groupCard" data-act="profile:'+i+'"><b>'+p.name+' · '+status+'</b><span>'+p.detail+'</span></button>'
         }).join(''))
       break
@@ -996,14 +997,15 @@ function action(act) {
       break
     case 'lapse':
       modal('Time lapse','<p>Advance this timeline with automatic defenses and all existing orders. Stop at any time. The clock pauses if alert level 4 or urgent care is reached. Elapsed time is saved.</p>'+
-        ([1,7,30,365].map(days=>btn('skip:'+days,'play',days===365?'One year':days===1?'One day':days+' days')).join('')))
+        ([1,7,30,365].map(days=>btn('skip:'+days,'play',days===365?'One year':days===1?'One day':days+' days')).join(''))+'<p>For a longer view, let the simulation handle even severe events until the next birthday. You can stop at any time.</p>'+btn('birthday','play','Observe to birthday'))
       break
+    case 'birthday':
     case 'skip':
-      if (![1,7,30,365].includes(n)) break
+      if (key==='skip' && ![1,7,30,365].includes(n)) break
       paused = true
       ambience(false)
-      lapse = { start:sim.time, end:sim.time+n*1440, saved:sim.time }
-      modal('Time lapse','<p id="passage">Starting…</p><progress id="passed" max="'+(n*1440)+'" value="0"></progress>'+btn('close','pause','Stop here'))
+      lapse = { start:sim.time, end:key==='birthday'?(Math.floor(sim.time/525600)+1)*525600:sim.time+n*1440, saved:sim.time,auto:key==='birthday' }
+      modal('Time lapse','<p id="passage">Starting…</p><progress id="passed" max="'+(lapse.end-sim.time)+'" value="0"></progress>'+btn('close','pause','Stop here'))
       break
     case 'diary':
       modal('By the lake',storyReport(sim)+btn('report','book','Life summary'))
@@ -1337,7 +1339,10 @@ function loop(ms) {
       const deadline = performance.now()+8
       let result
       do {
-        result = observeUntil(sim, lapse.end, 32)
+        if(lapse.auto){
+          progress(sim,Math.min(64,lapse.end-sim.time))
+          result=sim.time>=lapse.end?'done':''
+        } else result = observeUntil(sim, lapse.end, 32)
       } while (!result && performance.now() < deadline)
       set('#passage','Day '+day(sim)+' · '+label(sim.time)+' · '+levels[sim.alert])
       $('#passed').value = sim.time - lapse.start
